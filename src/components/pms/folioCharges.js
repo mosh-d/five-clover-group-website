@@ -19,6 +19,8 @@ export const CHARGE_TYPE_LABELS = {
   // Room Charge so a correction stops being reported as an extra night of
   // its own on the Accommodation and Debt Recovery reports.
   correction: "Correction",
+  // Points spent on the Room bill (backend phase-108): a discount, never a payment.
+  loyalty_discount: "Loyalty Discount",
 };
 
 export const chargeTypeLabel = (item) => CHARGE_TYPE_LABELS[item?.item_type] || item?.item_type || "";

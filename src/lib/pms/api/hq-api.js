@@ -18,6 +18,18 @@ export const fetchBranches = () => pmsRequest("/api/branches");
 export const fetchWebBookings = (query) => pmsRequest("/api/hq/web-analytics/bookings", { query });
 export const fetchWebBookingsExport = (query) => pmsRequest("/api/hq/web-analytics/bookings/export", { query });
 
+// Marketing: the Loyalty Program (backend phase-108).
+export const fetchLoyaltySummary = () => pmsRequest("/api/hq/loyalty/summary");
+export const fetchLoyaltySettings = () => pmsRequest("/api/hq/loyalty/settings");
+export const updateLoyaltySettings = (payload) => change("patch", "/api/hq/loyalty/settings", payload);
+export const createLoyaltyTier = (payload) => change("post", "/api/hq/loyalty/tiers", payload);
+export const updateLoyaltyTier = (id, payload) => change("patch", `/api/hq/loyalty/tiers/${id}`, payload);
+export const deleteLoyaltyTier = async (id) => (await http.delete(`/api/hq/loyalty/tiers/${id}`)).data;
+export const fetchLoyaltyMembers = (query) => pmsRequest("/api/hq/loyalty/members", { query });
+export const fetchLoyaltyMember = (id) => pmsRequest(`/api/hq/loyalty/members/${id}`);
+export const adjustLoyaltyPoints = (id, payload) => change("post", `/api/hq/loyalty/members/${id}/adjust`, payload);
+export const setLoyaltyMemberActive = (id, active) => change("post", `/api/hq/loyalty/members/${id}/active`, { active });
+
 export const fetchHqStaff = (branchId) => pmsRequest("/api/hq/staff", { query: { branch_id: branchId } });
 export const createHqStaff = (payload) => change("post", "/api/hq/staff", payload);
 export const updateHqStaff = (id, payload) => change("patch", `/api/hq/staff/${id}`, payload);

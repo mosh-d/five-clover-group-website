@@ -28,6 +28,7 @@ import {
   IoWalletOutline,
   IoConstructOutline,
   IoAnalyticsOutline,
+  IoMegaphoneOutline,
   IoCheckmarkDoneOutline,
   IoBookOutline,
   IoCheckboxOutline,
@@ -81,6 +82,8 @@ export const PMS_NAV_ITEMS = [
   // Every branch's website bookings, with the guests - where the Head Digital
   // Marketer lands (owner, 2026-11-10).
   { slug: "web-analytics", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: MARKETING },
+  // Marketing (backend phase-108): the Loyalty Program, Email Marketing, Affiliates.
+  { slug: "marketing", label: "MARKETING", icon: IoMegaphoneOutline, hq: MARKETING },
   // Branches not yet on the PMS tick their website bookings, and who missed
   // which (owner, 2026-11-11; backend phase-98): the developer's, and Head
   // HR's and HR's (2026-11-12) - switching a branch on stays the developer's.

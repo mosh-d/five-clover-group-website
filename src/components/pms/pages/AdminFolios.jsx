@@ -13,6 +13,7 @@ import StatusBadge from "@/components/pms/StatusBadge";
 import { ACCOUNTS, ACCOUNT_LABELS, CHARGE_TYPE_LABELS, chargedToRoom, settlementByAccount } from "@/components/pms/folioCharges";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { btn, field, filter, page as pageUi, sectionTitle, table } from "@/components/pms/ui";
+import LoyaltyPanel from "@/components/pms/LoyaltyPanel";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
@@ -1333,6 +1334,18 @@ export default function AdminFoliosPage() {
                     </p>
                   )}
                 </div>
+              )}
+
+              {/* The guest's loyalty points and email-offers answer (phase-108):
+                  for whoever takes payment at the desk. */}
+              {selectedFolio.reservation && ["manager", "receptionist", "developer"].includes(staffRole) && (
+                <LoyaltyPanel
+                  folio={selectedFolio}
+                  onChanged={() => {
+                    refreshSelectedFolio();
+                    loadFolios();
+                  }}
+                />
               )}
 
               {/* Charges */}

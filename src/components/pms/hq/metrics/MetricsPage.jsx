@@ -6,8 +6,7 @@ import { IoStatsChartOutline, IoRefreshOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import PageTabs from "@/components/pms/PageTabs";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields } from "@/components/pms/FilterBar";
 import { field, filter, page } from "@/components/pms/ui";
 import { fetchBranches, fetchHqMetric } from "@/lib/pms/api/hq-api";
 import { PmsApiError } from "@/lib/pms/client";
@@ -170,29 +169,7 @@ export default function MetricsPage() {
                   of the row on a phone - never sized by the date fields
                   themselves, which iPhone Safari draws wider than they say
                   (they overlapped each other and Refresh, 2026-10-02). */}
-              <div className={filter.pair}>
-                <FilterField label="From" tip="metrics.from" htmlFor="metric-from" className={filter.date}>
-                  <DateInput
-                    id="metric-from"
-                    value={from}
-                    onChange={(e) => {
-                      // "To" moves along rather than sitting before "from".
-                      const next = e.target.value;
-                      if (ISO_DATE.test(next)) go(next > to ? { from: next, to: next } : { from: next });
-                    }}
-                    className={filter.input}
-                  />
-                </FilterField>
-                <FilterField label="To" tip="metrics.to" htmlFor="metric-to" className={filter.date}>
-                  <DateInput
-                    id="metric-to"
-                    value={to}
-                    min={from}
-                    onChange={(e) => ISO_DATE.test(e.target.value) && go({ to: e.target.value })}
-                    className={filter.input}
-                  />
-                </FilterField>
-              </div>
+              <DateRangeFields idPrefix="metric" from={from} to={to} onChange={go} fromTip="metrics.from" toTip="metrics.to" />
             </>
           )}
           {metric.branchFilter && (

@@ -5,8 +5,7 @@ import { IoDocumentTextOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import Modal from "@/components/pms/Modal";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
@@ -22,7 +21,6 @@ import { fetchSignedReport, fetchSignedReports } from "@/lib/pms/api/report-sign
 // exactly as signed, with every correction and note shown as the
 // accountant's, and prints on the branch's branded sheet.
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (iso) => formatDate(`${String(iso).slice(0, 10)}T12:00:00Z`);
 const periodOf = (r) => (r.period_from === r.period_to ? day(r.period_from) : `${day(r.period_from)} - ${day(r.period_to)}`);
 
@@ -129,14 +127,7 @@ export default function SignedReportsPage() {
                   ))}
                 </select>
               </FilterField>
-              <div className={filter.pair}>
-                <FilterField label="From" tip="signedReports.from" htmlFor="sr-from" className={filter.date}>
-                  <DateInput id="sr-from" value={from} onChange={(e) => (ISO.test(e.target.value) || !e.target.value) && setFrom(e.target.value)} className={filter.input} />
-                </FilterField>
-                <FilterField label="To" htmlFor="sr-to" className={filter.date}>
-                  <DateInput id="sr-to" value={to} min={from || undefined} onChange={(e) => (ISO.test(e.target.value) || !e.target.value) && setTo(e.target.value)} className={filter.input} />
-                </FilterField>
-              </div>
+              <DateRangeFields idPrefix="sr" from={from} to={to} onFrom={setFrom} onTo={setTo} fromTip="signedReports.from" clearable />
             </FilterBar>
 
             <div className={table.card}>

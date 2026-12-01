@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields } from "@/components/pms/FilterBar";
 import { Tip } from "@/components/pms/Tip";
 import { AuditLink } from "@/components/pms/reportUi";
 import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportExport";
 import { auditFor } from "./audit";
 import { useLiveRefresh } from "@/components/pms/live/PmsLive";
-import { btn, field, filter, page, table } from "@/components/pms/ui";
+import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchBalanceCheck } from "@/lib/pms/api/accounting-api";
@@ -111,14 +110,7 @@ export default function BalanceTab() {
       {/* The scope starts at the date row, so Print Full Report can sit beside Download CSV. */}
       <ReportScope from={shown?.from} to={shown?.to}>
       <FilterBar>
-        <div className={filter.pair}>
-        <FilterField label="From" tip="accounting.balance.from" htmlFor="balance-from" className={filter.date}>
-          <DateInput id="balance-from" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} className={filter.input} />
-        </FilterField>
-        <FilterField label="To" tip="accounting.balance.to" htmlFor="balance-to" className={filter.date}>
-          <DateInput id="balance-to" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className={filter.input} />
-        </FilterField>
-        </div>
+        <DateRangeFields idPrefix="balance" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="accounting.balance.from" toTip="accounting.balance.to" />
         {shown && <ExportActions full compact className="ml-auto" actions={[{ label: "Download CSV", onClick: () => downloadCsv(shown) }]} />}
       </FilterBar>
 

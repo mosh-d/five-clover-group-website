@@ -93,7 +93,9 @@ export function readTable(tableEl) {
     for (const td of tr.cells) {
       const span = td.colSpan || 1;
       const kept = Array.from({ length: span }, (_, i) => at + i).filter((i) => !skipped.has(i)).length;
-      if (kept > 0) cells.push({ text: textOf(td), align: alignOf(td), span: kept, red: isRed(td) });
+      // data-tone="good" / "bad": a cell the screen shades green or red to
+      // be scanned at a glance (Attended / Missed) is shaded on the sheet too.
+      if (kept > 0) cells.push({ text: textOf(td), align: alignOf(td), span: kept, red: isRed(td), tone: td.getAttribute?.("data-tone") || null });
       at += span;
     }
     return { cells, strong: foot || isBold(tr) };
@@ -114,7 +116,14 @@ export function dataTable({ columns, rows, right = [] }) {
   const align = (label) => (right.includes(label) ? "right" : "left");
   return {
     columns: columns.map((label) => ({ label, align: align(label), span: 1 })),
-    rows: rows.map((r) => ({ strong: false, cells: r.map((v, i) => ({ text: String(v ?? "").trim() || "-", align: align(columns[i]), span: 1, red: false })) })),
+    // A value may be { text, tone: "good" | "bad" } for a shaded cell.
+    rows: rows.map((r) => ({
+      strong: false,
+      cells: r.map((v, i) => {
+        const shaded = v && typeof v === "object";
+        return { text: String((shaded ? v.text : v) ?? "").trim() || "-", align: align(columns[i]), span: 1, red: false, tone: shaded ? v.tone || null : null };
+      }),
+    })),
   };
 }
 
@@ -186,7 +195,187 @@ export function readTotals(root) {
 
 const lines = (text) => escapeHtml(text).replace(/\n/g, "<br>");
 
-function tableHtml(section) {
+// The page's text width, in px (A4 portrait less its 12mm margins), and
+// the width of one character (on the generous side, so a one-line value
+// never spills) and a cell's padding at each type size.
+const PAGE_PX = 700;
+// Text is measured in "units" (units()), about one lowercase letter each;
+// measured in Chrome, a unit is at most 5.7px at 8pt and 6.4px at 9pt.
+const CHAR_PX = { normal: 6.4, dense: 5.7 };
+// Capitals, digits and wide letters take more room than a lowercase
+// letter; i, l, punctuation and spaces less.
+const units = (text) => {
+  let u = 0;
+  for (const c of String(text ?? "")) u += /[A-Z0-9₦mwMW@%]/.test(c) ? 1.2 : /[il.,:;'| ()\-]/.test(c) ? 0.5 : 1;
+  return Math.ceil(u);
+};
+const PAD_PX = { normal: 18, dense: 14 };
+// A column whose longest value is up to this many characters stays on one
+// line if the page has room; longer text wraps inside a column WRAP_MIN to
+// WRAP_MAX characters wide.
+const ONE_LINE_MAX = 36;
+const WRAP_MIN = 18;
+const WRAP_MAX = 34;
+
+/**
+ * How wide each column is (owner, 2026-11-30: a stay like "Dec 1 - Dec 3,
+ * 2026 (2 nights)" wrapped a word to a line in a narrow column, making every
+ * row five lines tall). The browser's own table sizing gives the spare room
+ * to the columns with the most text and squeezes the rest to their longest
+ * word, so the sheet sets every column's width itself, from its longest
+ * value:
+ * - short columns (dates, amounts, names, a stay) stay on one line;
+ * - a column of long text (special requests, notes) wraps, in a column at
+ *   least WRAP_MIN characters wide - never a word per line;
+ * - when that is wider than the page, the longest short column wraps next,
+ *   onto two lines (never narrower than its longest word), and so on until
+ *   the table fits;
+ * - room left over widens the long-text columns, so they take fewer lines.
+ * Returns { fits, cols: [{ oneLine, px }] }. `fits` is false when even that
+ * is too wide (a table of eleven columns): every column then wraps, each
+ * keeping its share of the page, so none is squeezed to a word a line.
+ */
+export function columnWidths(section, dense = false) {
+  const n = section.columns.length;
+  const longest = Array(n).fill(0);
+  const word = Array(n).fill(0);
+  // Words break at spaces and after a hyphen ("WB-7K2Q9" can split there,
+  // so a hyphenated word counts whole: a code should stay in one piece).
+  const words = (text) => String(text ?? "").split(/\s+/).map(units);
+  section.columns.forEach((c, i) => {
+    // A heading wraps between its words, so only its longest word counts -
+    // wider, as headings are capitals spaced out.
+    if (c.span === 1) longest[i] = word[i] = Math.ceil(Math.max(0, ...words(c.label)) * 1.1);
+  });
+  for (const r of section.rows) {
+    if (typeof r === "string" || r.cells.length !== n || r.cells.some((c) => c.span !== 1)) continue;
+    r.cells.forEach((c, i) => {
+      longest[i] = Math.max(longest[i], ...String(c.text ?? "").split("\n").map(units));
+      word[i] = Math.max(word[i], ...words(c.text));
+    });
+  }
+  const ch = dense ? CHAR_PX.dense : CHAR_PX.normal;
+  const pad = dense ? PAD_PX.dense : PAD_PX.normal;
+  const cols = longest.map((len, i) => {
+    const long = len > ONE_LINE_MAX;
+    return { len, long, oneLine: !long, chars: long ? Math.max(WRAP_MIN, word[i]) : len };
+  });
+  const width = () => cols.reduce((s, c) => s + pad + ch * c.chars, 0);
+  // Too wide: the longest one-line column wraps, onto two lines.
+  while (width() > PAGE_PX) {
+    const next = cols.filter((c) => c.oneLine && c.len >= 12).sort((a, b) => b.len - a.len)[0];
+    if (!next) break;
+    next.oneLine = false;
+    next.chars = Math.max(Math.ceil(next.len / 2) + 1, word[cols.indexOf(next)]);
+  }
+  // Room to spare: the long-text columns widen, a character at a time each.
+  const long = cols.filter((c) => c.long);
+  while (long.length && width() + ch * long.length <= PAGE_PX) {
+    const growing = long.filter((c) => c.chars < Math.min(WRAP_MAX, c.len));
+    if (!growing.length) break;
+    growing.forEach((c) => (c.chars += 1));
+  }
+  const fits = width() <= PAGE_PX;
+  if (!fits) {
+    // Each column gets its longest word (so no word is cut in two), and
+    // the room left is shared by how much more each one wanted.
+    const wanted = cols.map((c) => c.chars);
+    cols.forEach((c, i) => (c.chars = word[i]));
+    const spare = (PAGE_PX - width()) / ch;
+    const more = wanted.map((w, i) => Math.max(0, w - word[i]));
+    const moreTotal = more.reduce((s, m) => s + m, 0);
+    if (spare > 0 && moreTotal > 0) cols.forEach((c, i) => (c.chars += (spare * more[i]) / moreTotal));
+  }
+  return { fits, cols: cols.map((c) => ({ oneLine: fits && c.oneLine, px: Math.round(pad + ch * c.chars) })) };
+}
+
+const MONTH_DAY_YEAR = /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}), (\d{4})\b/g;
+
+/**
+ * The second way a sheet saves room (owner, 2026-11-30: "cut down the text
+ * while retaining the core data"): when every date in a table is in the one
+ * year the sheet's period already names, the cells leave it out - "Nov 30,
+ * 9:12 PM", "Dec 1 - Dec 3 (2 nights)". A table that crosses into another
+ * year, or a sheet with no period, keeps every year.
+ */
+export function withoutSharedYear(section, period) {
+  const years = new Set();
+  for (const r of section.rows) {
+    if (typeof r === "string") continue;
+    for (const c of r.cells) for (const m of c.text.matchAll(MONTH_DAY_YEAR)) years.add(m[2]);
+  }
+  const [year] = years;
+  if (years.size !== 1 || !String(period || "").includes(year)) return section;
+  return {
+    ...section,
+    rows: section.rows.map((r) =>
+      typeof r === "string" ? r : { ...r, cells: r.cells.map((c) => ({ ...c, text: c.text.replace(MONTH_DAY_YEAR, "$1") })) },
+    ),
+  };
+}
+
+// Free text: special requests, notes, reasons.
+const FREE_TEXT = 60;
+
+/**
+ * The third way (owner, 2026-11-30): when a table is too wide for the page,
+ * a column of free text (a value over FREE_TEXT characters - special
+ * requests, notes) leaves the row and is printed under it, across the full
+ * width, "Special Requests: ...". The other columns get the room back, and
+ * the note reads as a sentence, not a word a line. Nothing is dropped: a
+ * row with nothing in that column simply has no line under it.
+ */
+export function freeTextBelow(section, dense = false) {
+  if (columnWidths(section, dense).fits || !section.columns.every((c) => c.span === 1)) return { section, below: [] };
+  const n = section.columns.length;
+  const full = (r) => typeof r !== "string" && r.cells.length === n && r.cells.every((c) => c.span === 1);
+  const below = section.columns
+    .map((c, i) => i)
+    .filter((i) => section.rows.some((r) => full(r) && r.cells[i].text.length > FREE_TEXT));
+  if (!below.length || below.length === n) return { section, below: [] };
+  const keep = (cells) => cells.filter((_, i) => !below.includes(i));
+  // A merged cell (a total, the "nothing here" line) spans only the columns kept.
+  const narrowed = (cells) => {
+    let at = 0;
+    return cells
+      .map((c) => {
+        const span = Array.from({ length: c.span }, (_, k) => at + k).filter((p) => !below.includes(p)).length;
+        at += c.span;
+        return { ...c, span };
+      })
+      .filter((c) => c.span > 0);
+  };
+  return {
+    section: {
+      ...section,
+      columns: keep(section.columns),
+      rows: section.rows.map((r) =>
+        typeof r === "string"
+          ? r
+          : full(r)
+            ? {
+                ...r,
+                below: below
+                  .map((i) => ({ label: section.columns[i].label, text: r.cells[i].text }))
+                  .filter((b) => b.text && b.text !== "-"),
+                cells: keep(r.cells),
+              }
+            : { ...r, cells: narrowed(r.cells) },
+      ),
+    },
+    below,
+  };
+}
+
+function tableHtml(rawSection, dense = false, period = "") {
+  const { section } = freeTextBelow(withoutSharedYear(rawSection, period), dense);
+  const { cols } = columnWidths(section, dense);
+  const n = section.columns.length;
+  // Every heading is its own column (no merged headings): the widths are set.
+  const sized = section.columns.every((c) => c.span === 1);
+  const widths = cols;
+  const total = cols.reduce((s, c) => s + c.px, 0);
+  const colgroup = sized ? `<colgroup>${cols.map((c) => `<col style="width:${((c.px / total) * 100).toFixed(2)}%">`).join("")}</colgroup>` : "";
   const head = section.columns
     .map((c) => `<th class="a-${c.align}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.label)}</th>`)
     .join("");
@@ -196,16 +385,33 @@ function tableHtml(section) {
       section.rows.length === 1 && r.cells.length === 1 && r.cells[0].span > 1
         ? `<tr><td class="none" colspan="${r.cells[0].span}">${lines(r.cells[0].text)}</td></tr>`
         : r)
-    .map(
-      (r) =>
-        typeof r === "string" ? r :
-        `<tr${r.strong ? ' class="strong"' : ""}>${r.cells
-          // A short value (a date, an amount) stays on one line; long text wraps.
-          .map((c) => `<td class="a-${c.align}${c.red ? " red" : ""}${c.text.length <= 24 && !c.text.includes("\n") ? " nw" : ""}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.text)}</td>`)
-          .join("")}</tr>`,
-    )
+    .map((r, index) => {
+      if (typeof r === "string") return r;
+      // Striped by row, so a row's free text under it shares its shade.
+      const below = r.below || [];
+      const cls = [r.strong && "strong", index % 2 === 1 && "alt", below.length && "has-below"].filter(Boolean).join(" ");
+      let at = 0;
+      const cells = r.cells
+        .map((c) => {
+          // Its column's choice (columnWidths): one line, or wrapping in a
+          // readable width. A merged cell (a total) keeps the old rule: a
+          // short value stays on one line.
+          const col = at;
+          at += c.span;
+          const short = c.text.length <= 24 && !c.text.includes("\n");
+          // One word ("WB-7K2Q9") never splits at its hyphen: its column
+          // is at least its width (columnWidths).
+          const oneLine = sized && c.span === 1 ? (widths[col]?.oneLine && !c.text.includes("\n")) || !/\s/.test(c.text) : short;
+          return `<td class="a-${c.align}${c.red ? " red" : ""}${c.tone === "good" || c.tone === "bad" ? ` tone-${c.tone}` : ""}${oneLine ? " nw" : ""}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.text)}</td>`;
+        })
+        .join("");
+      const under = below
+        .map((b) => `<tr class="below${index % 2 === 1 ? " alt" : ""}"><td colspan="${n}"><span class="below-label">${lines(b.label)}:</span> ${lines(b.text)}</td></tr>`)
+        .join("");
+      return `<tr${cls ? ` class="${cls}"` : ""}>${cells}</tr>${under}`;
+    })
     .join("");
-  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<table${sized ? ' class="sized"' : ""}>${colgroup}<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 /**
@@ -241,7 +447,7 @@ export function buildReportSheet({ brand, logo, marks = [], place, report, title
   const sectionsHtml = sections
     .map((s) => {
       const figs = figuresHtml(s.figures || []);
-      const table = s.rows.length ? tableHtml(s) : "";
+      const table = s.rows.length ? tableHtml(s, dense, period) : "";
       const note = s.note ? `<p class="note">${lines(s.note)}</p>` : "";
       const empty = !figs && !table && !note && !s.totals?.length ? '<p class="empty">Nothing to show for this period.</p>' : "";
       const heading = many || (s.heading && s.heading !== title) ? `<h2>${lines(s.heading || title)}</h2>` : "";
@@ -274,16 +480,23 @@ h1 { margin: 3px 0 2px; font-size: 17pt; line-height: 1.15; font-weight: 700; }
 section { margin: 0 0 16px; }
 h2 { font-size: 11pt; margin: 0 0 6px; padding-left: 8px; border-left: 3px solid ${brand.emphasis}; break-after: avoid; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.sized { table-layout: fixed; }
+table.sized th { overflow-wrap: break-word; }
 thead { display: table-header-group; }
 th { background: hsl(${hue}, 38%, 93%); color: hsl(${hue}, 13%, 24%); font-size: ${dense ? "6.5pt" : "7pt"}; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
   padding: 7px 8px; border-bottom: 1.5px solid ${brand.emphasis}; text-align: left; vertical-align: bottom; }
 td { padding: ${dense ? "4px 6px" : "5.5px 8px"}; border-bottom: 1px solid hsl(${hue}, 26%, 89%); vertical-align: top; }
-tbody tr:nth-child(even) td { background: hsl(${hue}, 38%, 98%); }
+tbody tr.alt td { background: hsl(${hue}, 38%, 98%); }
+tr.has-below td { border-bottom: 0; }
+tr.below td { padding-top: 0; font-weight: 400; color: hsl(${hue}, 13%, 24%); }
+tr.below .below-label { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85em; color: hsl(${hue}, 10%, 42%); }
 tr { break-inside: avoid; }
 td:first-child { font-weight: 600; color: hsl(0, 0%, 8%); }
 tr.strong td { font-weight: 700; background: hsl(${hue}, 38%, 95%) !important; border-top: 1.5px solid hsl(${hue}, 13%, 30%); }
 .a-right { text-align: right; } .a-center { text-align: center; } .a-left { text-align: left; }
 .red { color: #b42318; }
+td.tone-good { background: #e3f4e8 !important; color: #14532d; }
+td.tone-bad { background: #fde4e2 !important; color: #b42318; }
 .nw { white-space: nowrap; }
 td.none { font-weight: 400 !important; color: hsl(${hue}, 10%, 46%); text-align: center; padding: 12px 8px; }
 td { overflow-wrap: break-word; }

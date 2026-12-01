@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields } from "@/components/pms/FilterBar";
 import { Tip } from "@/components/pms/Tip";
 import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportExport";
-import { btn, card, field, filter, page, table } from "@/components/pms/ui";
+import { btn, card, field, page, table } from "@/components/pms/ui";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { formatDateTime } from "@/lib/pms/format";
 import { fetchHousekeepingReport } from "@/lib/pms/api/housekeeping-api";
@@ -141,14 +140,7 @@ export default function HousekeepingReports() {
     <ReportScope from={report?.from ?? from} to={report?.to ?? to}>
     <div className="w-full flex flex-col gap-8">
       <FilterBar>
-        <div className={filter.pair}>
-        <FilterField label="From" tip="housekeeping.reports.range" htmlFor="hk-report-from" className={filter.date}>
-          <DateInput id="hk-report-from" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className={filter.input} />
-        </FilterField>
-        <FilterField label="To" htmlFor="hk-report-to" className={filter.date}>
-          <DateInput id="hk-report-to" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className={filter.input} />
-        </FilterField>
-        </div>
+        <DateRangeFields idPrefix="hk-report" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="housekeeping.reports.range" />
         {report && <ExportActions full compact className="ml-auto" actions={[{ label: "Download CSV", onClick: () => downloadCsv(report) }]} />}
       </FilterBar>
 

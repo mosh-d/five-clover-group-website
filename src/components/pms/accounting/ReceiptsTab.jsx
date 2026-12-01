@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
@@ -11,7 +10,7 @@ import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportEx
 import { AuditLink } from "@/components/pms/reportUi";
 import { auditFor } from "./audit";
 import { useLiveRefresh } from "@/components/pms/live/PmsLive";
-import { btn, field, filter, page, table } from "@/components/pms/ui";
+import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchReceiptsAudit } from "@/lib/pms/api/accounting-api";
@@ -139,14 +138,7 @@ export default function ReceiptsTab() {
       {/* The scope starts at the date row, so Print Full Report can sit beside the downloads. */}
       <ReportScope from={view?.from ?? from} to={view?.to ?? to}>
       <FilterBar>
-        <div className={filter.pair}>
-        <FilterField label="From" tip="accounting.receipts.from" htmlFor="receipts-from" className={filter.date}>
-          <DateInput id="receipts-from" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} className={filter.input} />
-        </FilterField>
-        <FilterField label="To" tip="accounting.receipts.to" htmlFor="receipts-to" className={filter.date}>
-          <DateInput id="receipts-to" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className={filter.input} />
-        </FilterField>
-        </div>
+        <DateRangeFields idPrefix="receipts" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="accounting.receipts.from" toTip="accounting.receipts.to" />
         {view && view.transactions > 0 && <ExportActions full compact className="ml-auto" actions={[{ label: "Download CSV", onClick: () => downloadCsv(view) }]} />}
       </FilterBar>
 

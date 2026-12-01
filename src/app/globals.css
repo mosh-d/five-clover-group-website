@@ -449,8 +449,10 @@ html:has(.pms-frame) body {
     appearance: none;
     min-height: calc(1.34em + 2.4rem + 2px);
   }
+  /* One line, never "24 Nov" over "2026" (owner, 2026-11-30). */
   .admin-root input[type="date"]::-webkit-date-and-time-value {
     text-align: left;
+    white-space: nowrap;
   }
 }
 

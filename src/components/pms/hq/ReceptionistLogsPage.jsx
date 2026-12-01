@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { IoBookOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
@@ -19,7 +18,6 @@ import { http } from "@/lib/pms/http";
 // what was written, by whom and when, and who read it - over the dates
 // picked. Head HR's and HR's, and the developer's. Read only.
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const day = (iso) => formatDate(`${String(iso).slice(0, 10)}T12:00:00Z`);
 
 export default function ReceptionistLogsPage() {
@@ -66,14 +64,7 @@ export default function ReceptionistLogsPage() {
         data && (
           <ReportScope name="Receptionist Logs" from={data.from} to={data.to}>
             <FilterBar>
-              <div className={filter.pair}>
-                <FilterField label="From" tip="hqLogs.from" htmlFor="hl-from" className={filter.date}>
-                  <DateInput id="hl-from" value={from} max={data.today} onChange={(e) => ISO.test(e.target.value) && (setFrom(e.target.value), e.target.value > to && setTo(e.target.value))} className={filter.input} />
-                </FilterField>
-                <FilterField label="To" htmlFor="hl-to" className={filter.date}>
-                  <DateInput id="hl-to" value={to} min={from} max={data.today} onChange={(e) => ISO.test(e.target.value) && setTo(e.target.value)} className={filter.input} />
-                </FilterField>
-              </div>
+              <DateRangeFields idPrefix="hl" from={from} to={to} max={data.today} onFrom={setFrom} onTo={setTo} fromTip="hqLogs.from" />
               <FilterField label="Branch" tip="hqLogs.branch" htmlFor="hl-branch">
                 <select id="hl-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch</option>

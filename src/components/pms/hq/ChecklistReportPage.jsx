@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { IoCheckboxOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import { Tip } from "@/components/pms/Tip";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { btn, field, filter, page, table } from "@/components/pms/ui";
@@ -21,7 +20,6 @@ import { ChecklistDialog, printChecklist } from "@/components/pms/checklist/Dail
 // none" column).
 // Head HR's and HR's, and the developer's. Read only.
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const businessToday = () => new Date(Date.now() + (60 - 360) * 60000).toISOString().slice(0, 10);
 const daysBefore = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
 const dayLabel = (day) => formatDate(`${String(day).slice(0, 10)}T12:00:00Z`);
@@ -88,14 +86,7 @@ export default function ChecklistReportPage() {
         data && (
           <ReportScope from={data.from} to={data.to}>
             <FilterBar>
-              <div className={filter.pair}>
-                <FilterField label="From" tip="hqChecklists.from" htmlFor="hc-from" className={filter.date}>
-                  <DateInput id="hc-from" value={from} max={today} onChange={(e) => ISO.test(e.target.value) && (setFrom(e.target.value), e.target.value > to && setTo(e.target.value))} className={filter.input} />
-                </FilterField>
-                <FilterField label="To" tip="hqChecklists.to" htmlFor="hc-to" className={filter.date}>
-                  <DateInput id="hc-to" value={to} min={from} max={today} onChange={(e) => ISO.test(e.target.value) && setTo(e.target.value)} className={filter.input} />
-                </FilterField>
-              </div>
+              <DateRangeFields idPrefix="hc" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="hqChecklists.from" toTip="hqChecklists.to" />
               <FilterField label="Branch" tip="hqChecklists.branch" htmlFor="hc-branch">
                 <select id="hc-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch</option>

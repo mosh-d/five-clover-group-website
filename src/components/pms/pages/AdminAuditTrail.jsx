@@ -16,8 +16,7 @@ import { isManager, isAccountant } from "@/lib/pms/auth";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
 
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 // Maps a Phase-2 rich entry's entity_type to the deep link that opens it.
@@ -381,28 +380,7 @@ export default function AdminAuditTrail() {
               </select>
             </FilterField>
 
-            <div className={filter.pair}>
-            <FilterField label="From" tip="auditTrail.from" className={filter.date}>
-              <DateInput
-                value={filterFrom}
-                onChange={(e) => {
-                  // "To" never sits before "from": it moves along instead.
-                  const from = e.target.value;
-                  applyFilters(from && filterTo && from > filterTo ? { from, to: from } : { from });
-                }}
-                className={filter.input}
-              />
-            </FilterField>
-
-            <FilterField label="To" tip="auditTrail.to" className={filter.date}>
-              <DateInput
-                value={filterTo}
-                min={filterFrom || undefined}
-                onChange={(e) => applyFilters({ to: e.target.value })}
-                className={filter.input}
-              />
-            </FilterField>
-            </div>
+            <DateRangeFields idPrefix="audit" from={filterFrom} to={filterTo} onChange={applyFilters} fromTip="auditTrail.from" toTip="auditTrail.to" clearable />
 
             {hasFilters && (
               <button type="button" onClick={clearFilters} className={filter.secondary}>Clear filters</button>

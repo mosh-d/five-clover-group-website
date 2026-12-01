@@ -2,8 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields } from "@/components/pms/FilterBar";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
 import { Tip } from "@/components/pms/Tip";
@@ -286,14 +285,7 @@ export default function ExportsTab() {
         <h3 className={page.sectionTitle}>Journal<Tip id="accounting.exports.journal" /></h3>
         <ReportScope name="Journal" from={shown?.from ?? from} to={shown?.to ?? to}>
         <FilterBar>
-          <div className={filter.pair}>
-          <FilterField label="From" tip="accounting.exports.from" htmlFor="journal-from" className={filter.date}>
-            <DateInput id="journal-from" value={from} max={to || today} onChange={(e) => pick(e.target.value, to)} className={filter.input} />
-          </FilterField>
-          <FilterField label="To" tip="accounting.exports.to" htmlFor="journal-to" className={filter.date}>
-            <DateInput id="journal-to" value={to} min={from} max={today} onChange={(e) => pick(from, e.target.value)} className={filter.input} />
-          </FilterField>
-          </div>
+          <DateRangeFields idPrefix="journal" from={from} to={to} max={today} onChange={(r) => pick(r.from, r.to)} fromTip="accounting.exports.from" toTip="accounting.exports.to" />
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => pick(addDaysISO(today, -1), addDaysISO(today, -1))} className={filter.secondary}>Yesterday</button>
             <button type="button" onClick={() => pick(`${today.slice(0, 7)}-01`, today)} className={filter.secondary}>This Month</button>

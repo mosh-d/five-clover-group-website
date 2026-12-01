@@ -5,8 +5,7 @@ import { IoAnalyticsOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import PageTabs from "@/components/pms/PageTabs";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
@@ -20,7 +19,6 @@ import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportEx
 // hotels' websites - every branch - with the guest's details, so the traffic
 // the sites bring in can be followed.
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const lagosToday = () => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
 const daysBefore = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
 
@@ -238,23 +236,7 @@ function BookingsSection() {
     <div className="w-full flex flex-col gap-8">
       <ReportScope from={data?.from || from} to={data?.to || to}>
       <FilterBar>
-        <div className={filter.pair}>
-          <FilterField label="Booked From" tip="webAnalytics.from" htmlFor="wa-from" className={filter.date}>
-            <DateInput
-              id="wa-from"
-              value={from}
-              max={today}
-              onChange={(e) => {
-                const next = e.target.value;
-                if (ISO_DATE.test(next)) changeRange(next > to ? { from: next, to: next } : { from: next });
-              }}
-              className={filter.input}
-            />
-          </FilterField>
-          <FilterField label="To" tip="webAnalytics.to" htmlFor="wa-to" className={filter.date}>
-            <DateInput id="wa-to" value={to} min={from} max={today} onChange={(e) => ISO_DATE.test(e.target.value) && changeRange({ to: e.target.value })} className={filter.input} />
-          </FilterField>
-        </div>
+        <DateRangeFields idPrefix="wa" fromLabel="Booked From" from={from} to={to} max={today} onChange={changeRange} fromTip="webAnalytics.from" toTip="webAnalytics.to" />
         <FilterField label="Branch" tip="webAnalytics.branch" htmlFor="wa-branch">
           <select
             id="wa-branch"

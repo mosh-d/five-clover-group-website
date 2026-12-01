@@ -51,10 +51,35 @@ export function DateField({ id, label = "Date", tip, value, onChange, min, max, 
   );
 }
 
-// From and To, side by side even on a phone. Picking a From after the To
+// From and To, side by side even on a phone - the ONLY way a page shows a
+// date range (owner, 2026-11-30: pages that built their own pair came out
+// narrow, one pair nested in another squeezed both dates into half a phone
+// row). Never wrap it in another filter.pair. Picking a From after the To
 // moves the To with it, so the range is never backwards; To can't be set
-// before From.
-export function DateRangeFields({ idPrefix = "range", from, to, onFrom, onTo, min, max, fromTip, toTip, fromLabel = "From", toLabel = "To" }) {
+// before From. A cleared date is ignored unless the range may be open
+// (`clearable`, e.g. "every date"). Give onChange to get the whole range
+// in one call ({ from, to }) - for a page that loads on every change -
+// or onFrom and onTo for two setters.
+export function DateRangeFields({
+  idPrefix = "range",
+  from,
+  to,
+  onFrom,
+  onTo,
+  onChange,
+  min,
+  max,
+  fromTip,
+  toTip,
+  fromLabel = "From",
+  toLabel = "To",
+  clearable = false,
+}) {
+  const set = (next) => {
+    if (onChange) return onChange(next);
+    if (next.from !== from) onFrom?.(next.from);
+    if (next.to !== to) onTo?.(next.to);
+  };
   return (
     <div className={filter.pair}>
       <DateField
@@ -65,11 +90,22 @@ export function DateRangeFields({ idPrefix = "range", from, to, onFrom, onTo, mi
         min={min}
         max={max}
         onChange={(v) => {
-          onFrom(v);
-          if (v && to && v > to) onTo(v);
+          if (!v && !clearable) return;
+          set({ from: v, to: v && to && v > to ? v : to });
         }}
       />
-      <DateField id={`${idPrefix}-to`} label={toLabel} tip={toTip} value={to} min={from || min} max={max} onChange={onTo} />
+      <DateField
+        id={`${idPrefix}-to`}
+        label={toLabel}
+        tip={toTip}
+        value={to}
+        min={from || min}
+        max={max}
+        onChange={(v) => {
+          if (!v && !clearable) return;
+          set({ from, to: v });
+        }}
+      />
     </div>
   );
 }

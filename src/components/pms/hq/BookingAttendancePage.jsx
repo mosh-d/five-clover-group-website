@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { IoCheckmarkDoneOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
@@ -23,7 +22,6 @@ import { ReportScope, ExportActions, TableCard } from "@/components/pms/ReportEx
 // by whom, or that it was missed; who was on the front desk's shift when it
 // came in; and every receptionist clock-in. To nudge defaulting receptionists.
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 // Today's business day (6am to 6am, Lagos).
 const businessToday = () => new Date(Date.now() + (60 - 360) * 60000).toISOString().slice(0, 10);
 const daysBefore = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
@@ -227,16 +225,7 @@ export default function BookingAttendancePage() {
             </ReportScope>
 
             <FilterBar>
-              <div className={filter.pair}>
-                <div className={filter.pair}>
-                <FilterField label="From" tip="bookingAttendance.from" htmlFor="ba-from" className={filter.date}>
-                  <DateInput id="ba-from" value={from} max={today} onChange={(e) => ISO.test(e.target.value) && (setFrom(e.target.value), e.target.value > to && setTo(e.target.value))} className={filter.input} />
-                </FilterField>
-                <FilterField label="To" tip="bookingAttendance.to" htmlFor="ba-to" className={filter.date}>
-                  <DateInput id="ba-to" value={to} min={from} max={today} onChange={(e) => ISO.test(e.target.value) && setTo(e.target.value)} className={filter.input} />
-                </FilterField>
-                </div>
-              </div>
+              <DateRangeFields idPrefix="ba" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="bookingAttendance.from" toTip="bookingAttendance.to" />
               <FilterField label="Branch" tip="bookingAttendance.branch" htmlFor="ba-branch">
                 <select id="ba-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch that ticks</option>
@@ -292,22 +281,11 @@ export default function BookingAttendancePage() {
                     <h2 className={page.sectionTitle}>
                       Receptionist Clock-Ins<Tip id="bookingAttendance.clockIns" />
                     </h2>
-                    <div className={filter.pair}>
-                      <div className={filter.pair}>
-                      <FilterField label="From" tip="bookingAttendance.clockIns.range" htmlFor="ba-clock-from" className={filter.date}>
-                        <DateInput
-                          id="ba-clock-from"
-                          value={clockFrom}
-                          max={today}
-                          onChange={(e) => ISO.test(e.target.value) && (setClockFrom(e.target.value), e.target.value > clockTo && setClockTo(e.target.value))}
-                          className={filter.input}
-                        />
-                      </FilterField>
-                      <FilterField label="To" htmlFor="ba-clock-to" className={filter.date}>
-                        <DateInput id="ba-clock-to" value={clockTo} min={clockFrom} max={today} onChange={(e) => ISO.test(e.target.value) && setClockTo(e.target.value)} className={filter.input} />
-                      </FilterField>
-                      </div>
-                    </div>
+                    {/* The same filter row as the report's own above
+                        (owner, 2026-11-30: it was a bare, narrow pair). */}
+                    <FilterBar>
+                      <DateRangeFields idPrefix="ba-clock" from={clockFrom} to={clockTo} max={today} onFrom={setClockFrom} onTo={setClockTo} fromTip="bookingAttendance.clockIns.range" />
+                    </FilterBar>
                   </div>
                 }
                 actions={[

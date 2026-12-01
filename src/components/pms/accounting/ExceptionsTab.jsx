@@ -6,8 +6,7 @@ import Notice from "@/components/pms/Notice";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
-import DateInput from "@/components/pms/DateInput";
-import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import { AuditLink } from "@/components/pms/reportUi";
@@ -232,14 +231,15 @@ export default function ExceptionsTab() {
       {/* The scope starts at the date row, so Print Full Report can sit beside Download CSV. */}
       <ReportScope from={view?.from} to={view?.to}>
       <FilterBar>
-        <div className={filter.pair}>
-        <FilterField label="From" tip="accounting.exceptions.from" htmlFor="exceptions-from" className={filter.date}>
-          <DateInput id="exceptions-from" value={from} max={to || today} onChange={(e) => { setFrom(e.target.value); reset(); }} className={filter.input} />
-        </FilterField>
-        <FilterField label="To" tip="accounting.exceptions.to" htmlFor="exceptions-to" className={filter.date}>
-          <DateInput id="exceptions-to" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); reset(); }} className={filter.input} />
-        </FilterField>
-        </div>
+        <DateRangeFields
+          idPrefix="exceptions"
+          from={from}
+          to={to}
+          max={today}
+          onChange={(r) => { setFrom(r.from); setTo(r.to); reset(); }}
+          fromTip="accounting.exceptions.from"
+          toTip="accounting.exceptions.to"
+        />
         <FilterField label="Show" tip="accounting.exceptions.show" htmlFor="exceptions-show">
           <select id="exceptions-show" value={show} onChange={(e) => { setShow(e.target.value); reset(); }} className={filter.select}>
             {SHOW.map((s) => (

@@ -18,8 +18,9 @@ import {
   updateHqStaff,
   deactivateHqStaff,
   reactivateHqStaff,
-  transferHqStaff,
+  checkHqStaffName,
 } from "@/lib/pms/api/hq-api";
+import BranchTicks from "@/components/pms/hq/BranchTicks";
 import { PmsApiError } from "@/lib/pms/client";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
@@ -73,6 +74,17 @@ function passwordProblem(password, confirm) {
   return null;
 }
 
+/** "A", "A and B", "A, B and C". */
+const listInWords = (items) => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+// What ticking and unticking would change for this person.
+const currentBranches = (account) => (account.branch_ids?.length ? account.branch_ids : account.branch_id ? [account.branch_id] : []).map(Number);
+function branchChanges(account, ticked) {
+  const now = currentBranches(account);
+  const next = ticked.map(Number);
+  return { added: next.filter((id) => !now.includes(id)), removed: now.filter((id) => !next.includes(id)) };
+}
+
 const formatDate = (d) =>
   d ? new Date(d).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never";
 
@@ -81,7 +93,7 @@ const TITLES = {
   rename: "Rename",
   role: "Change Role",
   password: "Reset Password",
-  transfer: "Transfer to Another Branch",
+  branches: "Branches",
   deactivate: "Deactivate Account",
   reactivate: "Reactivate Account",
 };
@@ -97,11 +109,13 @@ export default function StaffAccountsPage() {
   const [notice, setNotice] = useState(null);
   const [showDeactivated, setShowDeactivated] = useState(false);
 
-  // { kind: 'create' | 'rename' | 'role' | 'password' | 'transfer' | 'deactivate' | 'reactivate', account?, step: 'form' | 'confirm' }
+  // { kind: 'create' | 'rename' | 'role' | 'password' | 'branches' | 'deactivate' | 'reactivate', account?, step: 'form' | 'confirm' }
   const [dialog, setDialog] = useState(null);
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // The server's answer for the username typed: { name, free, message, suggestion }.
+  const [nameCheck, setNameCheck] = useState(null);
 
   useEffect(() => {
     fetchBranches()
@@ -140,11 +154,35 @@ export default function StaffAccountsPage() {
     return branch ? branch.name : `branch ${id}`;
   };
   const here = branchName(selectedBranchId);
+  const namesOf = (ids) => listInWords(ids.map((id) => branchName(id)));
+
+  // One name, one account (owner, 2026-12-01): asked as they leave the
+  // field, so a taken name is said before Save, with a free one offered.
+  const checkName = async (raw, excludeId) => {
+    const name = (raw || "").trim();
+    if (!name) {
+      setNameCheck(null);
+      return null;
+    }
+    try {
+      const result = { name, ...(await checkHqStaffName(name, excludeId)) };
+      setNameCheck(result);
+      return result;
+    } catch {
+      // The server checks again on Save; nothing to say here.
+      return null;
+    }
+  };
+  const nameProblem = (raw) => {
+    const name = (raw || "").trim();
+    return nameCheck && nameCheck.name === name && !nameCheck.free ? nameCheck : null;
+  };
 
   const open = (kind, account = null, initialForm = {}) => {
     setDialog({ kind, account, step: kind === "deactivate" || kind === "reactivate" ? "confirm" : "form" });
     setForm(initialForm);
     setFormError(null);
+    setNameCheck(null);
   };
   const close = () => {
     if (busy) return;
@@ -157,23 +195,34 @@ export default function StaffAccountsPage() {
   };
 
   // Step 1 -> 2: check the form in plain words before showing the review.
-  const review = (e) => {
+  const review = async (e) => {
     e.preventDefault();
     let problem = null;
+    // The name check, if it hasn't run for this exact name yet.
+    const takenName = async (raw, excludeId) => {
+      const name = (raw || "").trim();
+      const check = nameCheck && nameCheck.name === name ? nameCheck : await checkName(name, excludeId);
+      return check && !check.free ? check.message : null;
+    };
     if (dialog.kind === "create") {
       if (!form.username?.trim()) problem = "Type the person's name as their username.";
-      else problem = passwordProblem(form.password || "", form.confirm || "");
+      else if (form.username.trim().length > 50) problem = "A username can be at most 50 characters.";
+      else if (!isHeadOffice && !(form.branchIds || []).length) problem = "Tick at least one branch they work at.";
+      else problem = passwordProblem(form.password || "", form.confirm || "") || (await takenName(form.username));
     } else if (dialog.kind === "rename") {
       const name = (form.username || "").trim();
       if (!name) problem = "Type the new username.";
       else if (name.length > 50) problem = "A username can be at most 50 characters.";
       else if (name === dialog.account.username) problem = "That's already their username. Type the new one.";
+      else if (name.toLowerCase() !== dialog.account.username.toLowerCase()) problem = await takenName(name, dialog.account.id);
+    } else if (dialog.kind === "branches") {
+      const { added, removed } = branchChanges(dialog.account, form.branchIds);
+      if (!form.branchIds.length) problem = "Tick at least one branch. To stop them signing in, use Deactivate instead.";
+      else if (!added.length && !removed.length) problem = "Nothing has changed. Tick or untick a branch first.";
     } else if (dialog.kind === "role") {
       if (form.role === dialog.account.role) problem = `"${dialog.account.username}" is already ${roleLabel(form.role)}. Pick a different role to change it.`;
     } else if (dialog.kind === "password") {
       problem = passwordProblem(form.password || "", form.confirm || "");
-    } else if (dialog.kind === "transfer") {
-      if (!form.branchId) problem = "Pick the branch to move them to.";
     }
     setFormError(problem);
     if (!problem) setDialog({ ...dialog, step: "confirm" });
@@ -193,10 +242,10 @@ export default function StaffAccountsPage() {
           role: form.role,
           // A Head Office role (hr) has no branch: branch_id is left off,
           // never the "head_office" sentinel, which the server never sees.
-          ...(isHeadOffice ? {} : { branch_id: Number(selectedBranchId) }),
+          ...(isHeadOffice ? {} : { branch_ids: form.branchIds }),
           password: form.password,
         });
-        message = `Created a ${roleLabel(form.role)} account for "${username}" at ${here}. They can sign in now with that username and password.`;
+        message = `Created a ${roleLabel(form.role)} account for "${username}" at ${isHeadOffice ? here : namesOf(form.branchIds)}. They can sign in now with that username and password.`;
       } else if (kind === "rename") {
         const name = form.username.trim();
         await updateHqStaff(account.id, { username: name });
@@ -207,9 +256,14 @@ export default function StaffAccountsPage() {
       } else if (kind === "password") {
         await updateHqStaff(account.id, { password: form.password });
         message = `"${account.username}"'s password was reset. Any session they had open ends within 30 minutes, and from now on only the new password signs them in.`;
-      } else if (kind === "transfer") {
-        await transferHqStaff(account.id, Number(form.branchId));
-        message = `Moved "${account.username}" from ${branchName(account.branch_id)} to ${branchName(form.branchId)}.`;
+      } else if (kind === "branches") {
+        const { added, removed } = branchChanges(account, form.branchIds);
+        await updateHqStaff(account.id, { branch_ids: form.branchIds });
+        const parts = [];
+        if (added.length) parts.push(`now works at ${namesOf(added)} too`);
+        if (removed.length) parts.push(`no longer works at ${namesOf(removed)}`);
+        const gone = removed.map(String).includes(String(selectedBranchId)) ? ` They no longer appear in ${here}'s list.` : "";
+        message = `"${account.username}" ${parts.join(", and ")}.${gone}`;
       } else if (kind === "deactivate") {
         await deactivateHqStaff(account.id);
         message = `Deactivated "${account.username}". They've been signed out everywhere and can't sign in until the account is reactivated.`;
@@ -235,7 +289,7 @@ export default function StaffAccountsPage() {
     const { kind, account } = dialog;
     if (kind === "create") {
       return {
-        question: `Create a ${roleLabel(form.role)} account for "${form.username.trim()}" at ${here}?`,
+        question: `Create a ${roleLabel(form.role)} account for "${form.username.trim()}" at ${isHeadOffice ? here : namesOf(form.branchIds)}?`,
         details: ["They'll sign in with this username and the password you typed.", "You can change the role or reset the password later."],
         confirmLabel: "Yes, create the account",
         busyLabel: "Creating...",
@@ -273,12 +327,18 @@ export default function StaffAccountsPage() {
         danger: true,
       };
     }
-    if (kind === "transfer") {
+    if (kind === "branches") {
+      const { added, removed } = branchChanges(account, form.branchIds);
       return {
-        question: `Move "${account.username}" from ${branchName(account.branch_id)} to ${branchName(form.branchId)}?`,
-        details: ["Their role, username and password stay the same."],
-        confirmLabel: "Yes, move them",
-        busyLabel: "Moving...",
+        question: `Change the branches "${account.username}" works at?`,
+        details: [
+          ...(added.length ? [`Add: ${namesOf(added)}.`] : []),
+          ...(removed.length ? [`Take off: ${namesOf(removed)}. Any session they have open there ends.`] : []),
+          `They will work at: ${namesOf(form.branchIds)}.`,
+          "Their role, username and password stay the same.",
+        ],
+        confirmLabel: "Yes, save the branches",
+        busyLabel: "Saving...",
       };
     }
     if (kind === "deactivate") {
@@ -310,7 +370,9 @@ export default function StaffAccountsPage() {
         actions={
           <button
             type="button"
-            onClick={() => open("create", null, { username: "", role: assignableRoles[0], password: "", confirm: "" })}
+            onClick={() =>
+              open("create", null, { username: "", role: assignableRoles[0], password: "", confirm: "", branchIds: isHeadOffice ? [] : [Number(selectedBranchId)] })
+            }
             disabled={!selectedBranchId}
             className={btn.primary}
           >
@@ -368,6 +430,7 @@ export default function StaffAccountsPage() {
                   <tr className={table.headRow}>
                     <th className={`${table.th} ${table.stickyTh}`}>Username<Tip id="staffAccounts.col.username" /></th>
                     <th className={table.th}>Role<Tip id="staffAccounts.col.role" /></th>
+                    {!isHeadOffice && <th className={table.th}>Branches<Tip id="staffAccounts.col.branches" /></th>}
                     <th className={table.th}>Status<Tip id="staffAccounts.col.status" /></th>
                     <th className={table.th}>Last Login<Tip id="staffAccounts.col.lastLogin" /></th>
                     <th className={table.th}>Actions<Tip id="staffAccounts.col.actions" /></th>
@@ -378,6 +441,7 @@ export default function StaffAccountsPage() {
                     <tr key={account.id} className={table.row}>
                       <td className={`${table.td} ${table.stickyTd} font-semibold`}>{account.username}</td>
                       <td className={table.td}>{roleLabel(account.role)}</td>
+                      {!isHeadOffice && <td className={table.td}>{currentBranches(account).map((id) => branchName(id)).join(", ")}</td>}
                       <td className={table.td}>
                         <StatusBadge status={account.is_active ? "active" : "inactive"} />
                       </td>
@@ -396,8 +460,8 @@ export default function StaffAccountsPage() {
                             Reset Password
                           </button>
                           {account.branch_id && (
-                            <button type="button" onClick={() => open("transfer", account, { branchId: "" })} className={btn.rowSecondary}>
-                              Transfer
+                            <button type="button" onClick={() => open("branches", account, { branchIds: currentBranches(account) })} className={btn.rowSecondary}>
+                              Branches
                             </button>
                           )}
                           <button
@@ -433,11 +497,15 @@ export default function StaffAccountsPage() {
                     <input
                       id="staff-username"
                       type="text"
+                      maxLength={50}
                       value={form.username}
                       onChange={(e) => setForm({ ...form, username: e.target.value })}
+                      onBlur={(e) => checkName(e.target.value)}
                       className={field.input}
                       placeholder="e.g. Ada Okafor"
+                      aria-describedby="staff-username-taken"
                     />
+                    <NameTaken id="staff-username-taken" check={nameProblem(form.username)} onUse={(name) => { setForm({ ...form, username: name }); checkName(name); }} />
                     {/* One naming pattern for every account (owner, 2026-09-28):
                         the username is the only name the system shows for a staff
                         member - on shifts, reports and the audit trail. */}
@@ -453,6 +521,9 @@ export default function StaffAccountsPage() {
                       ))}
                     </select>
                   </div>
+                  {!isHeadOffice && (
+                    <BranchTicks id="staff-branches" branches={branches} value={form.branchIds || []} onChange={(ids) => setForm({ ...form, branchIds: ids })} />
+                  )}
                   <PasswordField id="staff-password" label="Password" tip="staffAccounts.password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
                   <PasswordField id="staff-password-confirm" label="Type the password again" tip="staffAccounts.passwordAgain" autoComplete="new-password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
                   <p className={field.hint}>At least {MIN_PASSWORD} characters.</p>
@@ -468,8 +539,21 @@ export default function StaffAccountsPage() {
                     maxLength={50}
                     value={form.username}
                     onChange={(e) => setForm({ ...form, username: e.target.value })}
+                    onBlur={(e) => {
+                      const name = e.target.value.trim();
+                      if (name && name.toLowerCase() !== dialog.account.username.toLowerCase()) checkName(name, dialog.account.id);
+                    }}
                     className={field.input}
                     placeholder="e.g. Ada Okafor"
+                    aria-describedby="staff-new-username-taken"
+                  />
+                  <NameTaken
+                    id="staff-new-username-taken"
+                    check={nameProblem(form.username)}
+                    onUse={(name) => {
+                      setForm({ ...form, username: name });
+                      checkName(name, dialog.account.id);
+                    }}
                   />
                   <p className={field.hint}>
                     Use the person&apos;s first name, then last name, e.g. &quot;Ada Okafor&quot;. It&apos;s the name they sign in with and the name shown on shifts and reports.
@@ -499,26 +583,8 @@ export default function StaffAccountsPage() {
                 </>
               )}
 
-              {dialog.kind === "transfer" && (
-                <>
-                  <p className={`text-xl ${page.muted}`}>Moves this account to a different branch. Role, username, and password stay the same.</p>
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="staff-transfer-branch" className={field.label}>New branch<Tip id="staffAccounts.newBranch" /></label>
-                    <select
-                      id="staff-transfer-branch"
-                      value={form.branchId}
-                      onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-                      className={`${field.select} w-full`}
-                    >
-                      <option value="">-- Select a branch --</option>
-                      {branches
-                        .filter((b) => String(b.id) !== String(dialog.account.branch_id))
-                        .map((b) => (
-                          <option key={b.id} value={b.id}>{b.name}</option>
-                        ))}
-                    </select>
-                  </div>
-                </>
+              {dialog.kind === "branches" && (
+                <BranchTicks id="staff-edit-branches" branches={branches} value={form.branchIds} onChange={(ids) => setForm({ ...form, branchIds: ids })} />
               )}
 
               <button type="submit" className={`${btn.primary} self-start`}>
@@ -527,6 +593,22 @@ export default function StaffAccountsPage() {
             </form>
           )}
         </Modal>
+      )}
+    </div>
+  );
+}
+
+// A username someone else already has (owner, 2026-12-01): who has it, and
+// a free name to use with one tap.
+function NameTaken({ id, check, onUse }) {
+  if (!check) return null;
+  return (
+    <div id={id} className={`${field.error} flex flex-col gap-3`} role="alert">
+      <span>{check.message}</span>
+      {check.suggestion && (
+        <button type="button" onClick={() => onUse(check.suggestion)} className={`${btn.rowSecondary} self-start`}>
+          Use &quot;{check.suggestion}&quot;
+        </button>
       )}
     </div>
   );

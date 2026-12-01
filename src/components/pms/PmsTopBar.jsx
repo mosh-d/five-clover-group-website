@@ -120,6 +120,9 @@ export function SessionControls() {
   const { user, branch, branches, scope, realRole, roleOverride, switchBranch, setRoleOverride } = usePmsSession();
   const [picking, setPicking] = useState(false);
   const isDeveloper = realRole === "developer";
+  // Someone who works at several branches switches between theirs (owner,
+  // 2026-12-01); the developer between every branch and Head Office.
+  const canSwitch = isDeveloper || (branches || []).length > 1;
   const placeName = branch?.name || "Head Office";
   const viewAsRoles = scope === "hq" ? SIMULATABLE_HQ_ROLES : SIMULATABLE_ROLES;
 
@@ -132,17 +135,20 @@ export function SessionControls() {
         <div className="text-sm text-(--text-color)/70">{ROLE_LABELS[realRole] || realRole}<Tip id="topBar.user" /></div>
       </div>
 
+      {canSwitch && (
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          className="flex items-center gap-2 min-w-0 max-w-full rounded-lg px-3 py-1.5 text-base font-medium border border-(--text-color)/25 text-(--black) cursor-pointer hover:bg-black/5 transition-colors"
+          title={isDeveloper ? "Open Head Office or another branch" : "Open another of your branches"}
+        >
+          <IoSwapHorizontalOutline size={16} />
+          <span className="max-w-60 truncate">{placeName}</span>
+        </button>
+      )}
+
       {isDeveloper && (
         <>
-          <button
-            type="button"
-            onClick={() => setPicking(true)}
-            className="flex items-center gap-2 min-w-0 max-w-full rounded-lg px-3 py-1.5 text-base font-medium border border-(--text-color)/25 text-(--black) cursor-pointer hover:bg-black/5 transition-colors"
-            title="Open Head Office or another branch"
-          >
-            <IoSwapHorizontalOutline size={16} />
-            <span className="max-w-60 truncate">{placeName}</span>
-          </button>
           {/* "View as" previews a role of the place the session is in -
               a branch's roles in a branch, Head Office's at Head Office. */}
           <label className="flex items-center gap-2 text-base text-(--text-color)/70 min-w-0 max-w-full">
@@ -167,9 +173,9 @@ export function SessionControls() {
       {picking && (
         <BranchPicker
           branches={branches}
-          headOffice
+          headOffice={isDeveloper}
           currentId={branch?.id ?? HEAD_OFFICE}
-          title="Open Head Office or another branch"
+          title={isDeveloper ? "Open Head Office or another branch" : "Open another of your branches"}
           onChoose={async (id) => {
             await switchBranch(id);
             setPicking(false);

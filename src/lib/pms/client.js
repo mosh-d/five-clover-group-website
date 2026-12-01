@@ -140,7 +140,8 @@ export async function pmsSignIn(username, password, place) {
   return data;
 }
 
-// A developer's session, moved to another branch or to Head Office.
+// A session moved to another branch (the developer's, or another of the
+// person's own), or the developer's to Head Office.
 export async function pmsSwitchBranch(place) {
   const data = await pmsRequest("/api/users/pms-switch-branch", {
     method: "POST",

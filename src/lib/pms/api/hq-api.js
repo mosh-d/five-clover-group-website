@@ -23,7 +23,9 @@ export const createHqStaff = (payload) => change("post", "/api/hq/staff", payloa
 export const updateHqStaff = (id, payload) => change("patch", `/api/hq/staff/${id}`, payload);
 export const deactivateHqStaff = (id) => change("post", `/api/hq/staff/${id}/deactivate`, {});
 export const reactivateHqStaff = (id) => change("post", `/api/hq/staff/${id}/reactivate`, {});
-export const transferHqStaff = (id, newBranchId) => change("post", `/api/hq/staff/${id}/transfer`, { new_branch_id: newBranchId });
+// Whether a username is free (one name, one account - owner, 2026-12-01).
+export const checkHqStaffName = (username, excludeId) =>
+  pmsRequest("/api/hq/staff/name-check", { query: { username, ...(excludeId ? { exclude_id: excludeId } : {}) } });
 
 // Any branch's audit trail, or Head Office's own (branch_id "head_office").
 export const fetchHqAuditLogs = (branchId, params = {}) => pmsRequest("/api/hq/audit-logs", { query: { branch_id: branchId, ...params } });

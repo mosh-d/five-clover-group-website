@@ -45,7 +45,9 @@ export function storePmsSession(data) {
   // developer just left must not linger.
   if (data.branch) localStorage.setItem(KEYS.branch, JSON.stringify(data.branch));
   else if ("branch" in data) localStorage.removeItem(KEYS.branch);
-  // Only a developer's session carries the branch list (for switching).
+  // The branches to switch between: the developer's, or the person's own
+  // when they work at several (an empty list for one branch clears one left
+  // behind by someone else).
   if (data.branches) localStorage.setItem(KEYS.branches, JSON.stringify(data.branches));
   // Never touches the idle clock: this also stores every quiet renewal, and
   // a renewal is the PMS refetching on its own, not the person being here.

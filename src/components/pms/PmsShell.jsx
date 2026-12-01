@@ -157,7 +157,8 @@ export default function PmsShell({ children }) {
     };
   }, [session, isSignInPage]);
 
-  // A developer moving to another branch or to Head Office: the page they
+  // A developer moving to another branch or to Head Office, or someone moving
+  // to another of their branches: the page they
   // were on may not open in the new place, so they start from its landing.
   // A "view as" belongs to the place it was picked in (a branch's manager
   // means nothing at Head Office), so moving between Head Office and a
@@ -203,13 +204,16 @@ export default function PmsShell({ children }) {
     router.replace("/pms");
   }, [router]);
 
-  // A developer's notification from another branch opens with ?branch=<id>
-  // (backend PushService.watchUrl, owner 2026-11-10): switch there, then
-  // drop it from the address so a refresh doesn't switch again.
+  // A notification from another branch opens with ?branch=<id> - the
+  // developer's (backend PushService.watchUrl, owner 2026-11-10), and that
+  // of someone who works at several branches (PushService.forBranch,
+  // 2026-12-01): switch there, then drop it from the address so a refresh
+  // doesn't switch again.
   const sessionBranchId = session?.branch?.id ?? null;
   const sessionRealRole = session?.realRole ?? null;
+  const switchesBranch = sessionRealRole === "developer" || (session?.branches || []).length > 1;
   useEffect(() => {
-    if (sessionRealRole !== "developer") return;
+    if (!switchesBranch) return;
     const params = new URLSearchParams(window.location.search);
     const wanted = Number(params.get("branch"));
     if (!params.has("branch")) return;
@@ -223,7 +227,7 @@ export default function PmsShell({ children }) {
     switchBranch(wanted)
       .catch(() => {})
       .finally(() => router.replace(clean));
-  }, [sessionRealRole, sessionBranchId, switchBranch, router]);
+  }, [switchesBranch, sessionBranchId, switchBranch, router]);
 
   const value = useMemo(
     () =>

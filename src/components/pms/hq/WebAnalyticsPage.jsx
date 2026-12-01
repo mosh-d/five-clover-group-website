@@ -43,6 +43,9 @@ const minutesText = (m) => (m === null || m === undefined ? "" : m < 60 ? `${m} 
 const attendedText = (r) =>
   r.attended_at ? `Attended ${formatDateTime(r.attended_at)}${r.attended_by_name ? ` by ${r.attended_by_name}` : ""}` : r.missed ? `Missed${r.outcome === "expired" ? " - hold expired" : ""}` : "";
 
+// "good" attended, "bad" missed, null when the branch doesn't tick bookings.
+const attendedTone = (r) => (r.attended_at ? "good" : r.missed ? "bad" : null);
+
 function Attended({ r }) {
   if (r.attended_at) {
     return (
@@ -115,7 +118,7 @@ function sheetRows(view) {
     `${stayDates(r.check_in, r.check_out)} (${r.nights} night${r.nights !== 1 ? "s" : ""})`,
     r.total === null || r.total === undefined ? "" : money(r.total),
     r.on_duty || "No one clocked in",
-    attendedText(r),
+    attendedTone(r) ? { text: attendedText(r), tone: attendedTone(r) } : attendedText(r),
     r.special_requests || "",
   ]);
 }
@@ -386,7 +389,9 @@ function BookingsSection() {
                       <Outcome outcome={r.outcome} />
                     </td>
                     <td className={table.td}>{r.on_duty || <span className="text-(--text-color)/60">No one clocked in</span>}</td>
-                    <td className={table.td}>
+                    {/* Green when attended, red when missed, for scanning down
+                        the column at a glance (owner, 2026-11-30). */}
+                    <td className={`${table.td} ${attendedTone(r) === "good" ? "bg-green-100" : attendedTone(r) === "bad" ? "bg-red-100" : ""}`} data-tone={attendedTone(r) || undefined}>
                       <Attended r={r} />
                     </td>
                   </tr>

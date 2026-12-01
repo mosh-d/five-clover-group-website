@@ -35,7 +35,7 @@ import {
   updateRoomStatus,
 } from "@/lib/pms/api/reservations-pms-api";
 import { createOtaSettlement, previewOtaAmount } from "@/lib/pms/api/ota-api";
-import { fetchFolios, recordPayment, addFolioItem } from "@/lib/pms/api/folios-api";
+import { fetchFolios, fetchGuestCredit, recordPayment, addFolioItem } from "@/lib/pms/api/folios-api";
 
 import DateInput from "@/components/pms/DateInput";
 import FilterBar, { DateField } from "@/components/pms/FilterBar";
@@ -48,7 +48,7 @@ import GuestName from "@/components/pms/GuestName";
 import { GuestTagPills } from "@/components/pms/GuestName";
 import EmailStatusTag from "@/components/pms/EmailStatusTag";
 import { Tip } from "@/components/pms/Tip";
-import { useDraft } from "@/lib/pms/drafts";
+import { saveDraft, useDraft } from "@/lib/pms/drafts";
 // A Walk-In's check-in is always "right now" — but the reservation it
 // creates must be dated by the hotel's business day (6am Lagos cutover, see
 // date-utils.js), not the raw calendar date, so an arrival before 6am can
@@ -77,6 +77,10 @@ const otaRangeProblem = (ota) => {
 };
 
 const EMPTY_WALK_IN = {
+  // Who the guest is (owner, 2026-11-30): "existing" - an account picked
+  // from a search, its details locked to it - or "new". Nothing until the
+  // desk says which, so no one types a returning guest in as a stranger.
+  guestMode: "", guestId: null,
   checkOut: "", roomsBooked: 1, roomTypeId: "", guestFirstName: "", guestLastName: "", phone: "", email: "",
   roomNumbers: [], roomRate: "", discountMode: "percentage", discount: "", withoutBreakfast: false, complementary: false, rateNote: "",
   paymentSplits: [{ amount: "", payment_method: "transfer" }], paymentReceiptNumber: "", paymentNotes: "",
@@ -84,6 +88,22 @@ const EMPTY_WALK_IN = {
   // Nights an OTA is paying for instead of the guest (see OtaNightsFields).
   ota: { start: "", end: "", breakfast: false, amount: "" },
 };
+
+// "Check In Again" on a checked-out guest's folio (AdminFolios, owner
+// 2026-11-30): Check-Ins opens on Walk-In with that guest's account already
+// picked, through the same drafts the page keeps (lib/pms/drafts.js).
+export function startWalkInFor(guest) {
+  saveDraft("check-ins:tab", "walkin");
+  saveDraft("walk-in", {
+    ...EMPTY_WALK_IN,
+    guestMode: "existing",
+    guestId: guest.id,
+    guestFirstName: guest.first_name || "",
+    guestLastName: guest.last_name || "",
+    phone: guest.phone || "",
+    email: guest.email || "",
+  });
+}
 
 export default function AdminCheckInsPage() {
   const navigate = useNavigate();
@@ -254,17 +274,84 @@ export default function AdminCheckInsPage() {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [walkInActiveGuestField, walkIn.guestFirstName, walkIn.guestLastName, walkIn.phone, walkIn.email]);
 
+  // Picking a guest from any list makes this an existing guest's check-in:
+  // their account, their details, locked. The booking finds the account by
+  // its phone (confirmReservation), so the phone is the account's own.
   const selectWalkInGuestMatch = (guest) => {
     setWalkIn((p) => ({
       ...p,
+      guestMode: "existing",
+      guestId: guest.id,
       guestFirstName: guest.first_name || "",
       guestLastName: guest.last_name || "",
-      phone: guest.phone || p.phone,
-      email: guest.email || p.email,
+      phone: guest.phone || "",
+      email: guest.email || "",
     }));
     setWalkInGuestMatches([]);
     setWalkInActiveGuestField(null);
+    setGuestSearch("");
+    setGuestSearchResults(null);
   };
+  const chooseGuestMode = (mode) =>
+    setWalkIn((p) => ({
+      ...p,
+      guestMode: mode,
+      guestId: null,
+      guestFirstName: "",
+      guestLastName: "",
+      phone: "",
+      email: "",
+    }));
+
+  // Existing Guest: a search by name, phone or email (phone and email match
+  // only in full - they are stored encrypted).
+  const [guestSearch, setGuestSearch] = useState("");
+  const [guestSearchResults, setGuestSearchResults] = useState(null);
+  useEffect(() => {
+    const term = guestSearch.trim();
+    if (term.length < 2) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchGuests({ search: term, limit: 8 })
+        .then((data) => { if (!cancelled) setGuestSearchResults(data?.data || []); })
+        .catch(() => { if (!cancelled) setGuestSearchResults([]); });
+    }, 350);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [guestSearch]);
+
+  // The credit the picked guest left on an earlier stay: it moves onto this
+  // stay when they are checked in (the backend's carryOverGuestCredit).
+  const [walkInCredit, setWalkInCredit] = useState(null);
+  useEffect(() => {
+    if (!walkIn.guestId) return undefined;
+    let cancelled = false;
+    fetchGuestCredit(walkIn.guestId)
+      .then((rows) => {
+        if (cancelled) return;
+        const total = (rows || []).filter((r) => r.stay_ended).reduce((s, r) => s + Number(r.amount_available || 0), 0);
+        setWalkInCredit({ guestId: walkIn.guestId, total });
+      })
+      .catch(() => { if (!cancelled) setWalkInCredit(null); });
+    return () => { cancelled = true; };
+  }, [walkIn.guestId]);
+  const pickedGuestCredit = walkInCredit && walkInCredit.guestId === walkIn.guestId ? walkInCredit.total : 0;
+
+  // New Guest: a phone that already belongs to someone is that someone - the
+  // booking would land on their account anyway, so the desk is told who.
+  const [phoneOwner, setPhoneOwner] = useState(null);
+  useEffect(() => {
+    const phone = walkIn.phone.trim();
+    if (walkIn.guestMode !== "new" || parsePhone(phone).national.length < 7) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchGuests({ search: phone, limit: 1 })
+        .then((data) => { if (!cancelled) setPhoneOwner({ phone, guest: data?.data?.[0] || null }); })
+        .catch(() => { if (!cancelled) setPhoneOwner(null); });
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [walkIn.phone, walkIn.guestMode]);
+  const newGuestPhoneTaken = walkIn.guestMode === "new" && phoneOwner?.phone === walkIn.phone.trim() ? phoneOwner.guest : null;
+
 
   // Shared by the name row and the phone/email row below — same dropdown,
   // just rendered under whichever row is currently active.
@@ -392,8 +479,16 @@ export default function AdminCheckInsPage() {
 
   const handleWalkIn = async (e) => {
     e.preventDefault();
+    if (!walkIn.guestMode || (walkIn.guestMode === "existing" && !walkIn.guestId)) {
+      setWalkInError(walkIn.guestMode ? "Find the guest and pick them from the list." : "Say whether this is an existing guest or a new one.");
+      return;
+    }
     if (!walkIn.roomTypeId || !walkIn.guestFirstName.trim() || !walkIn.phone.trim() || !walkIn.checkOut) {
-      setWalkInError("Guest name, phone, room type, and check-out date are required.");
+      setWalkInError(
+        walkIn.guestMode === "existing" && !walkIn.phone.trim()
+          ? "This guest's account has no phone number. Add it on the Guests page first, so the stay lands on their account."
+          : "Guest name, phone, room type, and check-out date are required.",
+      );
       return;
     }
     const formProblem = walkInDateProblem || walkInRoomsProblem || otaRangeProblem(walkIn.ota)
@@ -466,7 +561,8 @@ export default function AdminCheckInsPage() {
       }
 
       await confirmReservationById(internalId);
-      await checkInReservation(internalId);
+      const checkedIn = await checkInReservation(internalId);
+      const creditCarried = (checkedIn?.credit_carried || []).reduce((s, c) => s + Number(c.amount || 0), 0);
 
       // The folio exists by now (confirmReservationById above), which is what
       // an OTA settlement hangs on. Reported as a warning rather than thrown:
@@ -529,7 +625,7 @@ export default function AdminCheckInsPage() {
         }
       }
 
-      setWalkInSuccess({ bookingRef, guestName: guestFullName, overpaymentDeposit });
+      setWalkInSuccess({ bookingRef, guestName: guestFullName, overpaymentDeposit, creditCarried });
       setWalkIn(EMPTY_WALK_IN);
       setAvailability(null);
       setWalkInGuestMatches([]);
@@ -776,6 +872,11 @@ export default function AdminCheckInsPage() {
                   Checked in · Booking Ref: <strong className="text-[color:var(--black)]">{walkInSuccess.bookingRef}</strong>
                 </p>
                 <p className="text-xl text-[color:var(--text-color)]/68">Guest profile and folio have been created.</p>
+                {walkInSuccess.creditCarried > 0 && (
+                  <p className="text-green-800 text-xl bg-green-50 border border-green-200 rounded-lg px-4 py-3 max-w-lg">
+                    {fmtCurrency(walkInSuccess.creditCarried)} credit from the guest&apos;s earlier stay moved onto this stay.
+                  </p>
+                )}
                 {walkInSuccess.overpaymentDeposit && (
                   <p className="text-blue-700 text-xl bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 max-w-lg">
                     {fmtCurrency(walkInSuccess.overpaymentDeposit.amount)} over the balance was kept on file as a deposit.
@@ -1024,8 +1125,94 @@ export default function AdminCheckInsPage() {
                   <Tip id="checkIns.walkIn.complementary" /></label>
                 </div>
 
-                {/* Guest details */}
+                {/* Guest details: an existing guest's account, picked, or a
+                    new one (owner, 2026-11-30). */}
                 <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-3">
+                    <span className={field.label}>Guest <span className="text-red-500">*</span><Tip id="checkIns.walkIn.guestKind" /></span>
+                    <div role="radiogroup" aria-label="Guest" className="flex gap-3 flex-wrap">
+                      {[
+                        { mode: "existing", label: "Existing Guest" },
+                        { mode: "new", label: "New Guest" },
+                      ].map((o) => (
+                        <button
+                          key={o.mode}
+                          type="button"
+                          role="radio"
+                          aria-checked={walkIn.guestMode === o.mode}
+                          onClick={() => walkIn.guestMode !== o.mode && chooseGuestMode(o.mode)}
+                          className={`px-6 py-3 rounded-lg border text-xl font-bold cursor-pointer transition-all ${
+                            walkIn.guestMode === o.mode ? "bg-(--emphasis) text-white border-transparent" : "bg-(--card) border-(--accent-2) text-(--text-color) hover:bg-black/5"
+                          }`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {walkIn.guestMode === "existing" && !walkIn.guestId && (
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="walkin-guest-search" className={field.label}>Find the Guest<Tip id="checkIns.walkIn.findGuest" /></label>
+                      <input
+                        id="walkin-guest-search"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Name, or their full phone number or email"
+                        value={guestSearch}
+                        onChange={(e) => {
+                          setGuestSearch(e.target.value);
+                          if (e.target.value.trim().length < 2) setGuestSearchResults(null);
+                        }}
+                        className={field.input}
+                      />
+                      {guestSearchResults && (
+                        guestSearchResults.length === 0 ? (
+                          <p className={field.hint}>No guest found. Check the spelling, type their full phone number, or choose New Guest.</p>
+                        ) : (
+                          <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-hidden bg-(--card)">
+                            {guestSearchResults.map((g) => (
+                              <li key={g.id} className="border-b border-(--accent-2) last:border-b-0">
+                                <button
+                                  type="button"
+                                  onClick={() => selectWalkInGuestMatch(g)}
+                                  className="w-full text-left px-4 py-3 hover:bg-black/5 flex items-center justify-between gap-4 text-xl cursor-pointer"
+                                >
+                                  <span className="font-semibold text-(--black)">{g.first_name} {g.last_name}</span>
+                                  <span className="text-(--text-color)/60 whitespace-nowrap">{g.phone ? formatPhone(g.phone) : "No phone"}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )
+                      )}
+                    </div>
+                  )}
+
+                  {walkIn.guestMode === "existing" && walkIn.guestId && (
+                    <div className="rounded-xl border border-(--accent-2) bg-white px-5 py-4 flex flex-wrap items-start justify-between gap-4">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-2xl font-bold text-(--black)">
+                          {walkIn.guestFirstName} {walkIn.guestLastName}
+                          <GuestTagPills tags={walkInTags} className="ml-3" />
+                        </span>
+                        <span className="text-xl text-(--text-color)/76">
+                          {walkIn.phone ? formatPhone(walkIn.phone) : <span className="text-red-600">No phone on the account - add it on the Guests page first</span>}
+                          {walkIn.email ? ` · ${walkIn.email}` : ""}
+                        </span>
+                        {pickedGuestCredit > 0 && (
+                          <span className="text-xl font-semibold text-green-800">
+                            {fmtCurrency(pickedGuestCredit)} credit from an earlier stay moves onto this stay when you check in. Take only the rest.
+                          </span>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => chooseGuestMode("existing")} className={btn.rowSecondary}>
+                        Change Guest
+                      </button>
+                    </div>
+                  )}
+
+                  {walkIn.guestMode === "new" && (<>
                   {walkInKnownNames.length > 0 && (
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Known Names<Tip id="checkIns.walkIn.knownNames" /></label>
@@ -1112,6 +1299,17 @@ export default function AdminCheckInsPage() {
                     </div>
                     {(walkInActiveGuestField === "phone" || walkInActiveGuestField === "email") && walkInGuestMatches.length > 0 && renderWalkInGuestMatches()}
                   </div>
+                  {newGuestPhoneTaken && (
+                    <div className="flex flex-wrap items-center gap-3 text-xl text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-4 py-3">
+                      <span>
+                        This phone already belongs to <strong>{newGuestPhoneTaken.first_name} {newGuestPhoneTaken.last_name}</strong>, so the stay would go on their account.
+                      </span>
+                      <button type="button" onClick={() => selectWalkInGuestMatch(newGuestPhoneTaken)} className={btn.rowPrimary}>
+                        Use {newGuestPhoneTaken.first_name}
+                      </button>
+                    </div>
+                  )}
+                  </>)}
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>
                       Room Number{Number(walkIn.roomsBooked) > 1 ? "s" : ""}
@@ -1286,6 +1484,8 @@ export default function AdminCheckInsPage() {
                   type="submit"
                   disabled={
                     walkInProcessing ||
+                    !walkIn.guestMode ||
+                    (walkIn.guestMode === "existing" && !walkIn.guestId) ||
                     !walkIn.roomTypeId ||
                     !walkIn.guestFirstName.trim() ||
                     !walkIn.phone.trim() ||

@@ -80,6 +80,11 @@ function writeDraft(storageKey, value, emptyJson) {
   }
 }
 
+/** Start a form with these values for the signed-in person (e.g. a page handing a guest to another page's form). */
+export function saveDraft(key, value) {
+  writeDraft(fullKey(key), value, undefined);
+}
+
 /** Forget one draft now (e.g. a form's own Cancel button). */
 export function discardDraft(key) {
   const store = storage();

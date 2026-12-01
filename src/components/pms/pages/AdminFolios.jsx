@@ -49,6 +49,7 @@ import { withGuestTags } from "@/lib/pms/guest-tags";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import { startWalkInFor } from "@/components/pms/pages/AdminCheckIns";
 
 // No laundry: it is posted from Laundry Sales, a garment at a time and
 // priced from the laundry list, and the server refuses a laundry charge
@@ -919,6 +920,21 @@ export default function AdminFoliosPage() {
           footer={selectedFolio && (
             <>
               <button onClick={closeFolioDetail} className={btn.secondary}>Close</button>
+              {/* The guest is back (owner, 2026-11-30): a new walk-in on THIS
+                  guest's account, picked already - never a second account -
+                  and any credit they left moves onto the new stay. */}
+              {selectedFolio.reservation?.actual_check_out && selectedFolio.guest && canOpen(staffRole, "check-ins") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    startWalkInFor(selectedFolio.guest);
+                    navigate("/pms/check-ins");
+                  }}
+                  className={btn.secondary}
+                >
+                  Check In Again
+                </button>
+              )}
               {selectedFolio.status !== "closed" && !readOnly && (
                 <button
                   onClick={handleCloseFolio}

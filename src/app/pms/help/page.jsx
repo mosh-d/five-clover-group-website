@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { IoHelpCircleOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
@@ -14,8 +15,18 @@ import { Tip } from "@/components/pms/Tip";
 export default function PmsHelpPage() {
   const { role } = usePmsSession();
   const sections = HELP_SECTIONS.filter((s) => canOpen(role, s.id));
+  const jumpRef = useRef(null);
 
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Scrolls the page area so the section's heading lands just below the
+  // pinned row of jump links, never hidden under it.
+  const scrollTo = (id) => {
+    const target = document.getElementById(id);
+    const scroller = target?.closest("main");
+    if (!target || !scroller) return;
+    const pinned = jumpRef.current?.getBoundingClientRect().height || 0;
+    const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - pinned - 16;
+    scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  };
 
   return (
     <div className={`${page.wrap} gap-[3rem]!`}>
@@ -24,25 +35,38 @@ export default function PmsHelpPage() {
         tipId="help.page"
         title="Help & Workflow Guide"
         description={<>What each page does and how it fits into the daily workflow. Jump to a section:<Tip id="help.jump" /></>}
+      />
+
+      {/* The jump links stay pinned at the top of the page area as it
+          scrolls (owner, 2026-11-30: "so we can pick sections to scroll to
+          without having to scroll all the way up"). Edge to edge, on the
+          page's own colour, so the guide scrolls cleanly under them. On a
+          phone they are one line that slides sideways, not eight rows
+          covering the screen. They scroll to a section, so they are links,
+          not switches. */}
+      <nav
+        ref={jumpRef}
+        aria-label="Jump to a section"
+        className="sticky -top-16 z-20 self-stretch -mx-16 max-sm:-mx-4 px-16 max-sm:px-4 py-4 bg-(--background-color) border-b border-(--accent-2)"
       >
-        {/* Jump links that scroll to a section, not switches - they stay a wrapped row. */}
-        <div className="flex gap-3 text-xl flex-wrap">
+        <div className="flex gap-3 text-xl flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1">
           {sections.map((s) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => scrollTo(s.id)}
-              className="flex items-center gap-2 px-5 py-3 rounded-lg font-bold cursor-pointer transition-all bg-black/4 hover:bg-black/8"
+              className="shrink-0 whitespace-nowrap flex items-center gap-2 px-5 py-3 rounded-lg font-bold cursor-pointer transition-all bg-black/4 hover:bg-black/8"
             >
               <s.icon size={18} className="shrink-0" />
               {s.label}
             </button>
           ))}
         </div>
-      </PageHeader>
+      </nav>
 
       <div className="w-full flex flex-col gap-8">
         {sections.map((s) => (
-          <section key={s.id} id={s.id} className="w-full flex flex-col gap-4 scroll-mt-24">
+          <section key={s.id} id={s.id} className="w-full flex flex-col gap-4">
             <div className="flex items-center gap-4">
               <span className="w-[3.6rem] h-[3.6rem] rounded-xl bg-(--emphasis)/10 text-(--emphasis) flex items-center justify-center shrink-0">
                 <s.icon size={20} />

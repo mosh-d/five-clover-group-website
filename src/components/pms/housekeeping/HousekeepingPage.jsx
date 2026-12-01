@@ -17,6 +17,7 @@ import { useLiveRefresh, usePmsLive } from "@/components/pms/live/PmsLive";
 import { btn, card, field, page } from "@/components/pms/ui";
 import { formatDateTime, formatTime } from "@/lib/pms/format";
 import { patchStoredBranch } from "@/lib/pms/session";
+import { useDraft } from "@/lib/pms/drafts";
 import {
   fetchHousekeepingBoard,
   giveRoomTo,
@@ -523,13 +524,19 @@ function HousekeeperView({ board, me, onAction }) {
 // The supervisor's and the manager's page: rooms to review, rooms waiting
 // and being cleaned, and every room by state.
 function SupervisorView({ board, onAction }) {
-  const withJob = board.rooms.filter((r) => r.job);
+  // Pressing a state shows only the rooms in it, on every list below; pressing
+  // it again, or Show All, brings back every room (owner, 2026-11-30: "so we
+  // don't always have a long list of rooms"). Remembered like a draft.
+  const [shown, setShown] = useDraft("housekeeping:state", "");
+  const inShown = (r) => !shown || (PROGRESS.includes(shown) ? r.state === shown : conditionOf(r) === shown);
+  const rooms = board.rooms.filter(inShown);
+  const withJob = rooms.filter((r) => r.job);
   const review = withJob.filter((r) => r.job.status === "review").sort((a, b) => new Date(a.job.submitted_at) - new Date(b.job.submitted_at));
   const waiting = withJob
     .filter((r) => r.job.status === "open")
     .sort((a, b) => Number(Boolean(b.job.sent_back_note)) - Number(Boolean(a.job.sent_back_note)) || new Date(a.job.opened_at) - new Date(b.job.opened_at));
   const cleaning = withJob.filter((r) => r.job.status === "cleaning");
-  const outOfOrder = board.rooms.filter((r) => r.manual_status === "out_of_order");
+  const outOfOrder = rooms.filter((r) => r.manual_status === "out_of_order");
   const counts = [
     ...Object.entries(CONDITIONS).map(([k, c]) => [k, c, board.rooms.filter((r) => conditionOf(r) === k).length]),
     ...PROGRESS.map((s) => [s, STATES[s], board.rooms.filter((r) => r.state === s).length]),
@@ -544,12 +551,25 @@ function SupervisorView({ board, onAction }) {
           : "Any housekeeper can take it";
   return (
     <>
-      <div className="w-full flex flex-wrap gap-3" aria-label="Rooms by state">
+      <div className="w-full flex flex-wrap items-center gap-3" role="group" aria-label="Show rooms by state">
         {counts.map(([k, c, n]) => (
-          <span key={k} className={`px-4 py-2 rounded-xl text-xl font-bold ${c.className}`}>
+          <button
+            key={k}
+            type="button"
+            aria-pressed={shown === k}
+            onClick={() => setShown(shown === k ? "" : k)}
+            className={`px-4 py-2 rounded-xl text-xl font-bold cursor-pointer transition-all border-2 ${c.className} ${
+              shown === k ? "border-current shadow-sm" : shown ? "border-transparent opacity-60 hover:opacity-100" : "border-transparent hover:brightness-95"
+            }`}
+          >
             {c.label}: {n}
-          </span>
+          </button>
         ))}
+        {shown && (
+          <button type="button" onClick={() => setShown("")} className={btn.rowSecondary}>
+            Show All Rooms
+          </button>
+        )}
         <Tip id="housekeeping.conditions" />
       </div>
 
@@ -627,8 +647,14 @@ function SupervisorView({ board, onAction }) {
         ))}
       </Section>
 
-      <Section id="hk-all-rooms" title="All Rooms" tip="housekeeping.allRooms" count={board.rooms.length} empty="This branch has no numbered rooms.">
-        {board.rooms.map((r) => (
+      <Section
+        id="hk-all-rooms"
+        title={shown ? `All ${counts.find(([k]) => k === shown)?.[1].label || ""} Rooms` : "All Rooms"}
+        tip="housekeeping.allRooms"
+        count={rooms.length}
+        empty={shown ? "No rooms in this state." : "This branch has no numbered rooms."}
+      >
+        {rooms.map((r) => (
           <RoomCard
             key={r.room_inventory_id}
             room={r}

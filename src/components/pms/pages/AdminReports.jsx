@@ -54,6 +54,18 @@ import { useDraft } from "@/lib/pms/drafts";
 // Lagos, server clock): before 6am on the 1st it is still last month. It used
 // to read the device's local calendar and then toISOString(), which in Lagos
 // (UTC+1) moved both ends back a day - the 30th of last month to the 30th.
+// A generated report stays on its tab when you leave the Reports page and come
+// back, or the app restarts (owner, 2026-12-02: "restore any generated reports
+// so we don't have to regenerate after navigating away and back"). Kept like a
+// form draft (useDraft): per signed-in account and branch, gone at sign-out
+// and after a day. `generatedAt` is shown by the Generate button, so a kept
+// report's figures are never taken for this minute's.
+function useSavedReport(key) {
+  const [saved, setSaved] = useDraft(`reports:${key}:result`, null);
+  const setData = useCallback((data) => setSaved(data == null ? null : { data, at: Date.now() }), [setSaved]);
+  return [saved?.data ?? null, setData, saved?.at ?? null];
+}
+
 function currentMonthRange() {
   const from = `${businessDateISO().slice(0, 7)}-01`;
   const [y, m] = from.split("-").map(Number);
@@ -204,7 +216,7 @@ function DashboardTab() {
   const defaultRange = currentMonthRange();
   const [from, setFrom] = useDraft("reports:dashboard:from", defaultRange.from);
   const [to, setTo] = useDraft("reports:dashboard:to", defaultRange.to);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("dashboard");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -233,7 +245,7 @@ function DashboardTab() {
     } finally {
       setLoading(false);
     }
-  }, [from, to]);
+  }, [from, to, setData]);
 
   const handleExport = async () => {
     if (!from || !to) return;
@@ -280,7 +292,7 @@ function DashboardTab() {
       <FilterBar
         actions={
           <>
-            <GenerateButton onClick={loadReport} loading={loading} />
+            <GenerateButton onClick={loadReport} loading={loading} generatedAt={generatedAt} />
             <button type="button" onClick={handleExport} disabled={exporting || !from || !to} className={filter.secondary}>
               <IoDownloadOutline size={20} /> {exporting ? "Exporting..." : "Export Excel"}
             </button>
@@ -523,7 +535,7 @@ function AnalysisTab() {
   const defaultRange = currentMonthRange();
   const [from, setFrom] = useDraft("reports:analysis:from", defaultRange.from);
   const [to, setTo] = useDraft("reports:analysis:to", defaultRange.to);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("analysis");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -540,7 +552,7 @@ function AnalysisTab() {
     } finally {
       setLoading(false);
     }
-  }, [from, to]);
+  }, [from, to, setData]);
 
   const handleExport = async () => {
     if (!from || !to) return;
@@ -557,7 +569,7 @@ function AnalysisTab() {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <RangePicker from={from} to={to} setFrom={setFrom} setTo={setTo} onGenerate={load} loading={loading} />
+      <RangePicker from={from} to={to} setFrom={setFrom} setTo={setTo} onGenerate={load} loading={loading} generatedAt={generatedAt} />
 
       {error && <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xl w-full">{error}</div>}
       {exportError && <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xl w-full">{exportError}</div>}
@@ -641,7 +653,7 @@ function AnalysisTab() {
 function PmsReportTab() {
   const [date, setDate] = useDraft("reports:pms:date", businessDateISO);
   const [variant, setVariant] = useDraft("reports:pms:variant", "evening");
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("pms");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -658,7 +670,7 @@ function PmsReportTab() {
     } finally {
       setLoading(false);
     }
-  }, [date, variant]);
+  }, [date, variant, setData]);
 
   const handleExport = async () => {
     if (!date) return;
@@ -688,7 +700,7 @@ function PmsReportTab() {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
+      <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="pms-date" tip="reports.date" value={date} onChange={setDate} />
         <FilterField label="Variant" tip="reports.pms.variant" htmlFor="pms-variant">
           <select id="pms-variant" value={variant} onChange={(e) => setVariant(e.target.value)} className={filter.select}>
@@ -866,7 +878,7 @@ function PmsReportTab() {
 function AccommodationReportTab({ shift }) {
   const showAudit = canViewAuditTrail();
   const [date, setDate] = useDraft("reports:accommodation:date", businessDateISO);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("accommodation");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -883,7 +895,7 @@ function AccommodationReportTab({ shift }) {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [date, setData]);
 
   // An accountant session has no Shift selector at all (see AdminReportsPage)
   // — shift stays "" for them, which the backend already treats as optional
@@ -906,7 +918,7 @@ function AccommodationReportTab({ shift }) {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
+      <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="report-date" tip="reports.date" value={date} onChange={setDate} />
       </FilterBar>
 
@@ -1386,7 +1398,7 @@ function SalesNotes({ data }) {
 function FoodSalesReportTab({ shift }) {
   const showAudit = canViewAuditTrail();
   const [date, setDate] = useDraft("reports:food:date", businessDateISO);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("food");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -1403,7 +1415,7 @@ function FoodSalesReportTab({ shift }) {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [date, setData]);
 
   const shiftRequired = !isAccountant();
 
@@ -1422,7 +1434,7 @@ function FoodSalesReportTab({ shift }) {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
+      <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="report-date" tip="reports.date" value={date} onChange={setDate} />
       </FilterBar>
 
@@ -1488,7 +1500,7 @@ function FoodSalesReportTab({ shift }) {
 function DrinkSalesReportTab({ shift }) {
   const showAudit = canViewAuditTrail();
   const [date, setDate] = useDraft("reports:drink:date", businessDateISO);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("drink");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -1505,7 +1517,7 @@ function DrinkSalesReportTab({ shift }) {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [date, setData]);
 
   const shiftRequired = !isAccountant();
 
@@ -1524,7 +1536,7 @@ function DrinkSalesReportTab({ shift }) {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
+      <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="report-date" tip="reports.date" value={date} onChange={setDate} />
       </FilterBar>
 
@@ -1593,7 +1605,7 @@ function BarStockReportTab({ shift }) {
   // comes without it (Accounting, Step 12).
   const showCost = !isWaitron();
   const [date, setDate] = useDraft("reports:bar-stock:date", businessDateISO);
-  const [data, setData] = useState(null);
+  const [data, setData, generatedAt] = useSavedReport("bar-stock");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -1610,7 +1622,7 @@ function BarStockReportTab({ shift }) {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [date, setData]);
 
   const shiftRequired = !isAccountant();
 
@@ -1632,7 +1644,7 @@ function BarStockReportTab({ shift }) {
 
   return (
     <div className="w-full flex flex-col items-start gap-[2.5rem]">
-      <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
+      <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="report-date" tip="reports.date" value={date} onChange={setDate} />
       </FilterBar>
 
@@ -1754,9 +1766,9 @@ function pmsMessage(d) {
 
 // ─── Shared bits ────────────────────────────────────────────────────────────
 
-function RangePicker({ from, to, setFrom, setTo, onGenerate, loading }) {
+function RangePicker({ from, to, setFrom, setTo, onGenerate, loading, generatedAt }) {
   return (
-    <FilterBar actions={<GenerateButton onClick={onGenerate} loading={loading} />}>
+    <FilterBar actions={<GenerateButton onClick={onGenerate} loading={loading} generatedAt={generatedAt} />}>
       <DateRangeFields idPrefix="report" from={from} to={to} onFrom={setFrom} onTo={setTo} fromTip="reports.from" toTip="reports.to" />
     </FilterBar>
   );

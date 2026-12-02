@@ -4,6 +4,7 @@ import DateInput from "./DateInput";
 import LoadingSpinner from "./LoadingSpinner";
 import { Tip } from "./Tip";
 import { filter } from "./ui";
+import { formatDateTime, formatTime } from "@/lib/pms/format";
 
 // The one filter row for every PMS page and report, branch or Head Office
 // (owner, 2026-11-27: "a clean, consistent top section for all these date
@@ -111,11 +112,27 @@ export function DateRangeFields({
 }
 
 // The report's "Generate Report" (or a page's "Show") button, sized to the fields.
-export function GenerateButton({ onClick, loading = false, disabled = false, children = "Generate Report" }) {
-  return (
+// `generatedAt`: when the report on screen was generated - a report kept from
+// an earlier visit says so above the button, in the fields' label row, so its
+// figures are never taken for this minute's (owner, 2026-12-02).
+export function GenerateButton({ onClick, loading = false, disabled = false, generatedAt = null, children = "Generate Report" }) {
+  const button = (
     <button type="button" onClick={onClick} disabled={loading || disabled} className={filter.primary}>
       {loading && <LoadingSpinner size="sm" light />}
       {children}
     </button>
   );
+  if (!generatedAt) return button;
+  return (
+    <div className={filter.field}>
+      <span className={filter.label}>Generated {generatedLabel(generatedAt)}</span>
+      {button}
+    </div>
+  );
+}
+
+// "at 14:05" today, "Dec 1, 2026, 6:10 PM" on an earlier day (Lagos time).
+export function generatedLabel(at, now = Date.now()) {
+  const day = (d) => new Date(d).toLocaleDateString("en-GB", { timeZone: "Africa/Lagos" });
+  return day(at) === day(now) ? `at ${formatTime(at)}` : formatDateTime(at);
 }

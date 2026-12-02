@@ -413,7 +413,7 @@ export default function AdminCheckInsPage() {
       // button above), so this is always non-empty by the time we get here.
       await assignRoom(selected.id, roomNumbers);
       const checkedInId = selected.id;
-      await checkInReservation(checkedInId);
+      const checkedIn = await checkInReservation(checkedInId);
       // Recorded after the check-in, since the folio has to exist to hang it
       // on. A failure here must never read as a failed check-in — the guest
       // is in — so it is reported on its own terms instead.
@@ -433,8 +433,14 @@ export default function AdminCheckInsPage() {
       }
       setSelected(null);
       setRoomNumbers([]);
-      if (otaError) {
-        setError(`Checked in, but ${otaError}. Add it from the guest folio.`);
+      // A credit from an earlier stay that could not move onto this one is
+      // said here too, or it would sit on the old booking unnoticed.
+      const problems = [
+        otaError && `${otaError}. Add it from the guest folio.`,
+        checkedIn?.credit_carry_error,
+      ].filter(Boolean);
+      if (problems.length) {
+        setError(`Checked in, but ${problems.join(" Also: ")}`);
         return;
       }
       // Straight to the folio so staff can record payment right away —
@@ -563,6 +569,7 @@ export default function AdminCheckInsPage() {
       await confirmReservationById(internalId);
       const checkedIn = await checkInReservation(internalId);
       const creditCarried = (checkedIn?.credit_carried || []).reduce((s, c) => s + Number(c.amount || 0), 0);
+      if (checkedIn?.credit_carry_error) setWalkInPaymentWarning(checkedIn.credit_carry_error);
 
       // The folio exists by now (confirmReservationById above), which is what
       // an OTA settlement hangs on. Reported as a warning rather than thrown:

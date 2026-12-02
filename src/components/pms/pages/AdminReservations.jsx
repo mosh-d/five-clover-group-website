@@ -631,7 +631,14 @@ export default function AdminReservationsPage() {
     try {
       setActionLoading(true);
       const checkedInId = selectedReservation.id;
-      await checkInReservation(checkedInId);
+      const checkedIn = await checkInReservation(checkedInId);
+      // A credit from an earlier stay that could not move is said, not lost
+      // behind the jump to the folio.
+      if (checkedIn?.credit_carry_error) {
+        setModalError(`Checked in, but ${checkedIn.credit_carry_error}`);
+        loadReservations();
+        return;
+      }
       closeDetail();
       loadReservations();
       // Straight to the folio so staff can record payment right away —

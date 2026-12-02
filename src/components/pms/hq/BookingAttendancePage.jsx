@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { IoCheckmarkDoneOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
+import FilterBar, { DateField, DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
@@ -78,6 +78,8 @@ export default function BookingAttendancePage() {
   const [to, setTo] = useState(today);
   const [clockFrom, setClockFrom] = useState(daysBefore(today, 6));
   const [clockTo, setClockTo] = useState(today);
+  // The Clock In Report's own day (owner, 2026-12-02): today's unless an earlier one is picked.
+  const [clockDay, setClockDay] = useState(today);
   const [branch, setBranch] = useState("");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -89,7 +91,7 @@ export default function BookingAttendancePage() {
 
   useEffect(() => {
     let cancelled = false;
-    http.get("/api/hq/booking-attendance", { params: { from, to, branch_id: branch || undefined, clock_from: clockFrom, clock_to: clockTo } }).then(
+    http.get("/api/hq/booking-attendance", { params: { from, to, branch_id: branch || undefined, clock_from: clockFrom, clock_to: clockTo, clock_day: clockDay } }).then(
       ({ data: d }) => {
         if (cancelled) return;
         setData(d);
@@ -100,7 +102,7 @@ export default function BookingAttendancePage() {
     return () => {
       cancelled = true;
     };
-  }, [from, to, branch, clockFrom, clockTo, reloadKey]);
+  }, [from, to, branch, clockFrom, clockTo, clockDay, reloadKey]);
 
   const confirmSwitch = async () => {
     try {
@@ -118,6 +120,9 @@ export default function BookingAttendancePage() {
   };
 
   const s = data?.summary;
+  // The day the Clock In Report shows, as the server answered it.
+  const shownDay = String(data?.today?.[0]?.business_date || clockDay).slice(0, 10);
+  const isToday = shownDay === today;
   return (
     <div className={`${page.wrap} gap-[3rem]!`}>
       <PageHeader
@@ -171,18 +176,23 @@ export default function BookingAttendancePage() {
               </div>
             </section>
 
-            {/* Today's roll call (owner, 2026-11-12): every branch, whatever dates are picked below. */}
-            <ReportScope date={String(data.today?.[0]?.business_date || today).slice(0, 10)}>
+            {/* The Clock In Report (owner, 2026-11-12; renamed from "Today at
+                Every Branch" and given its own day 2026-12-02): every branch,
+                whatever dates are picked below. */}
+            <ReportScope date={shownDay}>
             <section className="w-full flex flex-col gap-4">
               <Table
                 heading={
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-4">
                     <h2 className={page.sectionTitle}>
-                      Today at Every Branch<Tip id="bookingAttendance.today" />
+                      Clock In Report<Tip id="bookingAttendance.today" />
                     </h2>
                     <p className={page.sectionIntro}>
-                      Whether each branch's receptionist has clocked in for today's business day (6am to 6am), and when. Branches not clocked in yet come first.
+                      Whether each branch's receptionist clocked in for the business day (6am to 6am), and when. Today's unless you pick an earlier day. Branches not clocked in come first.
                     </p>
+                    <FilterBar>
+                      <DateField id="ba-clock-day" label="Business Day" tip="bookingAttendance.today.day" value={clockDay} max={today} onChange={(v) => v && setClockDay(v)} />
+                    </FilterBar>
                   </div>
                 }
                 actions={[
@@ -190,11 +200,10 @@ export default function BookingAttendancePage() {
                     label: "Download CSV",
                     disabled: !(data.today || []).length,
                     onClick: () => {
-                      const day = String(data.today[0]?.business_date || "").slice(0, 10);
                       csv(
-                        `clock_ins_today_${day}.csv`,
+                        `clock_in_report_${shownDay}.csv`,
                         ["Business Day", "Branch", "Clocked In", "Receptionist", "At", "Recorded By"],
-                        data.today.map((t) => [day, t.branch_name, t.clocked_in_at ? "Yes" : "Not yet", t.receptionist || "", t.clocked_in_at ? formatDateTime(t.clocked_in_at) : "", t.recorded_by || ""]),
+                        data.today.map((t) => [shownDay, t.branch_name, t.clocked_in_at ? "Yes" : isToday ? "Not yet" : "No", t.receptionist || "", t.clocked_in_at ? formatDateTime(t.clocked_in_at) : "", t.recorded_by || ""]),
                       );
                     },
                   },
@@ -203,7 +212,7 @@ export default function BookingAttendancePage() {
                 count={(data.today || []).length}
                 empty="No branches."
                 // Named for the day it covers (owner, 2026-11-22).
-                report={{ title: `Clock In Report for ${formatDate(`${String(data.today?.[0]?.business_date || today).slice(0, 10)}T12:00:00Z`)}`, named: true }}
+                report={{ title: `Clock In Report for ${formatDate(`${shownDay}T12:00:00Z`)}`, named: true }}
               >
                 {(data.today || []).map((t) => (
                   <tr key={t.branch_id} className={table.row}>
@@ -212,7 +221,7 @@ export default function BookingAttendancePage() {
                       {t.clocked_in_at ? (
                         <span className="text-sm font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-green-100 text-green-700">Clocked in</span>
                       ) : (
-                        <span className="text-sm font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-red-100 text-red-700">Not yet</span>
+                        <span className="text-sm font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-red-100 text-red-700">{isToday ? "Not yet" : "Not clocked in"}</span>
                       )}
                     </td>
                     <td className={table.td}>{t.receptionist || "—"}</td>

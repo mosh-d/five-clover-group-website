@@ -9,3 +9,6 @@ export const fetchMaintenanceCounts = async () => (await http.get(`/api/maintena
 
 // Fixed: the room goes back in service. note - what was done (optional).
 export const markMaintenanceFixed = async (jobId, note) => (await http.post(`/api/maintenance/jobs/${jobId}/fixed`, { note })).data;
+
+// Maintenance has looked at the problem (owner, 2026-12-02); the room stays out of order.
+export const markMaintenanceChecked = async (jobId, note) => (await http.post(`/api/maintenance/jobs/${jobId}/check`, { note })).data;

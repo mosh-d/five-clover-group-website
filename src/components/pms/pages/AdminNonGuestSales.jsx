@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminNonGuestSales.jsx (2026-09-28).
+import PreviousShiftTick, { previousShiftDay } from "@/components/pms/PreviousShiftTick";
 import useConfirm from "@/components/pms/useConfirm";
 import { menuServiceCharge } from "@/lib/pms/serviceCharge";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -134,7 +135,8 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleCreateFolio = async () => {
     if (!newFolioRowsValid) return;
-    if (!(await confirm({ question: "Open a folio for this non-guest?", confirmLabel: "Yes, open the folio" }))) return;
+    const shiftDay = newFolio.previous_shift ? previousShiftDay() : null;
+    if (!(await confirm({ question: "Open a folio for this non-guest?", details: [shiftDay ? `The sale goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, open the folio" }))) return;
     try {
       setCreating(true);
       setCreateError(null);
@@ -142,6 +144,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
         guest_name: newFolio.guest_name.trim() || undefined,
         guest_phone: newFolio.guest_phone.trim() || undefined,
         bill_no: newFolio.bill_no.trim() || undefined,
+        previous_shift: shiftDay ? true : undefined,
         items: postableNewFolioRows.map((row) => ({
           item_kind: row.item_kind,
           reference_id: Number(row.reference_id),
@@ -312,7 +315,8 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleAddItem = async () => {
     if (!selectedFolio || !itemFormValid) return;
-    if (!(await confirm({ question: "Add this charge to the folio?", confirmLabel: "Yes, add the charge" }))) return;
+    const shiftDay = itemForm.previous_shift ? previousShiftDay() : null;
+    if (!(await confirm({ question: "Add this charge to the folio?", details: [shiftDay ? `It goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, add the charge" }))) return;
     try {
       setAddingItem(true);
       setItemError(null);
@@ -323,6 +327,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
         bill_no: itemForm.bill_no.trim() || undefined,
         is_complementary: itemForm.is_complementary,
         is_manager: itemForm.is_manager,
+        previous_shift: shiftDay ? true : undefined,
       });
       setItemForm({ ...emptyItemForm });
       await refreshSelectedFolio();
@@ -503,6 +508,8 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
           <span className="text-xl font-bold uppercase tracking-wide text-[color:var(--text-color)]/68">Total<Tip id="nonGuestSales.total" /></span>
           <span className="text-2xl font-bold">{money(newFolioTotal)}</span>
         </div>
+
+        <PreviousShiftTick id="nonguest-previous-shift" checked={newFolio.previous_shift} onChange={(v) => setNewFolio({ ...newFolio, previous_shift: v })} />
 
         <button
           onClick={handleCreateFolio}
@@ -777,6 +784,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
                     {Number(rowServiceCharge(itemForm)) > 0 && (
                       <p className="text-lg text-[color:var(--text-color)]/60">Service Charge: {money(rowServiceCharge(itemForm))}</p>
                     )}
+                    <PreviousShiftTick id="nonguest-item-previous-shift" checked={itemForm.previous_shift} onChange={(v) => setItemForm({ ...itemForm, previous_shift: v })} />
                     <button onClick={handleAddItem} disabled={addingItem || !itemFormValid} className={`${btn.secondary} self-start`}>
                       {addingItem ? "Adding..." : "Add Charge"}
                     </button>

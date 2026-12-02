@@ -14,7 +14,8 @@ import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import { useLiveRefresh, usePmsLive } from "@/components/pms/live/PmsLive";
 import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime } from "@/lib/pms/format";
-import { fetchMaintenance, markMaintenanceFixed } from "@/lib/pms/api/maintenance-api";
+import { fetchMaintenance, markMaintenanceChecked, markMaintenanceFixed } from "@/lib/pms/api/maintenance-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Maintenance (backend phase-94; owner, 2026-11-06): every room set out of
 // order - from Rooms or Housekeeping, always with a reason - is a job here.
@@ -79,6 +80,52 @@ function FixedDialog({ job, onClose, onDone }) {
   );
 }
 
+// Maintenance looked at the problem (owner, 2026-12-02): who and when, with
+// what they found. The room stays out of order until Mark Fixed.
+function CheckedDialog({ job, onClose, onDone }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const room = roomName(job);
+  const confirm = async () => {
+    try {
+      setBusy(true);
+      setError(null);
+      await markMaintenanceChecked(job.id, note.trim() || undefined);
+      onDone(`${room} is marked checked.`);
+    } catch (err) {
+      setError(err.message || "That didn't go through.");
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal onClose={busy ? undefined : onClose} title={`${room} Checked`} size="md">
+      <div className="flex flex-col gap-6">
+        <p className="text-xl">
+          <span className="font-semibold">What's wrong: </span>
+          {job.reason}
+        </p>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="maintenance-check-note" className={field.label}>
+            What You Found (optional)<Tip id="maintenance.checked.note" />
+          </label>
+          <AutoGrowTextarea id="maintenance-check-note" value={note} onChange={(e) => setNote(e.target.value)} className={field.textarea} maxLength={500} disabled={busy} placeholder="e.g. Needs a new compressor, ordering parts" />
+        </div>
+        <ConfirmPanel
+          question={`Mark ${room} checked?`}
+          details={["Everyone can see you have looked at it, and when.", "It stays out of order until you mark it fixed.", "Whoever set it out of order is told."]}
+          confirmLabel="Yes, I've checked it"
+          busyLabel="Saving..."
+          busy={busy}
+          error={error}
+          onBack={onClose}
+          onConfirm={confirm}
+        />
+      </div>
+    </Modal>
+  );
+}
+
 // A column `wideOnly` shows from tablet width up (Actions: on a phone the
 // button sits under the room's name instead, where a thumb reaches it).
 function Head({ columns }) {
@@ -96,12 +143,13 @@ function Head({ columns }) {
   );
 }
 
-function OpenJobs({ jobs, onFixed }) {
+function OpenJobs({ jobs, onFixed, onChecked }) {
   const columns = [
     ["Room", "maintenance.col.room"],
     ["What's Wrong", "maintenance.col.reason"],
     ["Reported By", "maintenance.col.reportedBy"],
     ["Out of Order For", "maintenance.col.since"],
+    ["Checked", "maintenance.col.checked"],
     ["Actions", "maintenance.col.actions", true],
   ];
   return (
@@ -122,9 +170,14 @@ function OpenJobs({ jobs, onFixed }) {
                   <td className={`${table.td} ${table.stickyTd}`}>
                     <span className="font-semibold">{roomName(j)}</span>
                     {j.room_number && <span className="block text-lg text-(--text-color)/68">{j.room_type_name}</span>}
-                    <button type="button" onClick={() => onFixed(j)} className={`${btn.rowPrimary} mt-3 md:hidden`}>
-                      Mark Fixed
-                    </button>
+                    <span className="flex flex-wrap gap-2 mt-3 md:hidden">
+                      <button type="button" onClick={() => onChecked(j)} className={btn.rowSecondary}>
+                        Mark Checked
+                      </button>
+                      <button type="button" onClick={() => onFixed(j)} className={btn.rowPrimary}>
+                        Mark Fixed
+                      </button>
+                    </span>
                   </td>
                   <td className={`${table.td} whitespace-normal! min-w-[16rem]`}>{j.reason}</td>
                   <td className={table.td}>{j.reported_by_name || "—"}</td>
@@ -132,8 +185,26 @@ function OpenJobs({ jobs, onFixed }) {
                     <span className="font-semibold">{howLong(j.reported_at)}</span>
                     <span className="block text-lg text-(--text-color)/68">since {formatDateTime(j.reported_at)}</span>
                   </td>
+                  <td className={`${table.td} whitespace-normal! min-w-[14rem]`}>
+                    {j.checked_at ? (
+                      <>
+                        <span className="font-semibold text-green-700">Checked</span>
+                        <span className="block text-lg text-(--text-color)/68">
+                          {formatDateTime(j.checked_at)}
+                          {j.checked_by_name ? `, by ${j.checked_by_name}` : ""}
+                          {j.checks > 1 ? ` (${j.checks} times)` : ""}
+                        </span>
+                        {j.check_note && <span className="block text-lg">{j.check_note}</span>}
+                      </>
+                    ) : (
+                      <span className="font-semibold text-amber-800">Not yet</span>
+                    )}
+                  </td>
                   <td className={`${table.td} max-md:hidden`}>
                     <div className={table.actions}>
+                      <button type="button" onClick={() => onChecked(j)} className={btn.rowSecondary}>
+                        Mark Checked
+                      </button>
                       <button type="button" onClick={() => onFixed(j)} className={btn.rowPrimary}>
                         Mark Fixed
                       </button>
@@ -205,7 +276,9 @@ export default function MaintenancePage() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [tab, setTab] = useState("open");
-  const [fixing, setFixing] = useState(null);
+  // Kept, so leaving the page and coming back lands on the same dialog (owner, 2026-12-02).
+  const [fixing, setFixing] = useDraft("dialog:maintenance-fixed", null);
+  const [checking, setChecking] = useDraft("dialog:maintenance-checked", null);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   useLiveRefresh(reload, ["maintenance"]);
@@ -234,6 +307,7 @@ export default function MaintenancePage() {
 
   const done = (message) => {
     setFixing(null);
+    setChecking(null);
     setNotice(message);
     reload();
     refreshMaintenanceCount();
@@ -246,7 +320,7 @@ export default function MaintenancePage() {
         icon={IoConstructOutline}
         tipId="maintenance.page"
         title="Maintenance"
-        description="Rooms set out of order, with what is wrong. Fix each one and mark it fixed to put the room back in service."
+        description="Rooms set out of order, with what is wrong. Mark each checked once you have looked at it, and fixed to put the room back in service."
       >
         <PageTabs
           tabs={[
@@ -273,11 +347,12 @@ export default function MaintenancePage() {
                 ? "Oldest first. A room put back in service from Rooms or Housekeeping leaves this list on its own."
                 : "Rooms that came back into service in the last 30 days, newest first."}
             </p>
-            {tab === "open" ? <OpenJobs jobs={open} onFixed={setFixing} /> : <DoneJobs jobs={data.done} />}
+            {tab === "open" ? <OpenJobs jobs={open} onFixed={setFixing} onChecked={setChecking} /> : <DoneJobs jobs={data.done} />}
           </div>
         )
       )}
       {fixing && <FixedDialog job={fixing} onClose={() => setFixing(null)} onDone={done} />}
+      {checking && <CheckedDialog job={checking} onClose={() => setChecking(null)} onDone={done} />}
     </div>
   );
 }

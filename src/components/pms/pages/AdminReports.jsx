@@ -1467,7 +1467,11 @@ function FoodSalesReportTab({ shift }) {
                     <tr key={i} className={table.row}>
                       <td className={`px-6 py-4 font-medium text-[color:var(--black)] ${table.stickyTd}`}>{r.customer}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.quantity}</td>
-                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.bill_no || "—"}</td>
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">
+                        {r.bill_no || "—"}
+                        {/* Recorded as the previous shift (owner, 2026-12-02): posted the next morning. */}
+                        {r.recorded_at && <span className="block text-lg text-amber-800">Recorded {formatDateTime(r.recorded_at)} for this shift</span>}
+                      </td>
                       <td className="px-6 py-4 capitalize text-[color:var(--text-color)]/84">{r.description}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{money(r.amount)}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{money(r.service_charge)}</td>
@@ -1569,7 +1573,11 @@ function DrinkSalesReportTab({ shift }) {
                     <tr key={i} className={table.row}>
                       <td className={`px-6 py-4 font-medium text-[color:var(--black)] ${table.stickyTd}`}>{r.customer}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.quantity}</td>
-                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.bill_no || "—"}</td>
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">
+                        {r.bill_no || "—"}
+                        {/* Recorded as the previous shift (owner, 2026-12-02): posted the next morning. */}
+                        {r.recorded_at && <span className="block text-lg text-amber-800">Recorded {formatDateTime(r.recorded_at)} for this shift</span>}
+                      </td>
                       <td className="px-6 py-4 capitalize text-[color:var(--text-color)]/84">{r.description}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{money(r.amount)}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{money(r.service_charge)}</td>

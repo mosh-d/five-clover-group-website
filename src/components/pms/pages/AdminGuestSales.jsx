@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminGuestSales.jsx (2026-09-28).
+import PreviousShiftTick, { previousShiftDay } from "@/components/pms/PreviousShiftTick";
 import useConfirm from "@/components/pms/useConfirm";
 import { menuServiceCharge } from "@/lib/pms/serviceCharge";
 import { useState, useEffect } from "react";
@@ -223,13 +224,15 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
 
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
-    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: [order.charge_to_room ? "It is charged to the room: the guest pays it with their room bill." : "It goes on the guest's F&B account."], confirmLabel: "Yes, post the order" }))) return;
+    const shiftDay = order.previous_shift ? previousShiftDay() : null;
+    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: [order.charge_to_room ? "It is charged to the room: the guest pays it with their room bill." : "It goes on the guest's F&B account.", shiftDay ? `It goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, post the order" }))) return;
     try {
       setSubmitting(true);
       setError(null);
       const result = await addFolioItemsBatch(selectedGuest.folio.id, {
         bill_no: order.bill_no.trim() || undefined,
         charge_to_room: order.charge_to_room || undefined,
+        previous_shift: shiftDay ? true : undefined,
         items: postableRows.map((row) => ({
           item_type: row.item_kind === "food" ? "food_charge" : "drink_charge",
           reference_id: Number(row.reference_id),
@@ -370,6 +373,8 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
           rowAmount={rowAmount}
           rowServiceCharge={rowServiceCharge}
         />
+
+        <PreviousShiftTick id="fnb-previous-shift" checked={order.previous_shift} onChange={(v) => setOrder((o) => ({ ...o, previous_shift: v }))} />
 
         <div className="flex justify-between items-center border-t border-(--accent-2) pt-4">
           <span className="text-xl font-bold uppercase tracking-wide text-[color:var(--text-color)]/68">Total<Tip id="guestSales.total" /></span>

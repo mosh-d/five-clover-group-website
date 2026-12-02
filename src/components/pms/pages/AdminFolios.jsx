@@ -2,6 +2,8 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminFolios.jsx (2026-09-28).
+import { useDraft } from "@/lib/pms/drafts";
+import useConfirm from "@/components/pms/useConfirm";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "@/lib/pms/router";
@@ -103,6 +105,8 @@ const EMPTY_OTA_FORM = { open: false, id: null, start: "", end: "", breakfast: f
 const rowBalance = (f) => (f.settles_by_account && f.owing != null && Number(f.owing) > 0 ? Number(f.owing) : Number(f.balance));
 
 export default function AdminFoliosPage() {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // Waitstaff only ever posts charges to a folio still open for business
   // (closed folios reject new items — see FoliosService.addFolioItem), so
   // their view of this page is locked to exactly that slice: no tab/status
@@ -160,6 +164,9 @@ export default function AdminFoliosPage() {
   const limit = 10;
 
   const [selectedFolio, setSelectedFolio] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [keptFolioId, setKeptFolioId] = useDraft("dialog:folio", null);
   const [detailLoading, setDetailLoading] = useState(false);
   // Deep-linked from the Audit Trail page's "View folio" link
   // (?highlight_payment_id=) — scrolls the specific payment/refund row into
@@ -261,7 +268,9 @@ export default function AdminFoliosPage() {
     try {
       const full = await fetchFolioById(folio.id);
       setSelectedFolio(full);
+      setKeptFolioId(full.id);
     } catch (err) {
+      setKeptFolioId(null);
       setError((err.response?.data?.message || "Failed to load folio.") + " Please refresh the page.");
     } finally {
       setDetailLoading(false);
@@ -288,6 +297,7 @@ export default function AdminFoliosPage() {
 
   const closeFolioDetail = () => {
     setSelectedFolio(null);
+    setKeptFolioId(null);
     setItemForm(resetItemForm());
     setPaymentForm(emptyPaymentForm);
     setPaymentError(null);
@@ -324,6 +334,7 @@ export default function AdminFoliosPage() {
     if (highlightPaymentIdParam) {
       setHighlightPaymentId(Number(highlightPaymentIdParam));
     }
+    if (!reservationId && !folioId && keptFolioId) openFolioDetail({ id: keptFolioId });
     if (tab || reservationId || folioId) setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -335,6 +346,7 @@ export default function AdminFoliosPage() {
   const chargeNeedsAccount = byAccount && (itemForm.item_type === "adjustment" || itemForm.item_type === "correction");
   const handleAddItem = async () => {
     if (!selectedFolio || !itemForm.item_type || !itemForm.description || !itemForm.amount) return;
+    if (!(await confirm({ question: "Add this charge to the folio?", confirmLabel: "Yes, add the charge" }))) return;
     try {
       setAddingItem(true);
       const amount = Number(itemForm.amount);
@@ -423,6 +435,7 @@ export default function AdminFoliosPage() {
 
   const handleSaveOta = async () => {
     if (!selectedFolio?.reservation?.id) return;
+    if (!(await confirm({ question: "Save the nights the OTA is paying for?", confirmLabel: "Yes, save" }))) return;
     try {
       setAddingOta(true);
       setOtaError(null);
@@ -481,6 +494,7 @@ export default function AdminFoliosPage() {
 
   const handleApplyCredit = async (depositId) => {
     if (!creditReservationId) return;
+    if (!(await confirm({ question: "Apply this credit to the folio?", details: ["It pays what the folio owes, up to the credit's amount."], confirmLabel: "Yes, apply it" }))) return;
     try {
       setCreditActionLoading(depositId);
       setCreditError(null);
@@ -500,6 +514,7 @@ export default function AdminFoliosPage() {
   // the OTA Payments page, which is where a departed guest is still reachable.
   const [otaPayingId, setOtaPayingId] = useState(null);
   const handleMarkOtaPaid = async (settlementId) => {
+    if (!(await confirm({ question: "Mark the OTA's money as received?", confirmLabel: "Yes, mark it paid" }))) return;
     try {
       setOtaPayingId(settlementId);
       setPaymentError(null);
@@ -515,6 +530,7 @@ export default function AdminFoliosPage() {
 
   const handleRecordPayment = async () => {
     if (!selectedFolio || !hasValidPaymentSplits || paymentAdjustmentProblem) return;
+    if (!(await confirm({ question: "Record this payment on the folio?", confirmLabel: "Yes, record the payment" }))) return;
     setPaymentError(null);
     try {
       setRecordingPayment(true);
@@ -598,6 +614,7 @@ export default function AdminFoliosPage() {
   };
 
   const handleTransferCredit = async (creditId) => {
+    if (!(await confirm({ question: "Move this credit to the other folio?", confirmLabel: "Yes, move it" }))) return;
     try {
       setTransferring(true);
       setRefundError(null);
@@ -634,6 +651,7 @@ export default function AdminFoliosPage() {
 
   const handleRecordRefund = async () => {
     if (!selectedFolio || !refundForm.amount) return;
+    if (!(await confirm({ question: "Record this refund?", details: ["Money goes back to the guest."], confirmLabel: "Yes, record the refund", danger: true }))) return;
     setRefundError(null);
     try {
       setRecordingRefund(true);
@@ -664,6 +682,7 @@ export default function AdminFoliosPage() {
 
   const handleCloseFolio = async () => {
     if (!selectedFolio) return;
+    if (!(await confirm({ question: "Close this folio?", details: ["Nothing more can be charged or paid on it."], confirmLabel: "Yes, close it", danger: true }))) return;
     try {
       setClosing(true);
       await closeFolio(selectedFolio.id);
@@ -1011,7 +1030,9 @@ export default function AdminFoliosPage() {
                   Laundry are owed, or hold in credit. Paid only by their own
                   money, so room credit beside an F&B debt is not settled. */}
               {byAccount && (
-                <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+                // One under another at every width (owner, 2026-12-02): side by
+                // side they were too narrow to show the full figures.
+                <div className="grid grid-cols-1 gap-4">
                   {ACCOUNTS.map((a) => {
                     const bal = Number(selectedFolio.accounts[a]?.balance || 0);
                     return (
@@ -1024,6 +1045,16 @@ export default function AdminFoliosPage() {
                     );
                   })}
                 </div>
+              )}
+              {/* A stay checked in before the accounts were split (25 Nov 2026,
+                  backend phase-103) kept one balance for everything until it
+                  ended (owner's answer 3a) - said, so the missing boxes aren't
+                  taken for a fault (owner, 2026-12-02). */}
+              {!byAccount && selectedFolio.reservation && (
+                <p className="text-lg text-[color:var(--text-color)]/76 bg-[color:var(--text-color)]/5 border border-gray-200 rounded-lg px-5 py-4">
+                  One balance for Room, F&amp;B and Laundry: this stay was checked in before 25 Nov 2026, when each folio got its three accounts.
+                  <Tip id="folios.singleBalance" />
+                </p>
               )}
               {/* Nights an OTA is paying for, not the guest. They are charged on
                   this folio like any others — so Balance Due above stays owing
@@ -1738,6 +1769,7 @@ export default function AdminFoliosPage() {
           onClose={() => setTransactionReceipt(null)}
         />
       )}
+      {confirmDialog}
     </>
   );
 }
@@ -1759,7 +1791,7 @@ function AccountStat({ account, value, owes }) {
       <p className={`text-lg font-semibold uppercase tracking-wide mb-1 ${c.label}`}>
         {ACCOUNT_LABELS[account]} Account<Tip id={`folios.account.${account}`} />
       </p>
-      <p className={`text-2xl font-bold truncate ${owes ? "text-red-600" : "text-green-700"}`}>{value}</p>
+      <p className={`text-2xl font-bold break-words ${owes ? "text-red-600" : "text-green-700"}`}>{value}</p>
     </div>
   );
 }

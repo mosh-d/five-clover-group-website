@@ -922,7 +922,7 @@ function ViewRoomModal({
       {confirmCapacityDecrease && (
         <div className="pms-overlay fixed inset-0 z-[110] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setConfirmCapacityDecrease(false)} />
-          <div className="relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-md w-full p-10 flex flex-col gap-6 text-center font-primary">
+          <div className="pms-dialog-panel relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-3xl w-full max-h-full overflow-y-auto p-10 flex flex-col gap-6 text-center font-primary">
             <div className="text-orange-500 flex justify-center">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-16 h-16">
                 <path fillRule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" />
@@ -950,7 +950,7 @@ function ViewRoomModal({
       {confirmStatusChange && (
         <div className="pms-overlay fixed inset-0 z-[110] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setConfirmStatusChange(null)} />
-          <div className="relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-md w-full p-10 flex flex-col gap-6 text-center font-primary">
+          <div className="pms-dialog-panel relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-3xl w-full max-h-full overflow-y-auto p-10 flex flex-col gap-6 text-center font-primary">
             <div className="text-orange-500 flex justify-center">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-16 h-16">
                 <path fillRule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clipRule="evenodd" />
@@ -1002,7 +1002,7 @@ function ViewRoomModal({
           />
 
           {/* Dialog box */}
-          <div className="relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-md w-full p-10 flex flex-col gap-6 text-center font-primary">
+          <div className="pms-dialog-panel relative z-10 bg-(--card) rounded-2xl shadow-2xl max-w-3xl w-full max-h-full overflow-y-auto p-10 flex flex-col gap-6 text-center font-primary">
             {/* Warning icon */}
             <div className="text-red-500 flex justify-center">
               <svg

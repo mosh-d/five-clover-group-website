@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminLaundryGuestSales.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import { useState, useEffect } from "react";
 import { IoShirtOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
@@ -48,6 +49,8 @@ const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }],
  * posted only to a guest in the house.
  */
 export default function AdminLaundryGuestSales({ asSection = false, hideTitle = false }) {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // Laundry is front-desk work (owner's call, 2026-09-14) — the server
   // refuses a waitron's laundry charge, and this keeps the form off their
   // screen rather than letting them fill it in and be refused on submit.
@@ -139,7 +142,9 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
   // order.reservation_id for the same reason Guest Sales keeps them apart:
   // staff can take a payment on any guest's folio without that guest being
   // the one the form above is posting to.
-  const [selectedFolioMeta, setSelectedFolioMeta] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [selectedFolioMeta, setSelectedFolioMeta] = useDraft("dialog:laundry-folio", null);
   const [folioDetail, setFolioDetail] = useState(null);
   const [loadingFolio, setLoadingFolio] = useState(false);
   const [folioError, setFolioError] = useState(null);
@@ -174,6 +179,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
 
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
+    if (!(await confirm({ question: "Post this laundry order to the guest's folio?", confirmLabel: "Yes, post the order" }))) return;
     try {
       setSubmitting(true);
       setError(null);
@@ -217,6 +223,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
 
   const handleRecordPayment = async () => {
     if (!folioDetail || !hasValidPaymentSplits) return;
+    if (!(await confirm({ question: "Record this payment on the Laundry account?", confirmLabel: "Yes, record the payment" }))) return;
     try {
       setRecordingPayment(true);
       setPaymentError(null);
@@ -519,6 +526,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
           onClose={() => setTransactionReceipt(null)}
         />
       )}
+      {confirmDialog}
     </PageOrSection>
   );
 }

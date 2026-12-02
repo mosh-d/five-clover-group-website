@@ -16,6 +16,9 @@ import BalanceTab from "./BalanceTab";
 import TaxTab from "./TaxTab";
 import MarginTab from "./MarginTab";
 import ExportsTab from "./ExportsTab";
+import AffiliateCommissionsTab from "./AffiliateCommissionsTab";
+import { AFFILIATE_ACCOUNTANT_ROLES, roleMayUse } from "@/components/pms/pmsNavItems";
+import { getStoredStaffRole } from "@/lib/pms/auth";
 
 // Accounting - the branch accountant's page (owner, 2026-10-08; the plan is
 // docs/ACCOUNTING-PLAN.md in the backend). One tab per part of the job, each
@@ -34,11 +37,15 @@ const TABS = [
   { key: "margin", label: "F&B Margin", Tab: MarginTab },
   { key: "exports", label: "Exports", Tab: ExportsTab },
 ];
+// Affiliate commissions (backend phase-110): the accountant approves and pays
+// them - behind Marketing's switch, so the developer only for now.
+const AFFILIATES_TAB = { key: "affiliates", label: "Affiliate Commissions", Tab: AffiliateCommissionsTab };
 
 export default function AccountingPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const current = TABS.find((t) => t.key === params.get("tab")) || TABS[0];
+  const tabs = roleMayUse(getStoredStaffRole(), AFFILIATE_ACCOUNTANT_ROLES) ? [...TABS, AFFILIATES_TAB] : TABS;
+  const current = tabs.find((t) => t.key === params.get("tab")) || tabs[0];
 
   return (
     <div className={page.wrap}>
@@ -52,8 +59,8 @@ export default function AccountingPage() {
           </>
         }
       >
-        {TABS.length > 1 && (
-          <PageTabs tabs={TABS} active={current.key} onChange={(key) => router.replace(`/pms/accounting?tab=${key}`, { scroll: false })} />
+        {tabs.length > 1 && (
+          <PageTabs tabs={tabs} active={current.key} onChange={(key) => router.replace(`/pms/accounting?tab=${key}`, { scroll: false })} />
         )}
       </PageHeader>
       <current.Tab />

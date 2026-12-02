@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminGuestSales.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import { menuServiceCharge } from "@/lib/pms/serviceCharge";
 import { useState, useEffect } from "react";
 import { IoFastFoodOutline } from "react-icons/io5";
@@ -50,6 +51,8 @@ const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }],
 // Renders as its own page, or as one section of a combined page - see
 // PageOrSection and AdminFnbSales (2026-09-24).
 export default function AdminGuestSalesPage({ asSection = false, hideTitle = false }) {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // A receptionist can post everything else to a guest folio EXCEPT
   // food/drink (see FoliosService.addFolioItemsBatch's own role check) — a
   // page that's exclusively food/drink has nothing they could actually
@@ -183,7 +186,9 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
   // checked-out guest can't anyway). handleSubmit/orderValid/etc. below stay
   // entirely driven by order.reservation_id — this only ever affects which
   // folio the modal shows.
-  const [selectedFolioMeta, setSelectedFolioMeta] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [selectedFolioMeta, setSelectedFolioMeta] = useDraft("dialog:fnb-folio", null);
   const [folioDetail, setFolioDetail] = useState(null);
   const [loadingFolio, setLoadingFolio] = useState(false);
   const [folioError, setFolioError] = useState(null);
@@ -218,6 +223,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
 
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
+    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: [order.charge_to_room ? "It is charged to the room: the guest pays it with their room bill." : "It goes on the guest's F&B account."], confirmLabel: "Yes, post the order" }))) return;
     try {
       setSubmitting(true);
       setError(null);
@@ -262,6 +268,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
 
   const handleRecordPayment = async () => {
     if (!folioDetail || !hasValidPaymentSplits) return;
+    if (!(await confirm({ question: `Record ${money(paymentForm.splits.reduce((s, p) => s + Number(p.amount || 0), 0))} paid on the F&B account?`, details: paymentForm.splits.map((p) => `${money(p.amount)} by ${p.payment_method}`), confirmLabel: "Yes, record the payment" }))) return;
     try {
       setRecordingPayment(true);
       setPaymentError(null);
@@ -546,6 +553,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
           onClose={() => setTransactionReceipt(null)}
         />
       )}
+      {confirmDialog}
     </PageOrSection>
   );
 }

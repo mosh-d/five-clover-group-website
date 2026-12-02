@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminNonGuestSales.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import { menuServiceCharge } from "@/lib/pms/serviceCharge";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { IoCartOutline } from "react-icons/io5";
@@ -49,6 +50,8 @@ const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }],
 // Renders as its own page, or as one section of a combined page - see
 // PageOrSection and AdminFnbSales (2026-09-24).
 export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = false }) {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // Nav already hides this page from an accountant session (see
   // adminNavItems.js) — same defense-in-depth fallback every other
   // role-gated page already has.
@@ -131,6 +134,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleCreateFolio = async () => {
     if (!newFolioRowsValid) return;
+    if (!(await confirm({ question: "Open a folio for this non-guest?", confirmLabel: "Yes, open the folio" }))) return;
     try {
       setCreating(true);
       setCreateError(null);
@@ -285,6 +289,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleUpdateGuestInfo = async () => {
     if (!selectedFolio) return;
+    if (!(await confirm({ question: "Save these details on the folio?", confirmLabel: "Yes, save" }))) return;
     try {
       setSavingGuestInfo(true);
       setGuestInfoError(null);
@@ -307,6 +312,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleAddItem = async () => {
     if (!selectedFolio || !itemFormValid) return;
+    if (!(await confirm({ question: "Add this charge to the folio?", confirmLabel: "Yes, add the charge" }))) return;
     try {
       setAddingItem(true);
       setItemError(null);
@@ -339,6 +345,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleRecordPayment = async () => {
     if (!selectedFolio || !hasValidPaymentSplits) return;
+    if (!(await confirm({ question: "Record this payment on the folio?", confirmLabel: "Yes, record the payment" }))) return;
     try {
       setRecordingPayment(true);
       setPaymentError(null);
@@ -370,6 +377,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
 
   const handleApplyCredit = async (creditId) => {
     if (!selectedFolio) return;
+    if (!(await confirm({ question: "Apply this credit to the folio?", details: ["It pays what the folio owes, up to the credit's amount."], confirmLabel: "Yes, apply it" }))) return;
     try {
       setApplyingCreditId(creditId);
       setPaymentError(null);
@@ -391,6 +399,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
   const canCloseFolio = selectedFolio && Number(selectedFolio.balance) <= 0;
   const handleCloseFolio = async () => {
     if (!selectedFolio) return;
+    if (!(await confirm({ question: "Close this folio?", details: ["Nothing more can be charged or paid on it."], confirmLabel: "Yes, close it", danger: true }))) return;
     try {
       setClosing(true);
       await closeNonGuestFolio(selectedFolio.id);
@@ -878,6 +887,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
           onClose={() => setPrintReceipt(null)}
         />
       )}
+      {confirmDialog}
     </PageOrSection>
   );
 }

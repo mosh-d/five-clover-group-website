@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminCheckIns.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "@/lib/pms/router";
@@ -48,6 +49,7 @@ import GuestName from "@/components/pms/GuestName";
 import { GuestTagPills } from "@/components/pms/GuestName";
 import EmailStatusTag from "@/components/pms/EmailStatusTag";
 import { Tip } from "@/components/pms/Tip";
+import ReferralCodeField, { canUseReferralCodes, codeDiscountPerNight } from "@/components/pms/ReferralCodeField";
 import { saveDraft, useDraft } from "@/lib/pms/drafts";
 // A Walk-In's check-in is always "right now" — but the reservation it
 // creates must be dated by the hotel's business day (6am Lagos cutover, see
@@ -83,6 +85,8 @@ const EMPTY_WALK_IN = {
   guestMode: "", guestId: null,
   checkOut: "", roomsBooked: 1, roomTypeId: "", guestFirstName: "", guestLastName: "", phone: "", email: "",
   roomNumbers: [], roomRate: "", discountMode: "percentage", discount: "", withoutBreakfast: false, complementary: false, rateNote: "",
+  // An affiliate's referral code (backend phase-110), for an agent's booking.
+  affiliateCode: "",
   paymentSplits: [{ amount: "", payment_method: "transfer" }], paymentReceiptNumber: "", paymentNotes: "",
   paymentTaxMode: "fixed", paymentTax: "", paymentDiscountMode: "percentage", paymentDiscount: "",
   // Nights an OTA is paying for instead of the guest (see OtaNightsFields).
@@ -106,6 +110,8 @@ export function startWalkInFor(guest) {
 }
 
 export default function AdminCheckInsPage() {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   const navigate = useNavigate();
   // The tab and the walk-in form are kept as drafts (lib/pms/drafts.js,
   // owner 2026-11-27): leave mid walk-in and come back to it as it was.
@@ -127,6 +133,8 @@ export default function AdminCheckInsPage() {
 
   // --- Walk-in tab ---
   const [walkIn, setWalkIn] = useDraft("walk-in", EMPTY_WALK_IN);
+  // The server's check of the walk-in's referral code (ReferralCodeField).
+  const [walkInCode, setWalkInCode] = useState(null);
   const [availability, setAvailability] = useState(null);
   const [availLoading, setAvailLoading] = useState(false);
   const [walkInProcessing, setWalkInProcessing] = useState(false);
@@ -485,6 +493,7 @@ export default function AdminCheckInsPage() {
 
   const handleWalkIn = async (e) => {
     e.preventDefault();
+    if (!(await confirm({ question: "Check this walk-in guest in?", details: ["The booking is made, the room assigned and the guest checked in, with any payment entered."], confirmLabel: "Yes, check them in" }))) return;
     if (!walkIn.guestMode || (walkIn.guestMode === "existing" && !walkIn.guestId)) {
       setWalkInError(walkIn.guestMode ? "Find the guest and pick them from the list." : "Say whether this is an existing guest or a new one.");
       return;
@@ -539,10 +548,13 @@ export default function AdminCheckInsPage() {
         // walkInTotal already folds in the (possibly overridden) per-night
         // rate × rooms booked × nights, matching how the backend would
         // otherwise compute it from the room type's own base_rate.
-        total_rate: walkInTotal,
+        // With a referral code's discount the full price is sent and the
+        // server takes the discount off (and writes the reason itself).
+        total_rate: walkInCodeDiscount > 0 ? walkInPriceTotal : walkInTotal,
         without_breakfast: walkIn.withoutBreakfast,
         // Why the rate is below the price - the server refuses one without it.
         ...(walkInBelowPrice ? { rate_note: walkIn.rateNote.trim() } : {}),
+        ...((walkIn.affiliateCode || "").trim() && canUseReferralCodes() ? { affiliate_code: walkIn.affiliateCode.trim() } : {}),
       });
 
       const internalId = hold.internal_id;
@@ -634,6 +646,7 @@ export default function AdminCheckInsPage() {
 
       setWalkInSuccess({ bookingRef, guestName: guestFullName, overpaymentDeposit, creditCarried });
       setWalkIn(EMPTY_WALK_IN);
+      setWalkInCode(null);
       setAvailability(null);
       setWalkInGuestMatches([]);
       setWalkInActiveGuestField(null);
@@ -648,6 +661,7 @@ export default function AdminCheckInsPage() {
     setWalkInSuccess(null);
     setWalkInError(null);
     setWalkIn(EMPTY_WALK_IN);
+    setWalkInCode(null);
     setAvailability(null);
     setWalkInReceipt(null);
     setWalkInPaymentWarning(null);
@@ -671,17 +685,23 @@ export default function AdminCheckInsPage() {
   // night, and updates immediately when Without Breakfast is toggled.
   const walkInBreakfastRate = Number(selectedWalkInRoomType?.breakfast_rate || 0);
   const walkInBreakfastIncluded = !walkIn.withoutBreakfast && walkInBreakfastRate > 0;
-  const walkInPerNightRate = walkInRoomRate + (walkInBreakfastIncluded ? walkInBreakfastRate : 0);
+  const walkInBaseRate = Number(selectedWalkInRoomType?.base_rate || 0);
+  // A referral code's discount (backend phase-110): off the room price, never
+  // breakfast, and only while the Room Rate is the room's own - a rate typed
+  // here wins, and the code then earns commission only (the server's rule).
+  const walkInRateUntouched = walkIn.roomRate === "" || Number(walkIn.roomRate) === walkInBaseRate;
+  const walkInCodeDiscount = walkInRateUntouched && (walkIn.affiliateCode || "").trim() ? codeDiscountPerNight(walkInCode, walkInBaseRate) : 0;
+  const walkInPerNightRate = walkInRoomRate - walkInCodeDiscount + (walkInBreakfastIncluded ? walkInBreakfastRate : 0);
   const walkInTotal = walkInPerNightRate * Number(walkIn.roomsBooked || 1) * walkInNights;
   const walkInValidRoomNumbers = walkIn.roomNumbers.map((r) => r.trim()).filter(Boolean);
-  const walkInBaseRate = Number(selectedWalkInRoomType?.base_rate || 0);
   // The room's price for this stay, as the server prices it. A rate below it
   // - typed in Room Rate or made by Discount - is warned about and needs a
   // reason before the guest can be checked in (owner, 2026-10-15). Under a
   // naira is rounding, not a lower rate.
   const walkInPricePerNight = walkInBaseRate + (walkInBreakfastIncluded ? walkInBreakfastRate : 0);
   const walkInPriceTotal = walkInPricePerNight * Number(walkIn.roomsBooked || 1) * walkInNights;
-  const walkInBelowPrice = Boolean(walkIn.roomTypeId && selectedWalkInRoomType) && walkInPriceTotal - walkInTotal >= 1;
+  // A code's own discount needs no reason typed: the server writes one.
+  const walkInBelowPrice = Boolean(walkIn.roomTypeId && selectedWalkInRoomType) && walkInCodeDiscount === 0 && walkInPriceTotal - walkInTotal >= 1;
   const walkInRateNoteMissing = walkInBelowPrice && !walkIn.rateNote.trim();
 
   // What the OTA is expected to cover, so the desk can see what to actually
@@ -1070,6 +1090,24 @@ export default function AdminCheckInsPage() {
                         className={`${field.input} max-w-xs`}
                       />
                     </div>
+                  </div>
+                )}
+
+                {/* An agent's referral code (backend phase-110): the developer's only, for now. */}
+                {walkIn.roomTypeId && canUseReferralCodes() && (
+                  <div className="flex flex-col gap-2 max-w-xl">
+                    <ReferralCodeField
+                      id="walkin-referral-code"
+                      value={walkIn.affiliateCode || ""}
+                      onChange={(v) => setWalkIn((p) => ({ ...p, affiliateCode: v }))}
+                      onResult={setWalkInCode}
+                    />
+                    {walkInCodeDiscount > 0 && (
+                      <p className="text-lg text-green-700">{fmtCurrency(walkInCodeDiscount)} a night off the room is in the total above.</p>
+                    )}
+                    {!walkInRateUntouched && codeDiscountPerNight(walkInCode, walkInBaseRate) > 0 && (
+                      <p className="text-lg text-amber-800">The Room Rate typed above wins, so the code gives no discount; it still earns the affiliate their commission.</p>
+                    )}
                   </div>
                 )}
 
@@ -1582,6 +1620,7 @@ export default function AdminCheckInsPage() {
           <OtaNightsFields value={ota} onChange={setOta} minDate={otaMin} maxDate={otaMax} />
         </Modal>
       )}
+      {confirmDialog}
     </>
   );
 }
@@ -1589,6 +1628,8 @@ export default function AdminCheckInsPage() {
 const EMPTY_FUTURE_BOOKING = {
   guestFirstName: "", guestLastName: "", phone: "", email: "",
   checkIn: "", checkOut: "", roomTypeId: "", roomsBooked: 1, roomNumbers: [],
+  // An affiliate's referral code (backend phase-110): the server applies its discount.
+  affiliateCode: "",
 };
 
 /**
@@ -1732,6 +1773,8 @@ function OtaNightsFields({ value, onChange, minDate, maxDate }) {
 // 2026-11-21: "I should be able to register the same day as a check in
 // date"). The Future Booking tab itself starts tomorrow - today is a Walk-In.
 export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog = false, fromToday = false } = {}) {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // A draft only on the Check-Ins page's own tab - not in a dialog that
   // arrives with a guest of its own (prefill).
   const [form, setForm] = useDraft(prefill || inDialog ? null : "future-booking", () => ({ ...EMPTY_FUTURE_BOOKING, ...(prefill || {}) }));
@@ -1880,6 +1923,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canSubmit) return;
+    if (!(await confirm({ question: "Create this reservation?", details: ["It holds the room numbers chosen for those dates."], confirmLabel: "Yes, create it" }))) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -1894,6 +1938,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         rooms_booked: Number(form.roomsBooked),
         source: "walk_in",
         booking_channel: "direct",
+        ...((form.affiliateCode || "").trim() && canUseReferralCodes() ? { affiliate_code: form.affiliateCode.trim() } : {}),
       });
       // Rooms first: confirmReservation refuses until every booked room has
       // a real number, future-dated or not.
@@ -1921,7 +1966,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         }
       }
 
-      setCreated({ reference: hold.reservation_id, checkIn: form.checkIn });
+      setCreated({ reference: hold.reservation_id, checkIn: form.checkIn, code: hold.affiliate_code, discount: hold.affiliate_discount, total: hold.total_rate });
       if (otaWarning) setError(`Reservation created, but ${otaWarning}. Add it from the guest folio.`);
       setFutureOta({ start: "", end: "", breakfast: false, amount: "" });
       setForm(EMPTY_FUTURE_BOOKING);
@@ -1948,6 +1993,11 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-xl text-xl">
           Reservation <strong>{created.reference}</strong> confirmed for <strong>{created.checkIn}</strong>. It will appear
           under Expected Arrivals on that date, where a room can be assigned.
+          {created.code && (
+            <span className="block mt-1">
+              Referral code {created.code}{Number(created.discount) > 0 ? `: ${fmtCurrency(created.discount)} off the room, ${fmtCurrency(created.total)} for the stay` : ""}.
+            </span>
+          )}
         </div>
       )}
       {error && <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xl">{error}</div>}
@@ -2111,6 +2161,18 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           maxDate={form.checkOut}
         />
 
+        {/* An agent's referral code (backend phase-110): the developer's only, for now. */}
+        {canUseReferralCodes() && (
+          <div className="max-w-xl">
+            <ReferralCodeField
+              id="future-referral-code"
+              tip="checkIns.future.referralCode"
+              value={form.affiliateCode || ""}
+              onChange={(v) => setForm((p) => ({ ...p, affiliateCode: v }))}
+            />
+          </div>
+        )}
+
         <button type="submit" disabled={!canSubmit} className={`${btn.primary} self-start px-12! py-4!`}>
           {submitting ? "Creating..." : "Create Reservation"}
         </button>
@@ -2118,6 +2180,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           <p className="text-lg text-[color:var(--text-color)]/68 -mt-2">{submitBlockReason}</p>
         )}
       </form>
+      {confirmDialog}
     </div>
   );
 }

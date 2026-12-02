@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/pms/drafts";
 import { useCallback, useEffect, useState } from "react";
 import { IoMegaphoneOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
@@ -12,6 +13,8 @@ import Pagination from "@/components/pms/Pagination";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import BranchTicks from "@/components/pms/hq/BranchTicks";
 import EmailMarketingSection from "@/components/pms/hq/EmailMarketingSection";
+import AffiliatesSection from "@/components/pms/hq/AffiliatesSection";
+import ModuleSwitch from "@/components/pms/hq/ModuleSwitch";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { Tip } from "@/components/pms/Tip";
 import { btn, card, field, filter, page, table } from "@/components/pms/ui";
@@ -32,8 +35,8 @@ import {
 } from "@/lib/pms/api/hq-api";
 
 // Marketing (owner, 2026-12-01; backend phase-108, docs/MARKETING-PLAN.md):
-// the Head Digital Marketer's page, with three parts - the Loyalty Program
-// (built first), Email Marketing and Affiliates. Every change is a dialog:
+// the Head Digital Marketer's page, with three parts - the Loyalty Program,
+// Email Marketing and Affiliates (phase-110). Every change is a dialog:
 // fill it in, review what will happen in words, then confirm.
 
 const errorText = (err) => (err instanceof PmsApiError ? err.message : "Could not reach the server. Check your connection and try again.");
@@ -303,7 +306,8 @@ function TierDialog({ tier, basis, onClose, onSaved }) {
 function SettingsView({ branches, onNotice }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [dialog, setDialog] = useDraft("dialog:MarketingPage:SettingsView", null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -611,7 +615,8 @@ function MembersView({ tiers, onNotice }) {
   const [pageNo, setPageNo] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [open, setOpen] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [open, setOpen] = useDraft("dialog:MarketingPage:MembersView", null);
 
   const load = useCallback(() => {
     fetchLoyaltyMembers({ search: applied.search || undefined, tier: applied.tier || undefined, page: pageNo })
@@ -750,11 +755,15 @@ function LoyaltySection() {
     <section className="w-full flex flex-col gap-8">
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {error && <p className={`${field.error} w-full`} role="alert">{error}</p>}
-      {summary && !summary.enabled && (
-        <p className={`${field.error} w-full`} role="status">
-          {summary.programme_name} is switched off: nothing is earned or spent until it is switched on under Settings.
-        </p>
-      )}
+      <ModuleSwitch
+        name="The Loyalty Program"
+        tip="loyalty.switch"
+        on={summary ? Boolean(summary.enabled) : null}
+        onText="Finished stays earn points and the desk can spend them on the Room bill."
+        offText="Nothing is earned or spent. Members and their points stay as they are."
+        onToggle={(enabled) => updateLoyaltySettings({ enabled })}
+        onDone={showNotice}
+      />
       {summary && (
         <>
           <StatRow>
@@ -783,15 +792,6 @@ function LoyaltySection() {
   );
 }
 
-function ComingNext({ title, children }) {
-  return (
-    <section className={`${card.surface} w-full p-8 flex flex-col gap-3`}>
-      <h2 className={page.sectionTitle}>{title}</h2>
-      <p className={page.sectionIntro}>{children}</p>
-    </section>
-  );
-}
-
 export default function MarketingPage() {
   const [tab, setTab] = useState("loyalty");
   return (
@@ -809,12 +809,7 @@ export default function MarketingPage() {
       </PageHeader>
       {tab === "loyalty" && <LoyaltySection />}
       {tab === "email" && <EmailMarketingSection />}
-      {tab === "affiliates" && (
-        <ComingNext title="Affiliates">
-          Being built next: travel agents, influencers and partners with their own codes and links, commission on stays they bring, and a record of what each
-          is owed and paid.
-        </ComingNext>
-      )}
+      {tab === "affiliates" && <AffiliatesSection />}
     </div>
   );
 }

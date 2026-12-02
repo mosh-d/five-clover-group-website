@@ -66,6 +66,15 @@ const MARKETING = ["head_marketer"];
 // Who opens the Marketing page and the folio's Loyalty and Offers panel: no
 // role but the developer, for now (owner, 2026-12-02). Was MARKETING.
 const MARKETING_PAGE = [];
+// Affiliates' parts outside Head Office (backend phase-110), behind the same
+// switch: the desk's Referral Code field (when opened: the receptionist and
+// the manager) and the Accounting page's Affiliate Commissions tab (the
+// accountant). Empty: the developer only, for now. The backend's
+// AFFILIATE_DESK_ROLES and AFFILIATE_ACCOUNTANT_ROLES match.
+export const AFFILIATE_DESK_ROLES = [];
+export const AFFILIATE_ACCOUNTANT_ROLES = [];
+/** Whether a role may use a feature limited to `roles` (the developer always may). */
+export const roleMayUse = (role, roles) => role === "developer" || roles.includes(role);
 // The Auditor (backend phase-104): Head Office's, with one page - every
 // report the branches' accountants sign off - where signing in lands.
 const AUDIT = ["auditor"];

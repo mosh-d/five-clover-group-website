@@ -2,6 +2,8 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminInHouse.jsx (2026-09-28).
+import { useDraft } from "@/lib/pms/drafts";
+import useConfirm from "@/components/pms/useConfirm";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "@/lib/pms/router";
@@ -42,6 +44,8 @@ const roomStatusKey = (roomTypeId, roomNumber) => `${roomTypeId}::${roomNumber}`
 const isOverdue = (checkOut) => checkOut && hasPassedNoonCutoff(checkOut);
 
 export default function AdminInHousePage() {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   const navigate = useNavigate();
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +53,9 @@ export default function AdminInHousePage() {
   const [successMessage, setSuccessMessage] = useState("");
 
   const [selected, setSelected] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [keptStayId, setKeptStayId] = useDraft("dialog:in-house", null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [assigningRoom, setAssigningRoom] = useState(false);
@@ -121,6 +128,7 @@ export default function AdminInHousePage() {
   }, [isConnected]);
 
   const openDetail = async (reservation) => {
+    setKeptStayId(reservation.id);
     setDetailLoading(true);
     setFolio(null);
     setFolioLoading(true);
@@ -165,6 +173,7 @@ export default function AdminInHousePage() {
 
   const closeDetail = () => {
     setSelected(null);
+    setKeptStayId(null);
     setFolio(null);
     setModalError("");
     setReservationNotes([]);
@@ -177,10 +186,17 @@ export default function AdminInHousePage() {
     setNewTypeRoomSlots([""]);
     setRoomTypeChangeError(null);
   };
+
+  // A stay left open on the last visit opens again.
+  useEffect(() => {
+    if (keptStayId) queueMicrotask(() => openDetail({ id: keptStayId }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const balanceDue = folio && Number(folio.balance) > 0;
 
   const handleCheckOut = async () => {
     if (!selected) return;
+    if (!(await confirm({ question: `Check out ${selected.guest_name}?`, details: ["The room is freed and goes to housekeeping."], confirmLabel: "Yes, check out" }))) return;
     try {
       setProcessing(true);
       await checkOutReservation(selected.id);
@@ -232,6 +248,7 @@ export default function AdminInHousePage() {
 
   const handleExtendStay = async () => {
     if (!selected || !newCheckOutDate || extendProblem) return;
+    if (!(await confirm({ question: "Extend this stay?", details: ["The new nights are billed at the stay's own rate."], confirmLabel: "Yes, extend the stay" }))) return;
     try {
       setProcessing(true);
       await extendStay(selected.id, newCheckOutDate);
@@ -248,6 +265,7 @@ export default function AdminInHousePage() {
 
   const handleAddNote = async () => {
     if (!selected || !newNoteText.trim()) return;
+    if (!(await confirm({ question: "Add this note to the stay?", confirmLabel: "Yes, add the note" }))) return;
     try {
       setAddingNote(true);
       setNotesError("");
@@ -263,6 +281,7 @@ export default function AdminInHousePage() {
 
   const handleDeleteNote = async (noteId) => {
     if (!selected) return;
+    if (!(await confirm({ question: "Delete this note?", confirmLabel: "Yes, delete it", danger: true }))) return;
     try {
       setDeletingNoteId(noteId);
       setNotesError("");
@@ -341,6 +360,7 @@ export default function AdminInHousePage() {
 
   const handleChangeRoomType = async () => {
     if (!selected || !selectedNewRoomTypeId) return;
+    if (!(await confirm({ question: "Move the guest to this room type?", details: ["The rest of the stay is priced at the new room type."], confirmLabel: "Yes, change the room type" }))) return;
     try {
       setChangingRoomType(true);
       setRoomTypeChangeError(null);
@@ -728,6 +748,7 @@ export default function AdminInHousePage() {
           </p>
         </Modal>
       )}
+      {confirmDialog}
     </>
   );
 }

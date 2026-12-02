@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminGuests.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from "@/lib/pms/router";
@@ -88,6 +89,8 @@ function GuestTypeChecklist({ value = [], onChange }) {
 }
 
 export default function AdminGuestsPage() {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   const canManageGuestStatus = isManager();
   const navigate = useNavigate();
   const [guests, setGuests] = useState([]);
@@ -106,6 +109,9 @@ export default function AdminGuestsPage() {
   const filterDropdownRef = useRef(null);
 
   const [selectedGuest, setSelectedGuest] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [keptGuest, setKeptGuest] = useDraft("dialog:guest", null);
   const [selectedGuestReservations, setSelectedGuestReservations] = useState(
     [],
   );
@@ -176,6 +182,7 @@ export default function AdminGuestsPage() {
 
   const openGuestDetail = async (guest) => {
     setSelectedGuest(guest);
+    setKeptGuest(guest);
     // Only the types still offered: a retired one left on the profile
     // (Corporate, Group, Walk-in - 2026-10-02) would be sent back on Save
     // and refused.
@@ -203,6 +210,7 @@ export default function AdminGuestsPage() {
 
   const closeGuestDetail = () => {
     setSelectedGuest(null);
+    setKeptGuest(null);
     setEditForm(null);
     setSelectedGuestReservations([]);
     setReservationsPage(1);
@@ -211,8 +219,15 @@ export default function AdminGuestsPage() {
     setNotesError('');
   };
 
+  // A guest left open on the last visit opens again.
+  useEffect(() => {
+    if (keptGuest) queueMicrotask(() => openGuestDetail(keptGuest));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleAddNote = async () => {
     if (!selectedGuest || !newNoteText.trim()) return;
+    if (!(await confirm({ question: "Add this note to the guest?", confirmLabel: "Yes, add the note" }))) return;
     try {
       setAddingNote(true);
       setNotesError('');
@@ -228,6 +243,7 @@ export default function AdminGuestsPage() {
 
   const handleDeleteNote = async (noteId) => {
     if (!selectedGuest) return;
+    if (!(await confirm({ question: "Delete this note?", details: ["It goes from the guest's profile; the Audit Trail keeps a record."], confirmLabel: "Yes, delete it", danger: true }))) return;
     try {
       setDeletingNoteId(noteId);
       setNotesError('');
@@ -242,6 +258,7 @@ export default function AdminGuestsPage() {
 
   const handleSaveEdit = async () => {
     if (!selectedGuest) return;
+    if (!(await confirm({ question: "Save the changes to this guest?", confirmLabel: "Yes, save" }))) return;
     try {
       setSavingEdit(true);
       const contactInfo = {};
@@ -272,6 +289,7 @@ export default function AdminGuestsPage() {
   };
 
   const handleCreateGuest = async () => {
+    if (!(await confirm({ question: "Add this guest?", confirmLabel: "Yes, add the guest" }))) return;
     try {
       setCreating(true);
       await createGuest(createForm);
@@ -760,6 +778,7 @@ export default function AdminGuestsPage() {
           </section>
         </Modal>
       )}
+      {confirmDialog}
     </>
   );
 }

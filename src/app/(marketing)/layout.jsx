@@ -1,5 +1,6 @@
 import Footer from "@/components/shared/Footer";
 import TopBar from "@/components/shared/TopBar";
+import ReferralCarry from "@/components/shared/ReferralCarry";
 import StructuredData from "@/components/seo/StructuredData";
 import GoogleAnalytics from "@/components/seo/GoogleAnalytics";
 import { generateOrganizationSchema } from "@/lib/seo/structured-data";
@@ -82,6 +83,7 @@ export default function MarketingLayout({ children }) {
   return (
     <>
       <GoogleAnalytics />
+      <ReferralCarry />
       <StructuredData data={organizationSchema} />
       <TopBar />
       {children}

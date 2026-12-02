@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/pms/drafts";
 import { useCallback, useEffect, useState } from "react";
 import PageTabs from "@/components/pms/PageTabs";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
@@ -7,6 +8,7 @@ import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
 import BranchTicks from "@/components/pms/hq/BranchTicks";
+import ModuleSwitch from "@/components/pms/hq/ModuleSwitch";
 import { DateRangeFields } from "@/components/pms/FilterBar";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { Tip } from "@/components/pms/Tip";
@@ -281,7 +283,8 @@ function TemplateDialog({ template, branches, onClose, onSaved }) {
 function TemplatesView({ branches, onNotice }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [dialog, setDialog] = useDraft("dialog:EmailMarketingSection:TemplatesView", null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     fetchEmailTemplates().then(setRows).catch((err) => setError(errorText(err)));
@@ -567,7 +570,8 @@ function AudiencesView({ branches, tiers, onNotice }) {
   const [rows, setRows] = useState(null);
   const [everyone, setEveryone] = useState(null);
   const [error, setError] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [dialog, setDialog] = useDraft("dialog:EmailMarketingSection:AudiencesView", null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     Promise.all([fetchEmailAudiences(), previewEmailAudience({})])
@@ -854,7 +858,8 @@ function CampaignsView({ onNotice }) {
   const [templates, setTemplates] = useState([]);
   const [audiences, setAudiences] = useState([]);
   const [error, setError] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [dialog, setDialog] = useDraft("dialog:EmailMarketingSection:CampaignsView", null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     Promise.all([fetchEmailCampaigns(), fetchEmailTemplates(), fetchEmailAudiences()])
@@ -1073,7 +1078,8 @@ function AutomationsView({ onNotice }) {
   const [rows, setRows] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [error, setError] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).
+  const [dialog, setDialog] = useDraft("dialog:EmailMarketingSection:AutomationsView", null);
   const load = useCallback(() => {
     Promise.all([fetchEmailAutomations(), fetchEmailTemplates()])
       .then(([a, t]) => {
@@ -1307,14 +1313,33 @@ export default function EmailMarketingSection() {
   const [notice, setNotice] = useState(null);
   const [branches, setBranches] = useState([]);
   const [tiers, setTiers] = useState([]);
+  const [enabled, setEnabled] = useState(null);
+  const loadSwitch = useCallback(() => {
+    fetchEmailSettings()
+      .then((d) => setEnabled(d.settings.enabled !== false))
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     fetchBranches().then((b) => setBranches(b || [])).catch(() => {});
     fetchLoyaltySettings().then((s) => setTiers(s.tiers || [])).catch(() => {});
-  }, []);
+    loadSwitch();
+  }, [loadSwitch]);
   const showNotice = (m) => setNotice(m);
   return (
     <section className="w-full flex flex-col gap-8">
       <Notice message={notice} onDismiss={() => setNotice(null)} />
+      <ModuleSwitch
+        name="Email Marketing"
+        tip="email.switch"
+        on={enabled}
+        onText="Campaigns go out when scheduled and automatic emails are sent, within the daily limit and outside quiet hours."
+        offText="No campaign or automatic email is queued or sent; scheduled campaigns wait until it is on again. Test emails still go."
+        onToggle={(on) => updateEmailSettings({ enabled: on })}
+        onDone={(m) => {
+          showNotice(m);
+          loadSwitch();
+        }}
+      />
       <PageTabs
         tabs={[
           { key: "overview", label: "Overview" },

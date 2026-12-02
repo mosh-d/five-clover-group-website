@@ -4,11 +4,14 @@ import { useEffect } from "react";
 import { IoClose } from "react-icons/io5";
 import { MotionDiv, backdropEnter, panelEnter } from "./motion";
 
+// On a screen on its side; upright, every dialog takes the full width
+// (pms-dialog-panel, globals.css). A size up from before (owner, 2026-12-02:
+// popups should use the space they have).
 const WIDTHS = {
-  sm: "max-w-xl",
-  md: "max-w-2xl",
-  lg: "max-w-3xl",
-  xl: "max-w-5xl",
+  sm: "max-w-3xl",
+  md: "max-w-4xl",
+  lg: "max-w-5xl",
+  xl: "max-w-7xl",
   // A whole report under review (report sign-off, backend phase-104).
   full: "max-w-[110rem]",
 };
@@ -43,7 +46,7 @@ export default function Modal({ onClose, title, subtitle, badge, children, foote
       aria-modal="true"
       aria-label={typeof title === "string" ? title : "Dialog"}
     >
-      <MotionDiv {...panelEnter} className={`bg-(--card) rounded-2xl w-full ${WIDTHS[size] || WIDTHS.lg} max-h-full flex flex-col shadow-2xl overflow-hidden`}>
+      <MotionDiv {...panelEnter} className={`pms-dialog-panel bg-(--card) rounded-2xl w-full ${WIDTHS[size] || WIDTHS.lg} max-h-full flex flex-col shadow-2xl overflow-hidden`}>
         {loading ? (
           <div className="p-20 flex justify-center">{children}</div>
         ) : (

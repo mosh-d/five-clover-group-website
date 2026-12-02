@@ -2,6 +2,8 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminReservations.jsx (2026-09-28).
+import { useDraft } from "@/lib/pms/drafts";
+import useConfirm from "@/components/pms/useConfirm";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useNavigate } from "@/lib/pms/router";
@@ -57,6 +59,7 @@ import Pagination from "@/components/pms/Pagination";
 import EmailStatusTag from "@/components/pms/EmailStatusTag";
 import AttendanceTick, { reservationStatus, useAttendanceTicks } from "@/components/pms/AttendanceTick";
 import { Tip } from "@/components/pms/Tip";
+import { ReferralCodeDialog, canUseReferralCodes } from "@/components/pms/ReferralCodeField";
 import HoldCountdown from "@/components/pms/HoldCountdown";
 const STATUSES = ["hold", "confirmed", "active", "completed", "cancelled"];
 // A reservation's check_in/check_out are UTC-midnight markers for a date.
@@ -65,6 +68,8 @@ const nightsBetween = (fromISO, toISO) =>
   fromISO && toISO ? Math.round((Date.parse(toISO) - Date.parse(fromISO)) / (24 * 60 * 60 * 1000)) : 0;
 
 export default function AdminReservationsPage() {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   // Bookings, or the bookings awaiting dates (phase-100); the tab opens on
   // ?tab=awaiting, as Alerts links to it.
   const [tab, setTab] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "awaiting" ? "awaiting" : "bookings"));
@@ -95,6 +100,11 @@ export default function AdminReservationsPage() {
   const filterDropdownRef = useRef(null);
 
   const [selectedReservation, setSelectedReservation] = useState(null);
+  // Which one is open is kept like a draft, so leaving the page and coming
+  // back lands on it again (owner, 2026-12-02).
+  const [keptStayId, setKeptStayId] = useDraft("dialog:reservation", null);
+  // The Referral Code dialog over Edit Booking (backend phase-110).
+  const [referralDialog, setReferralDialog] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [reservationFolio, setReservationFolio] = useState(null);
   const [editFields, setEditFields] = useState({ special_requests: "", total_rate: "", discount_mode: "percentage", discount: "", rate_note: "" });
@@ -224,6 +234,7 @@ export default function AdminReservationsPage() {
   }, [isConnected]);
 
   const openDetail = async (reservation) => {
+    setKeptStayId(reservation.id);
     setDetailLoading(true);
     setReservationFolio(null);
     setDeposits([]);
@@ -311,6 +322,7 @@ export default function AdminReservationsPage() {
 
   const closeDetail = () => {
     setSelectedReservation(null);
+    setKeptStayId(null);
     setReservationFolio(null);
     setDeposits([]);
     setGuestCredit([]);
@@ -325,6 +337,12 @@ export default function AdminReservationsPage() {
     setNewTypeRoomSlots([""]);
     setRoomTypeChangeError(null);
   };
+
+  // A stay left open on the last visit opens again.
+  useEffect(() => {
+    if (keptStayId) queueMicrotask(() => openDetail({ id: keptStayId }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openCancelModal = (reservation) => {
     setCancelTarget(reservation);
@@ -376,6 +394,7 @@ export default function AdminReservationsPage() {
 
   const handleSaveEdit = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: "Save the changes to this booking?", confirmLabel: "Yes, save" }))) return;
     const problem = adjustmentProblem("The total rate", editFields.total_rate)
       || adjustmentProblem("The discount", editFields.discount, editFields.discount_mode)
       || (editRateNoteMissing ? "This rate is below the room's price. Say why in Reason for the Lower Rate." : "");
@@ -443,6 +462,7 @@ export default function AdminReservationsPage() {
 
   const handleToggleNoShow = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: selectedReservation?.is_no_show ? "Undo the no-show?" : "Mark this booking as a no-show?", details: selectedReservation?.is_no_show ? [] : ["The room is released for others to book."], confirmLabel: selectedReservation?.is_no_show ? "Yes, undo it" : "Yes, mark no-show", danger: !selectedReservation?.is_no_show }))) return;
     try {
       setActionLoading(true);
       if (selectedReservation.is_no_show) {
@@ -463,6 +483,7 @@ export default function AdminReservationsPage() {
 
   const handleReclaimExpiredHold = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: "Restore this expired hold?", details: ["The room is held for this guest again."], confirmLabel: "Yes, restore it" }))) return;
     try {
       setActionLoading(true);
       await undoExpiredHold(selectedReservation.id);
@@ -481,6 +502,7 @@ export default function AdminReservationsPage() {
 
   const handleRecordDeposit = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: "Record this reservation credit?", confirmLabel: "Yes, record it" }))) return;
     setDepositError("");
     if (!hasValidDepositSplits) { setDepositError("Enter a valid amount for each method."); return; }
     try {
@@ -510,6 +532,7 @@ export default function AdminReservationsPage() {
   };
 
   const handleApplyDeposit = async (depositId) => {
+    if (!(await confirm({ question: "Apply this credit to the bill?", confirmLabel: "Yes, apply it" }))) return;
     try {
       setDepositActionLoading(depositId);
       await applyDeposit(depositId);
@@ -554,6 +577,7 @@ export default function AdminReservationsPage() {
   };
 
   const handleTransferCredit = async (depositId) => {
+    if (!(await confirm({ question: "Move this credit to the other booking?", confirmLabel: "Yes, move it" }))) return;
     try {
       setDepositActionLoading(depositId);
       setDepositError(null);
@@ -569,6 +593,7 @@ export default function AdminReservationsPage() {
   };
 
   const handleApplyCredit = async (depositId) => {
+    if (!(await confirm({ question: "Apply this credit to the bill?", confirmLabel: "Yes, apply it" }))) return;
     try {
       setCreditActionLoading(depositId);
       await applyDeposit(depositId, selectedReservation.id);
@@ -628,6 +653,7 @@ export default function AdminReservationsPage() {
 
   const handleCheckIn = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: `Check in ${selectedReservation?.guest_name || "this guest"}?`, confirmLabel: "Yes, check in" }))) return;
     try {
       setActionLoading(true);
       const checkedInId = selectedReservation.id;
@@ -654,6 +680,7 @@ export default function AdminReservationsPage() {
 
   const handleCheckOut = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: `Check out ${selectedReservation?.guest_name || "this guest"}?`, details: ["The room is freed and goes to housekeeping."], confirmLabel: "Yes, check out" }))) return;
     try {
       setActionLoading(true);
       await checkOutReservation(selectedReservation.id);
@@ -687,6 +714,7 @@ export default function AdminReservationsPage() {
 
   const handleExtendStay = async () => {
     if (!selectedReservation || !newCheckOutDate || extendProblem) return;
+    if (!(await confirm({ question: "Extend this stay?", details: ["The new nights are billed at the stay's own rate."], confirmLabel: "Yes, extend the stay" }))) return;
     try {
       setExtending(true);
       await extendStay(selectedReservation.id, newCheckOutDate);
@@ -753,6 +781,7 @@ export default function AdminReservationsPage() {
 
   const handleChangeDates = async () => {
     if (!selectedReservation) return;
+    if (!(await confirm({ question: "Change the stay's dates?", details: ["Availability, the held rooms and the price follow the new dates."], confirmLabel: "Yes, change the dates" }))) return;
     const saved = { check_in: isoDateOf(selectedReservation.check_in), check_out: isoDateOf(selectedReservation.check_out) };
     const payload = {};
     if (stayDates.check_in !== saved.check_in) payload.check_in = stayDates.check_in;
@@ -781,6 +810,7 @@ export default function AdminReservationsPage() {
 
   const handleChangeRoomType = async () => {
     if (!selectedReservation || !selectedNewRoomTypeId) return;
+    if (!(await confirm({ question: "Change the room type?", details: ["The stay is priced at the new room type."], confirmLabel: "Yes, change it" }))) return;
     try {
       setChangingRoomType(true);
       setRoomTypeChangeError(null);
@@ -1421,6 +1451,20 @@ export default function AdminReservationsPage() {
                       Rate below the room&apos;s price because: &ldquo;{res.rate_note}&rdquo;
                     </p>
                   )}
+                  {/* An affiliate's referral code (backend phase-110): the developer's only, for now. */}
+                  {canUseReferralCodes() && res && (
+                    <div className="col-span-2 max-sm:col-span-1 flex flex-wrap items-center gap-4">
+                      <span className="text-xl">
+                        <span className="font-semibold">Referral code:</span> {res.affiliate_code || "None"}
+                        <Tip id="reservations.referralCode" />
+                      </span>
+                      {res.status !== "cancelled" && !res.is_no_show && !res.actual_check_out && (
+                        <button type="button" className={btn.rowSecondary} onClick={() => setReferralDialog(true)}>
+                          {res.affiliate_code ? "Change" : "Add"}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {!reservationFolio && (
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Discount ({editFields.discount_mode === "percentage" ? "%" : "₦"})<Tip id="reservations.discount" /></label>
@@ -1748,6 +1792,21 @@ export default function AdminReservationsPage() {
         </Modal>
       )}
 
+      {referralDialog && selectedReservation && (
+        <ReferralCodeDialog
+          reservation={selectedReservation}
+          zIndex={1100}
+          onClose={() => setReferralDialog(false)}
+          onSaved={(message) => {
+            setReferralDialog(false);
+            setSuccessMessage(message);
+            setTimeout(() => setSuccessMessage(""), 5000);
+            closeDetail();
+            loadReservations();
+          }}
+        />
+      )}
+
       {/* ==== Cancel Confirmation Modal ==== */}
       {isCancelOpen && (
         <Modal
@@ -1907,6 +1966,7 @@ export default function AdminReservationsPage() {
           onClose={() => setTransactionReceipt(null)}
         />
       )}
+      {confirmDialog}
     </>
   );
 }

@@ -2,6 +2,7 @@
 "use no memo";
 
 // Carried over from the branch PMS's admin_pages/AdminLaundrySales.jsx (2026-09-28).
+import useConfirm from "@/components/pms/useConfirm";
 import { useState, useEffect, useCallback } from "react";
 import { IoShirtOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
@@ -54,6 +55,8 @@ const emptyPayment = { splits: [{ amount: "", payment_method: "cash" }], receipt
 // title: the page is called Laundry Sales, but inside the combined page
 // it is the non-guest half of it (see AdminLaundry).
 export default function AdminLaundrySalesPage({ asSection = false, hideTitle = false, title = "Laundry Sales" }) {
+  // Every change asked twice (owner, 2026-12-02).
+  const [confirm, confirmDialog] = useConfirm();
   const [items, setItems] = useState([]);
   const [folios, setFolios] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -123,6 +126,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
 
   const handleCreate = async () => {
     if (!orderValid) return;
+    if (!(await confirm({ question: "Record this laundry sale?", confirmLabel: "Yes, record the sale" }))) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -352,6 +356,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
           onClose={() => setPrintReceipt(null)}
         />
       )}
+      {confirmDialog}
     </PageOrSection>
   );
 }

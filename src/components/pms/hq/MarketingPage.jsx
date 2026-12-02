@@ -11,6 +11,7 @@ import Notice from "@/components/pms/Notice";
 import Pagination from "@/components/pms/Pagination";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import BranchTicks from "@/components/pms/hq/BranchTicks";
+import EmailMarketingSection from "@/components/pms/hq/EmailMarketingSection";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { Tip } from "@/components/pms/Tip";
 import { btn, card, field, filter, page, table } from "@/components/pms/ui";
@@ -807,15 +808,10 @@ export default function MarketingPage() {
         />
       </PageHeader>
       {tab === "loyalty" && <LoyaltySection />}
-      {tab === "email" && (
-        <ComingNext title="Email Marketing">
-          Being built next: audiences, templates in each hotel&apos;s colours, campaigns and automatic emails, sent only to guests who said yes to offers. Their answers are
-          already being collected on every booking form and at the desk.
-        </ComingNext>
-      )}
+      {tab === "email" && <EmailMarketingSection />}
       {tab === "affiliates" && (
         <ComingNext title="Affiliates">
-          Coming after Email Marketing: travel agents, influencers and partners with their own codes and links, commission on stays they bring, and a record of what each
+          Being built next: travel agents, influencers and partners with their own codes and links, commission on stays they bring, and a record of what each
           is owed and paid.
         </ComingNext>
       )}

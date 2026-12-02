@@ -30,6 +30,32 @@ export const fetchLoyaltyMember = (id) => pmsRequest(`/api/hq/loyalty/members/${
 export const adjustLoyaltyPoints = (id, payload) => change("post", `/api/hq/loyalty/members/${id}/adjust`, payload);
 export const setLoyaltyMemberActive = (id, active) => change("post", `/api/hq/loyalty/members/${id}/active`, { active });
 
+// Marketing: Email Marketing (backend phase-109).
+export const fetchEmailOverview = () => pmsRequest("/api/hq/email/overview");
+export const fetchEmailSettings = () => pmsRequest("/api/hq/email/settings");
+export const updateEmailSettings = (payload) => change("patch", "/api/hq/email/settings", payload);
+export const fetchEmailTemplates = () => pmsRequest("/api/hq/email/templates");
+export const createEmailTemplate = (payload) => change("post", "/api/hq/email/templates", payload);
+export const updateEmailTemplate = (id, payload) => change("put", `/api/hq/email/templates/${id}`, payload);
+export const deleteEmailTemplate = async (id) => (await http.delete(`/api/hq/email/templates/${id}`)).data;
+// A preview changes nothing, so it stays quiet (no success sound).
+export const previewEmail = (payload) => pmsRequest("/api/hq/email/preview", { method: "POST", body: payload });
+export const sendTestEmail = (payload) => change("post", "/api/hq/email/test", payload);
+export const fetchEmailAudiences = () => pmsRequest("/api/hq/email/audiences");
+export const previewEmailAudience = (filters) => pmsRequest("/api/hq/email/audiences/preview", { method: "POST", body: { filters } });
+export const createEmailAudience = (payload) => change("post", "/api/hq/email/audiences", payload);
+export const updateEmailAudience = (id, payload) => change("put", `/api/hq/email/audiences/${id}`, payload);
+export const deleteEmailAudience = async (id) => (await http.delete(`/api/hq/email/audiences/${id}`)).data;
+export const fetchEmailCampaigns = () => pmsRequest("/api/hq/email/campaigns");
+export const fetchEmailCampaignRecipients = (id) => pmsRequest(`/api/hq/email/campaigns/${id}/recipients`);
+export const createEmailCampaign = (payload) => change("post", "/api/hq/email/campaigns", payload);
+export const updateEmailCampaign = (id, payload) => change("put", `/api/hq/email/campaigns/${id}`, payload);
+export const scheduleEmailCampaign = (id, at) => change("post", `/api/hq/email/campaigns/${id}/schedule`, at ? { at } : {});
+export const cancelEmailCampaign = (id) => change("post", `/api/hq/email/campaigns/${id}/cancel`, {});
+export const deleteEmailCampaign = async (id) => (await http.delete(`/api/hq/email/campaigns/${id}`)).data;
+export const fetchEmailAutomations = () => pmsRequest("/api/hq/email/automations");
+export const saveEmailAutomation = (kind, payload) => change("put", `/api/hq/email/automations/${kind}`, payload);
+
 export const fetchHqStaff = (branchId) => pmsRequest("/api/hq/staff", { query: { branch_id: branchId } });
 export const createHqStaff = (payload) => change("post", "/api/hq/staff", payload);
 export const updateHqStaff = (id, payload) => change("patch", `/api/hq/staff/${id}`, payload);

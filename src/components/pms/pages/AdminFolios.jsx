@@ -1337,8 +1337,9 @@ export default function AdminFoliosPage() {
               )}
 
               {/* The guest's loyalty points and email-offers answer (phase-108):
-                  for whoever takes payment at the desk. */}
-              {selectedFolio.reservation && ["manager", "receptionist", "developer"].includes(staffRole) && (
+                  for whoever takes payment at the desk. The developer only for
+                  now (owner, 2026-12-02; the backend's LOYALTY_DESK_ROLES). */}
+              {selectedFolio.reservation && staffRole === "developer" && (
                 <LoyaltyPanel
                   folio={selectedFolio}
                   onChanged={() => {

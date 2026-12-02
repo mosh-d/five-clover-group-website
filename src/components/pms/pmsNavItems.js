@@ -63,6 +63,9 @@ const HEAD_OFFICE = ["head_hr", "hr"];
 // The Head Digital Marketer (backend phase-96): a Head Office account with its
 // own page, Web Analytics, and Account - none of Head HR's pages.
 const MARKETING = ["head_marketer"];
+// Who opens the Marketing page and the folio's Loyalty and Offers panel: no
+// role but the developer, for now (owner, 2026-12-02). Was MARKETING.
+const MARKETING_PAGE = [];
 // The Auditor (backend phase-104): Head Office's, with one page - every
 // report the branches' accountants sign off - where signing in lands.
 const AUDIT = ["auditor"];
@@ -83,7 +86,9 @@ export const PMS_NAV_ITEMS = [
   // Marketer lands (owner, 2026-11-10).
   { slug: "web-analytics", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: MARKETING },
   // Marketing (backend phase-108): the Loyalty Program, Email Marketing, Affiliates.
-  { slug: "marketing", label: "MARKETING", icon: IoMegaphoneOutline, hq: MARKETING },
+  // The developer only, for now (owner, 2026-12-02): MARKETING_PAGE is empty,
+  // and a developer sees every page. The backend's MARKETING_ROLES matches.
+  { slug: "marketing", label: "MARKETING", icon: IoMegaphoneOutline, hq: MARKETING_PAGE },
   // Branches not yet on the PMS tick their website bookings, and who missed
   // which (owner, 2026-11-11; backend phase-98): the developer's, and Head
   // HR's and HR's (2026-11-12) - switching a branch on stays the developer's.

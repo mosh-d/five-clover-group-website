@@ -145,7 +145,10 @@ export const PMS_NAV_ITEMS = [
   // (Accounting, Step 11; owner, 2026-10-08).
   { slug: "ota-payments", label: "OTA PAYMENTS", icon: IoBusinessOutline, roles: ["receptionist", "accountant"], badge: "ota" },
   // Both: a branch's own trail, or - at Head Office - any branch's.
-  { slug: "audit-trail", label: "AUDIT TRAIL", icon: IoDocumentTextOutline, roles: ["manager", "accountant"], hq: HEAD_OFFICE },
+  // Every account, at a branch and at Head Office (owner, 2026-12-02: no one
+  // can change it, so reading it is no risk). The backend's AUDIT_TRAIL_ROLES
+  // and HQ_AUDIT_TRAIL_ROLES match.
+  { slug: "audit-trail", label: "AUDIT TRAIL", icon: IoDocumentTextOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
   { slug: "menu", label: "MENU", icon: IoRestaurantOutline, roles: ["storekeeper"] },
   // The store's stock (docs/INVENTORY-PLAN.md): the store keeper's; the
   // manager and the accountant read it (owner, 2026-11-05).

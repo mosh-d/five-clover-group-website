@@ -420,21 +420,21 @@ select:focus {
    own p-4. Pair the panel with max-h-full so it never grows past the space
    left, and let its body scroll. */
 .pms-overlay {
-  padding-top: max(1rem, var(--pms-safe-top));
-  padding-bottom: max(1rem, calc(var(--pms-safe-bottom) + 1rem));
+  padding-top: max(1.2rem, var(--pms-safe-top));
+  padding-bottom: max(1.2rem, calc(var(--pms-safe-bottom) + 1rem));
 }
 
-/* Every popup fills the screen, less 4rem at the screen's short sides
+/* Every popup fills the screen, less 1.2rem at the screen's short sides
    (owner, 2026-12-02: "there's still space here... so the text and
-   click-boxes can be bigger"). Upright (a phone): the full width, 4rem in
-   from each side - whatever size the dialog asked for. On its side (a
-   computer, a turned phone): up to the full height, 4rem from the top and
-   bottom, at the dialog's own (wider) width. The panel carries
-   pms-dialog-panel and max-h-full; its body scrolls. */
+   click-boxes can be bigger"; 4rem at first, then "use 1.2rem"). Upright (a
+   phone): the full width, 1.2rem in from each side - whatever size the
+   dialog asked for. On its side (a computer, a turned phone): up to the full
+   height, 1.2rem from the top and bottom, at the dialog's own (wider) width.
+   The panel carries pms-dialog-panel and max-h-full; its body scrolls. */
 @media (orientation: portrait) {
   .pms-overlay {
-    padding-left: 4rem;
-    padding-right: 4rem;
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
   }
   .pms-dialog-panel {
     width: 100%;
@@ -443,8 +443,8 @@ select:focus {
 }
 @media (orientation: landscape) {
   .pms-overlay {
-    padding-top: max(4rem, var(--pms-safe-top));
-    padding-bottom: max(4rem, calc(var(--pms-safe-bottom) + 1rem));
+    padding-top: max(1.2rem, var(--pms-safe-top));
+    padding-bottom: max(1.2rem, calc(var(--pms-safe-bottom) + 1rem));
   }
 }
 html:has(.pms-frame),

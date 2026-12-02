@@ -19,3 +19,19 @@ describe("Marketing page access", () => {
     expect(landingPath("head_marketer", "hq")).toBe("/pms/web-analytics");
   });
 });
+
+// The Audit Trail is every account's (owner, 2026-12-02), but never where
+// signing in lands.
+describe("Audit Trail for every account", () => {
+  it("opens for every branch role and every Head Office role", async () => {
+    const m = await import("./pmsNavItems");
+    for (const role of m.ROLES) {
+      expect(m.canOpen(role, "audit-trail")).toBe(true);
+      expect(m.landingPath(role)).not.toBe("/pms/audit-trail");
+    }
+    for (const role of ["head_hr", "hr", "head_marketer", "auditor"]) {
+      expect(m.canOpen(role, "audit-trail", "hq")).toBe(true);
+      expect(m.landingPath(role, "hq")).not.toBe("/pms/audit-trail");
+    }
+  });
+});

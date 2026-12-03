@@ -37,8 +37,11 @@ export default function LoyaltyPanel({ folio, onChanged }) {
   // A charge or payment on the folio changes what points may pay: reload with it.
   useEffect(load, [load, folio.balance, folio.total_amount]);
 
+  // Hidden while Head Office has the programme switched off, or this branch
+  // doesn't take part (owner, 2026-12-03): the section shows nothing then.
+  const on = data?.enabled && data?.takes_part;
   if (error) return <p className={field.error} role="alert">{error}</p>;
-  if (!data) return null;
+  if (!data || !on) return null;
 
   const open = (kind, extra = {}) => {
     setDialog({ kind, step: kind === "redeem" ? "form" : "confirm", ...extra });
@@ -68,13 +71,13 @@ export default function LoyaltyPanel({ folio, onChanged }) {
   return (
     <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
       <h3 className={sectionTitle}>
-        {data.enabled && data.takes_part ? data.programme_name : "Loyalty and Offers"}
+        {data.programme_name}
         <Tip id="folios.loyalty" />
       </h3>
 
-      {data.enabled && data.takes_part && !data.has_phone && <p className="text-lg text-(--text-color)/68">No phone on file: a member is found by phone.</p>}
+      {!data.has_phone && <p className="text-lg text-(--text-color)/68">No phone on file: a member is found by phone.</p>}
 
-      {data.enabled && data.takes_part && data.has_phone && !m && (
+      {data.has_phone && !m && (
         <div className="flex flex-wrap items-center gap-4">
           <p className="text-xl">Not a member yet.</p>
           {data.can_join && (

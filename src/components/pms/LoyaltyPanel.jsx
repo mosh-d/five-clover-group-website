@@ -15,6 +15,7 @@ import { fetchFolioLoyalty, joinLoyalty, redeemLoyaltyPoints, setMarketingConsen
 // while the bill is open. Every change is a dialog, asked twice.
 
 const n = (v) => Number(v || 0).toLocaleString("en-NG");
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const errorText = (err) => (err instanceof PmsApiError ? err.message : "Could not reach the server. Check your connection and try again.");
 
 export default function LoyaltyPanel({ folio, onChanged }) {
@@ -98,7 +99,20 @@ export default function LoyaltyPanel({ folio, onChanged }) {
             )}
             {!m.is_active && <span className="text-sm font-bold uppercase px-2.5 py-1 rounded-full bg-gray-200 text-gray-700">Frozen by Head Office</span>}
           </div>
-          {data.folio_open && m.is_active && (
+          {!m.confirmed && (
+            // A website sign-up (backend phase-112): the desk checks what
+            // they gave; they are confirmed when this stay checks out.
+            <div className="rounded-xl border border-(--accent-2) bg-(--accent-2)/20 px-4 py-3 text-lg">
+              <p className="font-semibold">
+                Signed up on a website on {formatDate(m.joined_at)}
+                <Tip id="loyalty.signup" />
+              </p>
+              {m.signup?.name && <p>Name given: {m.signup.name}</p>}
+              {m.signup?.birthday && <p>Birthday given: {m.signup.birthday.day} {MONTHS[m.signup.birthday.month - 1]}{m.signup.birthday.year ? ` ${m.signup.birthday.year}` : ""}</p>}
+              <p className="text-(--text-color)/68">Check these with the guest. They are confirmed, with any welcome bonus, when this stay checks out.</p>
+            </div>
+          )}
+          {data.folio_open && m.is_active && m.confirmed && (
             <div className="flex flex-wrap items-center gap-4">
               <button type="button" className={btn.rowPrimary} disabled={!data.limit?.ok} onClick={() => open("redeem")}>
                 Use Points

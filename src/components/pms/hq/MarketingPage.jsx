@@ -52,6 +52,10 @@ const KIND_LABELS = {
   adjust: "Adjusted by Head Office",
 };
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// A birthday given on a website: day and month, the year only if they gave one.
+const birthdayText = (b) => `${b.day} ${MONTH_NAMES[b.month - 1] || ""}${b.year ? ` ${b.year}` : ""}`.trim();
+
 const TIER_BASIS_TEXT = { points: "points earned in the last 12 months", nights: "nights stayed in the last 12 months" };
 
 // ----------------------------------------------------------------- settings
@@ -69,6 +73,8 @@ const SETTING_ROWS = [
   ["birthday_bonus", "Birthday bonus", (v) => (v ? `${n(v)} points, once a year in the birthday month` : "None")],
   ["expiry_months", "Points expire", (v) => (v ? `After ${v} months with no stay` : "Never")],
   ["tier_basis", "Tiers are reached by", (v) => TIER_BASIS_TEXT[v] || v],
+  ["website_signups", "Joining on the websites", (v) => (v ? "On: the Rewards form shows on every site" : "Off: the sites say “Coming soon”")],
+  ["unconfirmed_keep_months", "Website sign-ups with no stay", (v) => `Removed after ${v} months`],
 ];
 
 function SettingsDialog({ settings, branches, onClose, onSaved }) {
@@ -97,6 +103,8 @@ function SettingsDialog({ settings, branches, onClose, onSaved }) {
     birthday_bonus: Number(form.birthday_bonus || 0),
     expiry_months: form.expiry_months === "" ? 0 : Number(form.expiry_months),
     tier_basis: form.tier_basis,
+    website_signups: Boolean(form.website_signups),
+    unconfirmed_keep_months: Number(form.unconfirmed_keep_months),
   });
 
   const changes = () => {
@@ -117,6 +125,7 @@ function SettingsDialog({ settings, branches, onClose, onSaved }) {
     else if (!(p.min_redeem_points >= 1)) problem = "The fewest points to spend must be at least 1.";
     else if (!(p.max_redeem_percent >= 1 && p.max_redeem_percent <= 100)) problem = "The most points can pay is a percentage from 1 to 100.";
     else if (!form.everyBranch && !p.branch_ids.length) problem = "Tick at least one branch, or choose Every branch.";
+    else if (!(Number.isInteger(p.unconfirmed_keep_months) && p.unconfirmed_keep_months >= 1 && p.unconfirmed_keep_months <= 120)) problem = "Website sign-ups are kept for 1 to 120 months.";
     else if (!changes().length) problem = "Nothing has changed.";
     setError(problem);
     if (!problem) setStep("confirm");
@@ -202,6 +211,18 @@ function SettingsDialog({ settings, branches, onClose, onSaved }) {
             Every guest with a phone joins at their first check-out
             <Tip id="loyalty.autoJoin" />
           </label>
+          <label className="flex items-center gap-3 text-xl cursor-pointer w-fit">
+            <input type="checkbox" checked={Boolean(form.website_signups)} onChange={set("website_signups")} className="w-5 h-5 cursor-pointer" />
+            Guests can join on the websites
+            <Tip id="loyalty.websiteSignups" />
+          </label>
+          <div className="flex flex-col gap-2 sm:max-w-sm">
+            <label htmlFor="loyalty-unconfirmed_keep_months" className={field.label}>
+              Remove website sign-ups with no stay after (months)
+              <Tip id="loyalty.keepUnconfirmed" />
+            </label>
+            <input id="loyalty-unconfirmed_keep_months" type="number" min="1" max="120" step="1" value={form.unconfirmed_keep_months} onChange={set("unconfirmed_keep_months")} className={field.input} />
+          </div>
           <fieldset className="flex flex-col gap-3">
             <legend className={`${field.label} mb-2`}>
               Branches taking part
@@ -560,10 +581,29 @@ function MemberDialog({ memberId, onClose, onChanged }) {
             </dd>
             <dt className="font-semibold text-(--text-color)/68">Phone</dt>
             <dd>{m.phone || "—"}</dd>
+            {m.email && (
+              <>
+                <dt className="font-semibold text-(--text-color)/68">Email</dt>
+                <dd className="break-all">{m.email}</dd>
+              </>
+            )}
+            {m.birthday && (
+              <>
+                <dt className="font-semibold text-(--text-color)/68">Birthday</dt>
+                <dd>{birthdayText(m.birthday)}</dd>
+              </>
+            )}
             <dt className="font-semibold text-(--text-color)/68">Email offers</dt>
             <dd>{m.consent ? (m.consent.consent ? `Yes (${formatDate(m.consent.at)})` : `No (${formatDate(m.consent.at)})`) : "Not asked yet"}</dd>
             <dt className="font-semibold text-(--text-color)/68">Joined</dt>
-            <dd>{formatDate(m.joined_at)}</dd>
+            <dd>
+              {formatDate(m.joined_at)}
+              {m.source === "website" && (
+                <span className="block text-lg text-(--text-color)/68">
+                  On a website{m.confirmed_at ? `, confirmed at check-out on ${formatDate(m.confirmed_at)}` : ": not confirmed yet (confirmed at the check-out of their first stay)"}
+                </span>
+              )}
+            </dd>
             <dt className="font-semibold text-(--text-color)/68">Last stay</dt>
             <dd>{m.last_stay_at ? formatDate(m.last_stay_at) : "—"}</dd>
           </dl>
@@ -614,8 +654,9 @@ function MemberDialog({ memberId, onClose, onChanged }) {
 
 function MembersView({ tiers, onNotice }) {
   const [search, setSearch] = useState("");
-  const [applied, setApplied] = useState({ search: "", tier: "" });
+  const [applied, setApplied] = useState({ search: "", tier: "", joined: "" });
   const [tier, setTier] = useState("");
+  const [joined, setJoined] = useState("");
   const [pageNo, setPageNo] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -623,7 +664,7 @@ function MembersView({ tiers, onNotice }) {
   const [open, setOpen] = useDraft("dialog:MarketingPage:MembersView", null);
 
   const load = useCallback(() => {
-    fetchLoyaltyMembers({ search: applied.search || undefined, tier: applied.tier || undefined, page: pageNo })
+    fetchLoyaltyMembers({ search: applied.search || undefined, tier: applied.tier || undefined, joined: applied.joined || undefined, page: pageNo })
       .then((d) => {
         setData(d);
         setError(null);
@@ -642,7 +683,7 @@ function MembersView({ tiers, onNotice }) {
         onSubmit={(e) => {
           e.preventDefault();
           setPageNo(1);
-          setApplied({ search: search.trim(), tier });
+          setApplied({ search: search.trim(), tier, joined });
         }}
       >
         <FilterBar
@@ -657,6 +698,13 @@ function MembersView({ tiers, onNotice }) {
             <select id="loyalty-tier" value={tier} onChange={(e) => setTier(e.target.value)} className={filter.select}>
               <option value="">Every tier</option>
               {tiers.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+            </select>
+          </FilterField>
+          <FilterField label="Joined" tip="loyalty.joinedFilter" htmlFor="loyalty-joined">
+            <select id="loyalty-joined" value={joined} onChange={(e) => setJoined(e.target.value)} className={filter.select}>
+              <option value="">Anywhere</option>
+              <option value="website">On a website</option>
+              <option value="unconfirmed">On a website, not confirmed yet</option>
             </select>
           </FilterField>
         </FilterBar>
@@ -684,7 +732,7 @@ function MembersView({ tiers, onNotice }) {
                 </thead>
                 <tbody>
                   {data.members.length === 0 ? (
-                    <tr><td colSpan={9} className={table.empty}>{applied.search || applied.tier ? "No members match." : "No members yet. Guests join at their first check-out once the programme is on."}</td></tr>
+                    <tr><td colSpan={9} className={table.empty}>{applied.search || applied.tier || applied.joined ? "No members match." : "No members yet. Guests join at their first check-out once the programme is on."}</td></tr>
                   ) : (
                     data.members.map((m) => (
                       <tr key={m.id} className={table.row}>
@@ -698,7 +746,13 @@ function MembersView({ tiers, onNotice }) {
                         <td className={table.td}>{n(m.stays)}</td>
                         <td className={table.td}>{n(m.branches)}</td>
                         <td className={table.td}>{m.last_stay_at ? formatDate(m.last_stay_at) : "—"}</td>
-                        <td className={table.td}>{formatDate(m.joined_at)}{m.joined_branch && <span className="block text-lg text-(--text-color)/68">{m.joined_branch}</span>}</td>
+                        <td className={table.td}>
+                          {formatDate(m.joined_at)}
+                          {m.joined_branch && <span className="block text-lg text-(--text-color)/68">{m.joined_branch}</span>}
+                          {m.source === "website" && (
+                            <span className="block text-lg text-(--text-color)/68">{m.confirmed ? "On a website" : "On a website, not confirmed yet"}</span>
+                          )}
+                        </td>
                         <td className={table.td}>
                           <button type="button" className={btn.rowPrimary} onClick={() => setOpen(m.id)}>View</button>
                         </td>

@@ -76,6 +76,18 @@ export function downloadCsv(filename, header, rows) {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * A code made from the affiliate's name (owner, 2026-12-03): up to 8 of its
+ * letters and digits, then 3 random digits - "Tomi Travels" -> TOMITRAV482.
+ * No name yet: AFF and 5 digits. Always 4 to 20 capitals and digits, as the
+ * server requires; the server still refuses one another affiliate has.
+ */
+export function makeCode(name, random = Math.random) {
+  const stem = String(name || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const digits = (count) => Array.from({ length: count }, () => Math.floor(random() * 10)).join("");
+  return stem.length >= 2 ? `${stem}${digits(3)}` : `AFF${digits(5)}`;
+}
+
 // ----------------------------------------------------------- an affiliate
 
 const EMPTY = {
@@ -221,7 +233,30 @@ function AffiliateDialog({ affiliate, settings, branches, onClose, onSaved }) {
                 {AFFILIATE_TYPES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             </div>
-            {input("code", "Code", "affiliates.code", { maxLength: 20, placeholder: "e.g. TOMI10", className: `${field.input} uppercase`, disabled: !isNew && affiliate.bookings > 0 })}
+            <div className="flex flex-col gap-2 min-w-0">
+              <label htmlFor="aff-code" className={field.label}>
+                Code
+                <Tip id="affiliates.code" />
+              </label>
+              <div className="flex gap-2 min-w-0">
+                <input
+                  id="aff-code"
+                  value={form.code}
+                  onChange={set("code")}
+                  maxLength={20}
+                  placeholder="e.g. TOMI10"
+                  className={`${field.input} uppercase min-w-0 flex-1`}
+                  disabled={!isNew && affiliate.bookings > 0}
+                />
+                {/* Makes one from the name (owner, 2026-12-03); the server
+                    still refuses a code another affiliate has. */}
+                {(isNew || !(affiliate.bookings > 0)) && (
+                  <button type="button" className={`${btn.rowSecondary} shrink-0`} onClick={() => setForm({ ...form, code: makeCode(form.name) })}>
+                    Generate
+                  </button>
+                )}
+              </div>
+            </div>
             {input("phone", "Phone", "affiliates.phone", { type: "tel", maxLength: 30 })}
             {input("email", "Email", "affiliates.email", { type: "email", maxLength: 200 })}
           </div>

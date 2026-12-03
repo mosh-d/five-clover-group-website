@@ -57,11 +57,11 @@ export default function PmsSignInPage() {
       else enter(data);
     } catch (err) {
       playSound("failure");
+      // The server says which it was: no such username, switched off,
+      // wrong password (with the tries left), or locked (owner, 2026-12-03).
       setError(
         err instanceof PmsApiError
-          ? err.status === 401
-            ? "That username and password don't match an account."
-            : err.message
+          ? err.message || "Couldn't sign in. Try again."
           : "Couldn't reach the server. Check the connection and try again.",
       );
     } finally {
@@ -104,7 +104,7 @@ export default function PmsSignInPage() {
             <p className="text-2xl text-(--text-color)/68">Use your PMS username and password.</p>
           </div>
 
-          {error && <p className={field.error}>{error}</p>}
+          {error && <p className={field.error} role="alert">{error}</p>}
 
           <div className="flex flex-col gap-2">
             <label htmlFor="username" className={field.label}>Username<Tip id="signIn.username" /></label>

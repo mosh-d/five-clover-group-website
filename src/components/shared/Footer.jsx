@@ -1,3 +1,4 @@
+import RewardsFooterLink from "@/components/rewards/RewardsFooterLink";
 import Link from "next/link";
 import Image from "next/image";
 import Logo from "@/assets/five-clover-logo.webp";
@@ -355,6 +356,7 @@ export default function Footer() {
         <Link href="/terms-of-service" className="underline">
           Terms of Service
         </Link>
+        <RewardsFooterLink />
       </nav>
       <div
         data-component="Copyright"

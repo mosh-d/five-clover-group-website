@@ -86,6 +86,50 @@ export default function PrivacyPolicyPage() {
 
           <li>
             <h2 className="inline text-4xl font-bold text-[color:var(--emphasis)]">
+              Rewards Programme
+            </h2>
+            <p className="mt-[1.5rem]">
+              If you join our rewards programme on this website or one of our
+              hotels&rsquo; websites, or tick &ldquo;Join&rdquo; when you book,
+              we keep your name, phone number,
+              email address and birthday (the year only if you give it), where
+              you joined, and whether you asked for offers by email.
+            </p>
+            <ul className="list-disc pl-[3rem] mt-[1.5rem] flex flex-col gap-[1.5rem]">
+              <li>
+                We use them to recognise you at the front desk by your phone
+                number, to add points for your stays at any of our hotels, and
+                to give you a birthday bonus.
+              </li>
+              <li>
+                We send you offers by email only if you ticked the box, and every
+                email has an unsubscribe link.
+              </li>
+              <li>
+                Your phone number and email address are stored encrypted, and are
+                seen only by our staff who need them.
+              </li>
+              <li>
+                If you join but never stay with us, we delete your details after
+                24 months. While you are a member, we keep them until you ask
+                us to delete them.
+              </li>
+            </ul>
+            <p className="mt-[1.5rem]">
+              To see your details, correct them, or have them deleted sooner,
+              email us at{" "}
+              <a
+                href="mailto:info@fivecloverhotels.com"
+                className="underline text-[color:var(--emphasis)]"
+              >
+                info@fivecloverhotels.com
+              </a>{" "}
+              or ask at the front desk.
+            </p>
+          </li>
+
+          <li>
+            <h2 className="inline text-4xl font-bold text-[color:var(--emphasis)]">
               Sharing Your Information
             </h2>
             <p className="mt-[1.5rem]">

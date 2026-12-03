@@ -195,10 +195,10 @@ export function readTotals(root) {
 
 const lines = (text) => escapeHtml(text).replace(/\n/g, "<br>");
 
-// The page's text width, in px (A4 portrait less its 12mm margins), and
-// the width of one character (on the generous side, so a one-line value
+// The page's text width, in px (A4 landscape less its 12mm margins: 273mm),
+// and the width of one character (on the generous side, so a one-line value
 // never spills) and a cell's padding at each type size.
-const PAGE_PX = 700;
+const PAGE_PX = 1032;
 // Text is measured in "units" (units()), about one lowercase letter each;
 // measured in Chrome, a unit is at most 5.7px at 8pt and 6.4px at 9pt.
 const CHAR_PX = { normal: 6.4, dense: 5.7 };
@@ -216,6 +216,9 @@ const PAD_PX = { normal: 18, dense: 14 };
 const ONE_LINE_MAX = 36;
 const WRAP_MIN = 18;
 const WRAP_MAX = 34;
+// A table too wide for the page is drawn no smaller than this, unless its
+// longest words alone need more room.
+const MIN_SCALE = 0.8;
 
 /**
  * How wide each column is (owner, 2026-11-30: a stay like "Dec 1 - Dec 3,
@@ -232,8 +235,12 @@ const WRAP_MAX = 34;
  *   the table fits;
  * - room left over widens the long-text columns, so they take fewer lines.
  * Returns { fits, cols: [{ oneLine, px }] }. `fits` is false when even that
- * is too wide (a table of eleven columns): every column then wraps, each
- * keeping its share of the page, so none is squeezed to a word a line.
+ * is too wide (the Manifest's eighteen columns): every column then wraps,
+ * never narrower than its longest word, and the table is let run wider than
+ * the page - up to 1/MIN_SCALE of it - for the whole sheet to be drawn
+ * smaller to fit (lib/pms/pdf.js, lib/pms/print.js). Squeezing it into the
+ * page instead cut words in two and ran amounts into each other (owner,
+ * 2026-12-03: the Manifest "looks horrible").
  */
 export function columnWidths(section, dense = false) {
   const n = section.columns.length;
@@ -280,8 +287,10 @@ export function columnWidths(section, dense = false) {
     // Each column gets its longest word (so no word is cut in two), and
     // the room left is shared by how much more each one wanted.
     const wanted = cols.map((c) => c.chars);
+    const wantedPx = width();
     cols.forEach((c, i) => (c.chars = word[i]));
-    const spare = (PAGE_PX - width()) / ch;
+    const target = Math.max(width(), Math.min(wantedPx, PAGE_PX / MIN_SCALE));
+    const spare = (target - width()) / ch;
     const more = wanted.map((w, i) => Math.max(0, w - word[i]));
     const moreTotal = more.reduce((s, m) => s + m, 0);
     if (spare > 0 && moreTotal > 0) cols.forEach((c, i) => (c.chars += (spare * more[i]) / moreTotal));
@@ -375,7 +384,11 @@ function tableHtml(rawSection, dense = false, period = "") {
   const sized = section.columns.every((c) => c.span === 1);
   const widths = cols;
   const total = cols.reduce((s, c) => s + c.px, 0);
-  const colgroup = sized ? `<colgroup>${cols.map((c) => `<col style="width:${((c.px / total) * 100).toFixed(2)}%">`).join("")}</colgroup>` : "";
+  // Wider than the page (columnWidths): the table keeps its own width, in
+  // px, and the sheet is drawn smaller to fit, rather than every column
+  // being squeezed below its longest word.
+  const wide = sized && total > PAGE_PX;
+  const colgroup = sized ? `<colgroup>${cols.map((c) => `<col style="width:${wide ? `${c.px}px` : `${((c.px / total) * 100).toFixed(2)}%`}">`).join("")}</colgroup>` : "";
   const head = section.columns
     .map((c) => `<th class="a-${c.align}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.label)}</th>`)
     .join("");
@@ -411,7 +424,7 @@ function tableHtml(rawSection, dense = false, period = "") {
       return `<tr${cls ? ` class="${cls}"` : ""}>${cells}</tr>${under}`;
     })
     .join("");
-  return `<table${sized ? ' class="sized"' : ""}>${colgroup}<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<table${sized ? ' class="sized"' : ""}${wide ? ` style="width:${total}px"` : ""}>${colgroup}<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 /**
@@ -423,12 +436,14 @@ function tableHtml(rawSection, dense = false, period = "") {
 export function buildReportSheet({ brand, logo, marks = [], place, report, title, subtitle, period, preparedBy, generatedAt, figures = [], sections = [], named = false }) {
   const hue = brand.hue;
   const widest = Math.max(0, ...sections.map((s) => s.columns.length));
-  // Always portrait (owner, 2026-11-23): a landscape sheet read sideways on
-  // a phone held upright. A wide table takes the smaller type instead, and
-  // is shrunk to the page's width if it still doesn't fit (lib/pms/pdf.js on
-  // a phone; the browser's print does the same).
-  const landscape = false;
-  const dense = widest > 6;
+  // Always landscape (owner, 2026-12-03: "use landscape for our report
+  // printing instead of forcing everything into A4 width"), as true
+  // landscape pages, so the file opens the right way up and nothing is
+  // turned on its side. A very wide table takes the smaller type, and is
+  // shrunk to the page's width if it still doesn't fit (lib/pms/pdf.js on a
+  // phone; lib/pms/print.js on a computer).
+  const landscape = true;
+  const dense = widest > 9;
   const docTitle = named ? title : [report, title !== report ? title : null, place, period].filter(Boolean).join(" - ");
   const many = sections.length > 1;
 

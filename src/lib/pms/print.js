@@ -147,6 +147,9 @@ export function fitToWidth(doc, width) {
   const needed = Math.max(doc.documentElement.scrollWidth, doc.body?.scrollWidth || 0);
   if (!doc.body || needed <= width + 1) return 1;
   const k = width / needed;
+  // The whole sheet as wide as its widest table, so the band and the notes
+  // shrink with it and still line up with the table's edges.
+  doc.body.style.width = `${needed}px`;
   doc.body.style.zoom = String(k);
   return k;
 }

@@ -35,3 +35,18 @@ describe("Audit Trail for every account", () => {
     }
   });
 });
+
+// Alerts sits right under the PMS Rules (owner, 2026-12-03), but signing in
+// still lands on each role's own first page.
+describe("Alerts under the PMS Rules", () => {
+  it("is second in the sidebar of everyone who has it, and never where they land", async () => {
+    const m = await import("./pmsNavItems");
+    for (const role of m.ROLES) {
+      if (!m.canOpen(role, "alerts")) continue;
+      expect(m.visibleNavItems(role).map((i) => i.slug).slice(0, 2)).toEqual(["rules", "alerts"]);
+      expect(m.landingPath(role)).not.toBe("/pms/alerts");
+    }
+    expect(m.landingPath("accountant")).toBe("/pms/accounting");
+    expect(m.landingPath("manager")).toBe("/pms/overview");
+  });
+});

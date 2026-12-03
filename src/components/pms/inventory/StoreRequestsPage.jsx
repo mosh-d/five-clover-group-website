@@ -302,6 +302,10 @@ export default function StoreRequestsPage() {
   };
   const departmentNames = useMemo(() => (data ? Object.values(data.departments).join(", ") : ""), [data]);
 
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className={`${page.wrap} gap-[3rem]!`}>
       <PageHeader
@@ -343,8 +347,8 @@ export default function StoreRequestsPage() {
           </div>
         )
       )}
-      {dialog?.kind === "ask" && <AskDialog data={data} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "withdraw" && <WithdrawDialog request={dialog.request} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "ask" && <AskDialog data={data} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "withdraw" && <WithdrawDialog request={openDialog.request} onClose={() => setDialog(null)} onDone={done} />}
     </div>
   );
 }

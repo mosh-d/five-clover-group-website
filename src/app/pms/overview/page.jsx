@@ -35,6 +35,7 @@ import { money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import { isNotClean } from "@/components/pms/CleaningTag";
+import { usePmsSession } from "@/components/pms/PmsSessionContext";
 
 // The branch's day at a glance - the branch PMS's Overview
 // (hotel-frontends admin_pages/AdminOverview.jsx), moved here.
@@ -46,6 +47,9 @@ const REFRESH_MS = 60000;
 
 export default function PmsOverviewPage() {
   const router = useRouter();
+  // The month's takings are for the manager, not the front desk (owner,
+  // 2026-12-03: hide "Collected This Month" from receptionists).
+  const showCollected = usePmsSession()?.role !== "receptionist";
   const [roomTypes, setRoomTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
@@ -255,8 +259,8 @@ export default function PmsOverviewPage() {
         </MotionDiv>
 
         {reportSummary && (
-          <MotionDiv className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" variants={staggerParent} initial="hidden" animate="shown">
-            <GlanceCard icon={IoCashOutline} label="Collected This Month" value={money(paymentsCollectedMTD)} sub="payments received MTD" onClick={() => go("/pms/reports")} accent />
+          <MotionDiv className={`w-full grid grid-cols-1 sm:grid-cols-2 ${showCollected ? "lg:grid-cols-3" : ""} gap-4`} variants={staggerParent} initial="hidden" animate="shown">
+            {showCollected && <GlanceCard icon={IoCashOutline} label="Collected This Month" value={money(paymentsCollectedMTD)} sub="payments received MTD" onClick={() => go("/pms/reports")} accent />}
             <GlanceCard
               icon={IoWalletOutline}
               label="Outstanding"

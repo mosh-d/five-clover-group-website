@@ -152,6 +152,10 @@ export default function RequestsTab({ canEdit, onDone }) {
     );
   }
   const waiting = data ? data.requests.filter((r) => r.status === "pending").length : 0;
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-6">
       {error && <p className={`${field.error} w-full`}>{error}</p>}
@@ -181,8 +185,8 @@ export default function RequestsTab({ canEdit, onDone }) {
           />
         </>
       )}
-      {dialog?.kind === "issue" && <IssueDialog request={dialog.request} onClose={() => setDialog(null)} onDone={finish} />}
-      {dialog?.kind === "decline" && <DeclineDialog request={dialog.request} onClose={() => setDialog(null)} onDone={finish} />}
+      {openDialog.kind === "issue" && <IssueDialog request={openDialog.request} onClose={() => setDialog(null)} onDone={finish} />}
+      {openDialog.kind === "decline" && <DeclineDialog request={openDialog.request} onClose={() => setDialog(null)} onDone={finish} />}
     </div>
   );
 }

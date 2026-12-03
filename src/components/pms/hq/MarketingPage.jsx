@@ -333,6 +333,10 @@ function SettingsView({ branches, onNotice }) {
   const { settings, tiers } = data;
   const unit = settings.tier_basis === "nights" ? "nights" : "points";
 
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-10">
       <section className="w-full flex flex-col gap-4">
@@ -391,9 +395,9 @@ function SettingsView({ branches, onNotice }) {
         </div>
       </section>
 
-      {dialog?.kind === "settings" && <SettingsDialog settings={settings} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "tier" && <TierDialog tier={dialog.tier} basis={settings.tier_basis} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "remove" && (
+      {openDialog.kind === "settings" && <SettingsDialog settings={settings} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "tier" && <TierDialog tier={openDialog.tier} basis={settings.tier_basis} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "remove" && (
         <Modal title={`Remove Tier — ${dialog.tier.name}`} onClose={busy ? undefined : () => setDialog(null)} size="sm">
           <ConfirmPanel
             question={`Remove the "${dialog.tier.name}" tier?`}

@@ -351,6 +351,10 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
     reload();
   };
 
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-6">
       {error && <p className={field.error}>{error}</p>}
@@ -420,11 +424,11 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
           </TableCard>
         )
       )}
-      {dialog?.kind === "new" && <NewDialog roomTypes={roomTypes} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "pay" && <PaymentDialog booking={dialog.booking} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "refund" && <RefundDialog booking={dialog.booking} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "cancel" && <CancelDialog booking={dialog.booking} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.kind === "dates" && <SetDatesDialog booking={dialog.booking} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "new" && <NewDialog roomTypes={roomTypes} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "pay" && <PaymentDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "refund" && <RefundDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "cancel" && <CancelDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
+      {openDialog.kind === "dates" && <SetDatesDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
     </div>
   );
 }

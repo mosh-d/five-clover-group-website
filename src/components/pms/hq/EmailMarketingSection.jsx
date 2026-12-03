@@ -296,6 +296,10 @@ function TemplatesView({ branches, onNotice }) {
     onNotice(message);
     load();
   };
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="w-full flex flex-wrap items-end justify-between gap-3">
@@ -340,8 +344,8 @@ function TemplatesView({ branches, onNotice }) {
           </div>
         </div>
       )}
-      {dialog?.kind === "edit" && <TemplateDialog template={dialog.template} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "remove" && (
+      {openDialog.kind === "edit" && <TemplateDialog template={openDialog.template} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "remove" && (
         <Modal title={`Remove Template — ${dialog.template.name}`} onClose={busy ? undefined : () => setDialog(null)} size="sm">
           <ConfirmPanel
             question={`Remove the template "${dialog.template.name}"?`}
@@ -588,6 +592,10 @@ function AudiencesView({ branches, tiers, onNotice }) {
     onNotice(message);
     load();
   };
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="w-full flex flex-wrap items-end justify-between gap-3">
@@ -634,8 +642,8 @@ function AudiencesView({ branches, tiers, onNotice }) {
           </div>
         </div>
       )}
-      {dialog?.kind === "edit" && <AudienceDialog audience={dialog.audience} branches={branches} tiers={tiers} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "remove" && (
+      {openDialog.kind === "edit" && <AudienceDialog audience={openDialog.audience} branches={branches} tiers={tiers} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "remove" && (
         <Modal title={`Remove Audience — ${dialog.audience.name}`} onClose={busy ? undefined : () => setDialog(null)} size="sm">
           <ConfirmPanel
             question={`Remove the audience "${dialog.audience.name}"?`}
@@ -922,6 +930,10 @@ function CampaignsView({ onNotice }) {
       </Modal>
     );
   };
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="w-full flex flex-wrap items-end justify-between gap-3">
@@ -996,10 +1008,10 @@ function CampaignsView({ onNotice }) {
           </div>
         </div>
       )}
-      {dialog?.kind === "edit" && <CampaignDialog campaign={dialog.campaign} templates={templates} audiences={audiences} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "send" && <SendDialog campaign={dialog.campaign} audiences={audiences} onClose={() => setDialog(null)} onSaved={saved} />}
-      {dialog?.kind === "recipients" && <RecipientsDialog campaign={dialog.campaign} onClose={() => setDialog(null)} />}
-      {(dialog?.kind === "stop" || dialog?.kind === "delete") && simple(dialog.kind, dialog.campaign)}
+      {openDialog.kind === "edit" && <CampaignDialog campaign={openDialog.campaign} templates={templates} audiences={audiences} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "send" && <SendDialog campaign={openDialog.campaign} audiences={audiences} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "recipients" && <RecipientsDialog campaign={openDialog.campaign} onClose={() => setDialog(null)} />}
+      {(openDialog.kind === "stop" || openDialog.kind === "delete") && simple(openDialog.kind, openDialog.campaign)}
     </div>
   );
 }

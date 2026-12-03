@@ -505,6 +505,10 @@ function AffiliatesList({ settings, branches, onNotice }) {
       rows.map((a) => [a.name, a.type_label, a.code, a.is_active ? "Active" : "Paused", commissionText(a.commission_type, a.commission_value), discountText(a.discount_percent, a.discount_cap), a.all_branches ? "Every branch" : a.branch_names.join("; "), a.bookings, a.pending, a.approved, a.paid]),
     );
 
+  // Never null while drawing (null = no dialog open): the React Compiler
+  // reads a dialog's fields before checking one is open, which crashed
+  // the Campaigns tab (2026-12-03), even with ?. in the source.
+  const openDialog = dialog || {};
   return (
     <div className="w-full flex flex-col gap-6">
       <TableCard
@@ -560,8 +564,8 @@ function AffiliatesList({ settings, branches, onNotice }) {
           </tbody>
         </table>
       </TableCard>
-      {dialog?.kind === "view" && <AffiliateDetail id={dialog.id} onClose={() => setDialog(null)} onEdit={(a) => setDialog({ kind: "edit", affiliate: { ...a, bookings: rows.find((r) => r.id === a.id)?.bookings || 0 } })} />}
-      {dialog?.kind === "edit" && <AffiliateDialog affiliate={dialog.affiliate} settings={settings} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
+      {openDialog.kind === "view" && <AffiliateDetail id={openDialog.id} onClose={() => setDialog(null)} onEdit={(a) => setDialog({ kind: "edit", affiliate: { ...a, bookings: rows.find((r) => r.id === a.id)?.bookings || 0 } })} />}
+      {openDialog.kind === "edit" && <AffiliateDialog affiliate={openDialog.affiliate} settings={settings} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
     </div>
   );
 }

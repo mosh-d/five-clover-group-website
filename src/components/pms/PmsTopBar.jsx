@@ -1,6 +1,7 @@
 "use client";
 
 import UpdateButton from "./UpdateButton";
+import LoadingSpinner from "./LoadingSpinner";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -58,7 +59,7 @@ function ShiftRow({ shift }) {
 // it (owner, 2026-11-26); who is signed in and a developer's branch and
 // "view as" are on the navigation row below (SessionControls).
 export default function PmsTopBar({ shifts = [], onOpenMenu }) {
-  const { branch, scope, role, signOut } = usePmsSession();
+  const { branch, scope, role, signOut, signingOut } = usePmsSession();
 
   return (
     <header
@@ -95,8 +96,11 @@ export default function PmsTopBar({ shifts = [], onOpenMenu }) {
         <button
           type="button"
           onClick={signOut}
-          className="rounded-lg px-4 py-2 text-lg font-semibold border border-white/30 text-white cursor-pointer hover:bg-white/10 transition-colors"
+          disabled={signingOut}
+          aria-busy={signingOut}
+          className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-lg font-semibold border border-white/30 text-white cursor-pointer hover:bg-white/10 transition-colors disabled:cursor-wait disabled:opacity-70"
         >
+          {signingOut && <LoadingSpinner size="sm" light />}
           Sign out
         </button>
       </div>

@@ -28,7 +28,7 @@ const ROTA = {
 // Always a way out (owner, 2026-11-04: locked out viewing as a receptionist
 // at a branch with none): Sign out, and for the developer viewing as another
 // role, back to their own view - which has no shift to record.
-export default function ShiftGate({ role, businessDate, currentName, onSelected, onCancel, onSignOut, onStopViewingAs }) {
+export default function ShiftGate({ role, businessDate, currentName, onSelected, onCancel, onSignOut, signingOut = false, onStopViewingAs }) {
   const rota = ROTA[role] || ROTA.receptionist;
   const [staff, setStaff] = useState(null);
   const [selected, setSelected] = useState("");
@@ -128,7 +128,10 @@ export default function ShiftGate({ role, businessDate, currentName, onSelected,
                 <button onClick={onStopViewingAs} className={btn.secondary}>Back to developer view</button>
               )}
               {!onCancel && onSignOut && (
-                <button onClick={onSignOut} className={btn.secondary}>Sign out</button>
+                <button onClick={onSignOut} disabled={signingOut} aria-busy={signingOut} className={btn.secondary}>
+                  {signingOut && <LoadingSpinner size="sm" />}
+                  Sign out
+                </button>
               )}
             </>
           )}

@@ -38,6 +38,13 @@ import { registerServiceWorker, syncPush, turnOffPush } from "@/lib/pms/pwa";
 // (verifyPmsSession): renewed for someone who was working in the last hour,
 // sent to sign in after a longer absence. Once confirmed, moving between
 // pages doesn't check again - this layout stays mounted across them.
+// The longest signing out waits for this device's notifications to be
+// turned off before ending the session anyway.
+const SIGN_OUT_PUSH_WAIT_MS = 4000;
+// A sign-out under way on this page (one shell per page), checked before the
+// button has had time to show its spinner.
+let signOutInFlight = false;
+
 export default function PmsShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -182,15 +189,26 @@ export default function PmsShell({ children }) {
 
   // Signed out here whether or not the server heard (pmsSignOut clears this
   // computer's session either way).
+  //
+  // Once per press (owner, 2026-12-04: one sign-out left five "logged out"
+  // lines in the Audit Trail): while it is going, more presses do nothing
+  // and the buttons show a spinner. Turning notifications off gets
+  // SIGN_OUT_PUSH_WAIT_MS at most, so a slow connection can't hold it up.
+  const [signingOut, setSigningOut] = useState(false);
   const signOut = useCallback(async () => {
+    if (signOutInFlight) return;
+    signOutInFlight = true;
+    setSigningOut(true);
     leaving.current = true;
     try {
       // This device stops getting their notifications (OWNER-SETUP.md part 2).
-      await turnOffPush().catch(() => {});
+      await Promise.race([turnOffPush().catch(() => {}), new Promise((resolve) => setTimeout(resolve, SIGN_OUT_PUSH_WAIT_MS))]);
       await pmsSignOut();
     } catch {
       // Nothing to show: the session is gone from this computer regardless.
     } finally {
+      signOutInFlight = false;
+      setSigningOut(false);
       setSession(null);
       router.replace("/pms");
     }
@@ -238,11 +256,12 @@ export default function PmsShell({ children }) {
             switchBranch,
             setRoleOverride,
             signOut,
+            signingOut,
             // Re-reads the stored session after a page changed it (patchStoredBranch).
             reloadSession: () => setSession(readPmsSession()),
           }
         : null,
-    [session, switchBranch, setRoleOverride, signOut],
+    [session, switchBranch, setRoleOverride, signOut, signingOut],
   );
 
   const blank = <div className="admin-root min-h-screen" style={{ ...themeStyle(GROUP_BRAND), background: "var(--background-color)" }} />;
@@ -409,6 +428,7 @@ function BranchWorkspace({ pathname, children }) {
               <ShiftGate
                 {...gate}
                 onSignOut={signOut}
+                signingOut={signingOut}
                 onStopViewingAs={roleOverride ? () => setRoleOverride(null) : undefined}
               />
             )}

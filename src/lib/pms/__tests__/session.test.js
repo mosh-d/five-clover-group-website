@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { storePmsSession, startIdleClock, markActivity, hasBeenIdleTooLong, IDLE_LIMIT_MS } from "../session";
-import { renewSession } from "../client";
+import { renewSession, verifyPmsSession } from "../client";
 
 // The PMS idle clock (owner, 2026-10-02: used last night, still signed in
 // this morning). Only signing in starts it and only a click or a key moves
@@ -38,7 +38,7 @@ describe("the PMS idle clock", () => {
     setStamp(Date.now() - 40 * MINUTE);
     localStorage.setItem("pms_refresh_token", "refresh");
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ...SESSION, token: "renewed" }) })));
-    expect(await renewSession()).toBe(true);
+    expect(await renewSession()).toBe("renewed");
     expect(localStorage.getItem("pms_auth_token")).toBe("renewed");
     expect(stamp()).toBe(Date.now() - 40 * MINUTE);
     vi.setSystemTime(Date.now() + IDLE_LIMIT_MS - 40 * MINUTE + MINUTE);
@@ -64,5 +64,53 @@ describe("the PMS idle clock", () => {
     expect(hasBeenIdleTooLong()).toBe(false);
     setStamp(Date.now() - IDLE_LIMIT_MS - 1);
     expect(hasBeenIdleTooLong()).toBe(true);
+  });
+});
+
+// Owner, 2026-12-04: only the server saying no ends a session; no answer
+// (no connection, a deploy's 502/503) keeps it.
+describe("checking the session when the server may not answer", () => {
+  const signedIn = () => {
+    storePmsSession(SESSION);
+    startIdleClock();
+  };
+  const answers = (...replies) => {
+    const queue = [...replies];
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      const r = queue.shift();
+      if (r === "down") throw new TypeError("Failed to fetch");
+      return { ok: r >= 200 && r < 300, status: r, json: async () => ({ ...SESSION, token: "renewed" }) };
+    }));
+  };
+  beforeEach(() => {
+    localStorage.clear();
+    signedIn();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is yes when the server accepts it", async () => {
+    answers(200);
+    expect(await verifyPmsSession()).toBe("yes");
+  });
+  it("is unreachable with no connection, and the session stays", async () => {
+    answers("down");
+    expect(await verifyPmsSession()).toBe("unreachable");
+    expect(localStorage.getItem("pms_auth_token")).toBe("access");
+  });
+  it("is unreachable while the server restarts (503)", async () => {
+    answers(503);
+    expect(await verifyPmsSession()).toBe("unreachable");
+  });
+  it("is unreachable when the pass ran out and the renewal gets no answer", async () => {
+    answers(401, "down");
+    expect(await verifyPmsSession()).toBe("unreachable");
+  });
+  it("is no when the server refuses the renewal", async () => {
+    answers(401, 401);
+    expect(await verifyPmsSession()).toBe("no");
+  });
+  it("is yes after a renewal the server accepts", async () => {
+    answers(401, 200, 200);
+    expect(await verifyPmsSession()).toBe("yes");
   });
 });

@@ -13,6 +13,22 @@ const endSession = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
 };
 
+// Fired when the server couldn't be reached to check or renew the session
+// (owner, 2026-12-04; backend docs/SESSION-UNREACHABLE-PLAN.md). The session
+// is kept - only the server saying no ends it - and the shell shows the
+// "Can't reach the server" bar until it answers again.
+export const SERVER_UNREACHABLE_EVENT = "pms:server-unreachable";
+const serverUnreachable = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SERVER_UNREACHABLE_EVENT));
+};
+
+// What the server said about a session: "yes", "no" (it is over: refused,
+// expired or signed out) or "unreachable" (no connection, a timeout, a
+// server error such as a 502 during a deploy, or too many requests). Only
+// "no" ends a session.
+const REFUSED = new Set([400, 401, 403]);
+const UNREACHABLE_MESSAGE = "Couldn't reach the server. You're still signed in - check the connection and try again.";
+
 // Also shaped like an axios error (err.response.status / .data), which is
 // how every page moved over from the branch PMS reads a refusal:
 // err.response?.data?.message.
@@ -36,11 +52,12 @@ const withQuery = (path, query) => {
 };
 
 // A new access token from the refresh token (a week's life). One refresh at
-// a time, however many requests hit a 401 together.
+// a time, however many requests hit a 401 together. "renewed", "refused"
+// (the server said no) or "unreachable" (no answer - the session is kept).
 let refreshing = null;
 export function renewSession() {
   const refreshToken = getPmsRefreshToken();
-  if (!refreshToken) return Promise.resolve(false);
+  if (!refreshToken) return Promise.resolve("refused");
   if (!refreshing) {
     refreshing = fetch(`${API_BASE_URL}/api/users/refresh`, {
       method: "POST",
@@ -48,11 +65,12 @@ export function renewSession() {
       body: JSON.stringify({ refresh_token: refreshToken }),
     })
       .then(async (res) => {
-        if (!res.ok) return false;
+        if (REFUSED.has(res.status)) return "refused";
+        if (!res.ok) return "unreachable";
         storePmsSession(await res.json());
-        return true;
+        return "renewed";
       })
-      .catch(() => false)
+      .catch(() => "unreachable")
       .finally(() => {
         refreshing = null;
       });
@@ -80,8 +98,11 @@ export async function pmsRequest(path, { method = "GET", body, query, auth = tru
   // session - "Current password is incorrect." on Account, say - so it is
   // shown as an ordinary error rather than ending the session.
   if (res.status === 401 && auth && !_retried) {
-    if (!hasBeenIdleTooLong() && (await renewSession())) {
-      return pmsRequest(path, { method, body, query, auth, _retried: true });
+    const renewed = hasBeenIdleTooLong() ? "refused" : await renewSession();
+    if (renewed === "renewed") return pmsRequest(path, { method, body, query, auth, _retried: true });
+    if (renewed === "unreachable") {
+      serverUnreachable();
+      throw new PmsApiError(UNREACHABLE_MESSAGE, 0, null);
     }
     endSession();
   }
@@ -102,7 +123,14 @@ export async function pmsDownload(path, params, filename) {
   const attempt = () =>
     fetch(`${API_BASE_URL}${withQuery(path, params)}`, { headers: { Authorization: `Bearer ${getPmsToken() || ""}` } });
   let res = await attempt();
-  if (res.status === 401 && !hasBeenIdleTooLong() && (await renewSession())) res = await attempt();
+  if (res.status === 401) {
+    const renewed = hasBeenIdleTooLong() ? "refused" : await renewSession();
+    if (renewed === "renewed") res = await attempt();
+    else if (renewed === "unreachable") {
+      serverUnreachable();
+      throw new PmsApiError(UNREACHABLE_MESSAGE, 0, null);
+    }
+  }
   if (res.status === 401) endSession();
   if (!res.ok) {
     const data = await res.json().catch(() => null);
@@ -160,24 +188,33 @@ export async function pmsSignOut() {
   }
 }
 
-// Whether the stored session is still good, checked on arrival. A lapsed
-// access token is renewed only for someone who was working in the last six hours
-// (IDLE_LIMIT_MS); a tab reopened after a longer absence is asked to sign in
-// again, not quietly extended for another week - the branch PMS's rule.
+// Whether the stored session is still good, checked on arrival: "yes",
+// "no" or "unreachable" (see REFUSED). A lapsed access token is renewed only
+// for someone who was working within the idle limit (IDLE_LIMIT_MS); a tab
+// reopened after a longer absence is asked to sign in again, not quietly
+// extended for another week - the branch PMS's rule. No answer keeps the
+// session (owner, 2026-12-04): a dropped connection or a deploy used to sign
+// people out.
 export async function verifyPmsSession() {
   const check = async () => {
     const token = getPmsToken();
-    if (!token) return { ok: false, status: 0 };
+    if (!token) return 401;
     // A Head Office session has no branch, which the branch check refuses.
     const path = currentBranchId() ? "/api/users/verify" : "/api/users/hq-verify";
     const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-    return { ok: res.ok, status: res.status };
+    return res.status;
   };
   try {
-    let result = await check();
-    if (result.status === 401 && !hasBeenIdleTooLong() && (await renewSession())) result = await check();
-    return result.ok;
+    let status = await check();
+    if (status === 401) {
+      if (hasBeenIdleTooLong()) return "no";
+      const renewed = await renewSession();
+      if (renewed !== "renewed") return renewed === "refused" ? "no" : "unreachable";
+      status = await check();
+    }
+    if (status >= 200 && status < 300) return "yes";
+    return REFUSED.has(status) ? "no" : "unreachable";
   } catch {
-    return false;
+    return "unreachable";
   }
 }

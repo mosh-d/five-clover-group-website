@@ -19,7 +19,7 @@ import { brandForBranch, themeStyle, GROUP_BRAND } from "./theme/brands";
 import { canOpen, landingPath, navItemForPath, opensOnlyIn, pageTitle } from "./pmsNavItems";
 import { btn, card } from "./ui";
 import { readPmsSession, clearPmsSession, consumeJustSignedIn, setDevRoleOverride, markActivity, hasBeenIdleTooLong } from "@/lib/pms/session";
-import { verifyPmsSession, pmsSignOut, pmsSwitchBranch, SESSION_ENDED_EVENT } from "@/lib/pms/client";
+import { verifyPmsSession, pmsSignOut, pmsSwitchBranch, SESSION_ENDED_EVENT, SERVER_UNREACHABLE_EVENT } from "@/lib/pms/client";
 import { fetchBusinessDate } from "@/lib/pms/api/front-office-api";
 import { applyServerClock, deviceClockDriftMinutes } from "@/lib/pms/dates";
 import { registerServiceWorker, syncPush, turnOffPush } from "@/lib/pms/pwa";
@@ -41,6 +41,8 @@ import { registerServiceWorker, syncPush, turnOffPush } from "@/lib/pms/pwa";
 // The longest signing out waits for this device's notifications to be
 // turned off before ending the session anyway.
 const SIGN_OUT_PUSH_WAIT_MS = 4000;
+// How often the session is checked again while the server can't be reached.
+const UNREACHABLE_RECHECK_MS = 20000;
 // A sign-out under way on this page (one shell per page), checked before the
 // button has had time to show its spinner.
 let signOutInFlight = false;
@@ -51,6 +53,8 @@ export default function PmsShell({ children }) {
   const isSignInPage = pathname === "/pms";
   const [session, setSession] = useState(null);
   const [sessionEnded, setSessionEnded] = useState(false);
+  // The server couldn't be reached to check the session (see below).
+  const [unreachable, setUnreachable] = useState(false);
   // Set while leaving on purpose (signing out, or signing in again after a
   // session ended): the "not signed in" bounce below must not add ?next=
   // this page - the next person to sign in on this computer would be taken
@@ -98,22 +102,61 @@ export default function PmsShell({ children }) {
     // from the day before used to open straight in). Checked before anything
     // can renew it, and before any of this page's own activity counts.
     const confirmed = !stored || hasBeenIdleTooLong()
-      ? Promise.resolve(false)
-      : consumeJustSignedIn() ? Promise.resolve(true) : verifyPmsSession();
-    confirmed.then((ok) => {
+      ? Promise.resolve("no")
+      : consumeJustSignedIn() ? Promise.resolve("yes") : verifyPmsSession();
+    confirmed.then((answer) => {
       if (cancelled) return;
-      if (!ok) {
+      // Only the server saying no ends it. No answer (no connection, a
+      // deploy) opens the PMS from the stored session, with the "Can't
+      // reach the server" bar (owner, 2026-12-04).
+      if (answer === "no") {
         clearPmsSession();
         // Back here once signed in (pathAfterSignIn).
         router.replace(`/pms?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         return;
       }
+      if (answer === "unreachable") setUnreachable(true);
       setSession(readPmsSession());
     });
     return () => {
       cancelled = true;
     };
   }, [isSignInPage, session, router]);
+
+  // The server couldn't be reached to check the session (on arrival, or a
+  // renewal mid-work): the session is kept and a bar says so. It is checked
+  // again when the connection comes back, the tab is looked at, or every
+  // UNREACHABLE_RECHECK_MS while the outage lasts (an outage fallback, like
+  // PmsLive's - nothing asks while the server answers). Then the bar goes,
+  // or, if the server says the session is over, so does the session.
+  useEffect(() => {
+    const show = () => setUnreachable(true);
+    window.addEventListener(SERVER_UNREACHABLE_EVENT, show);
+    return () => window.removeEventListener(SERVER_UNREACHABLE_EVENT, show);
+  }, []);
+  useEffect(() => {
+    if (!unreachable || !session) return undefined;
+    let busy = false;
+    const recheck = async () => {
+      if (busy) return;
+      busy = true;
+      const answer = await verifyPmsSession();
+      busy = false;
+      if (answer === "yes") setUnreachable(false);
+      else if (answer === "no") {
+        setUnreachable(false);
+        setSessionEnded(true);
+      }
+    };
+    const timer = window.setInterval(recheck, UNREACHABLE_RECHECK_MS);
+    window.addEventListener("online", recheck);
+    window.addEventListener("focus", recheck);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", recheck);
+      window.removeEventListener("focus", recheck);
+    };
+  }, [unreachable, session]);
 
   // A session that ended mid-work (idle too long, or refused renewal): the
   // "session has ended" prompt, not a page yanked away (see pmsRequest).
@@ -285,6 +328,17 @@ export default function PmsShell({ children }) {
         <Workspace key={`${value.scope}-${value.branch?.id}-${value.role}`} pathname={pathname}>
           {children}
         </Workspace>
+        {unreachable && !sessionEnded && (
+          <div
+            role="status"
+            className="admin-root fixed inset-x-0 top-0 z-[2550] flex justify-center px-4 pt-2 pointer-events-none"
+            style={themeStyle(value.brand)}
+          >
+            <p className="pointer-events-auto rounded-lg bg-amber-100 border border-amber-400 text-amber-950 text-lg font-semibold px-5 py-2 shadow-md text-center">
+              Can&apos;t reach the server. You&apos;re still signed in; this page will load when the connection is back.
+            </p>
+          </div>
+        )}
         {/* Over everything, including any dialog open when it happened. */}
         {sessionEnded && (
           <div className="admin-root" style={themeStyle(value.brand)}>

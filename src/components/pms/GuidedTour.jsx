@@ -163,12 +163,14 @@ function Tour({ steps, onClose }) {
   // The phone's status bar and home bar, measured once (globals.css vars).
   const [safe] = useState(() => {
     const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;visibility:hidden;top:0;height:var(--pms-safe-top,0px);width:1px;padding-bottom:var(--pms-safe-bottom,0px)";
+    // Height = the top edge, width = the bottom one (border-box sizing
+    // would count a padding inside the height).
+    probe.style.cssText = "position:fixed;visibility:hidden;top:0;left:0;height:var(--pms-safe-top,0px);width:var(--pms-safe-bottom,0px)";
     (document.querySelector(".admin-root") || document.body).appendChild(probe);
-    const top = probe.offsetHeight - (parseFloat(getComputedStyle(probe).paddingBottom) || 0);
-    const bottom = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    const top = probe.offsetHeight;
+    const bottom = probe.offsetWidth;
     probe.remove();
-    return { top: Math.max(0, top), bottom: Math.max(0, bottom) };
+    return { top, bottom };
   });
   const [card, setCard] = useState(null);
   const step = steps[index];

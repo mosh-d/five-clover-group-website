@@ -791,18 +791,3 @@ button:disabled,
 .admin-root[data-mode="dark"] textarea::placeholder {
   color: color-mix(in srgb, var(--text-color) 40%, transparent);
 }
-
-/* Turn sideways (TableScroll.jsx, owner 2026-12-04): the full-screen table
-   drawn a quarter turn clockwise, filling the screen, while the phone is
-   held upright. In landscape it is drawn as is. */
-@media (orientation: portrait) {
-  .pms-overlay.pms-turned {
-    inset: auto;
-    top: 0;
-    left: 0;
-    width: 100dvh;
-    height: 100dvw;
-    transform: translateX(100dvw) rotate(90deg);
-    transform-origin: top left;
-  }
-}

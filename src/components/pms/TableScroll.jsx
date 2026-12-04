@@ -24,8 +24,11 @@ import { btn, table } from "./ui";
 // On a phone held upright, Turn sideways draws the full-screen table turned a
 // quarter (owner, 2026-12-04: "a button that rotates the tables in full screen
 // mode (so we can get landscape view on our phones)"), without the phone's
-// own rotation lock having to change. globals.css .pms-turned does the
-// turning, only while the screen is portrait; the button hides in landscape.
+// own rotation lock having to change. The overlay stays the whole screen;
+// its contents are turned and fitted between the phone's status bar and
+// home bar (owner, 2026-12-05: the first version ran under the iPhone's
+// status bar, where iOS blurs it). Only while the screen is portrait; the
+// button hides in landscape.
 //
 // Extra props (data-report-body...) go on the scroll box itself.
 export default function TableScroll({ children, className = "", toolsHost = null, ...rest }) {
@@ -33,7 +36,40 @@ export default function TableScroll({ children, className = "", toolsHost = null
   const [full, setFull] = useState(null);
   // Its own state, not part of `full`: the effect below runs again whenever
   // `full` changes, and its cleanup steps the history back (closing it).
+  // false, or the screen and its safe edges when turned (measured on the
+  // press, and again as the screen changes size).
   const [turned, setTurned] = useState(false);
+  const measureTurn = () => {
+    const probe = document.createElement("div");
+    // Height = the top edge, width = the bottom one (a padding would be
+    // counted inside the height: the PMS sizes boxes border-box).
+    probe.style.cssText = "position:fixed;visibility:hidden;top:0;left:0;height:var(--pms-safe-top,0px);width:var(--pms-safe-bottom,0px)";
+    document.body.appendChild(probe);
+    const st = probe.offsetHeight;
+    const sb = probe.offsetWidth;
+    probe.remove();
+    return { st, sb, W: window.innerWidth, H: window.innerHeight };
+  };
+  useEffect(() => {
+    if (!turned) return undefined;
+    const onResize = () => setTurned(measureTurn());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [Boolean(turned)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Turned a quarter clockwise: the contents' top-left corner goes to the
+  // screen's top-right, just under the status bar, and run down to just
+  // above the home bar.
+  const turnStyle = turned && turned.H > turned.W
+    ? {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: `${turned.H - turned.st - turned.sb}px`,
+        height: `${turned.W}px`,
+        transform: `translate(${turned.W}px, ${turned.st}px) rotate(90deg)`,
+        transformOrigin: "top left",
+      }
+    : undefined;
   const locked = useTablesLocked();
 
   // The box's visible width, for a "nothing here" row's message to fit in
@@ -103,14 +139,15 @@ export default function TableScroll({ children, className = "", toolsHost = null
       )}
       {full &&
         createPortal(
-          <div role="dialog" aria-modal="true" aria-label={full.title} className={`pms-overlay fixed inset-0 z-[2700] flex flex-col bg-(--background-color) ${turned ? "pms-turned" : ""}`}>
+          <div role="dialog" aria-modal="true" aria-label={full.title} className="pms-overlay fixed inset-0 z-[2700] flex flex-col bg-(--background-color)">
+            <div className="flex min-h-0 flex-1 flex-col" style={turnStyle}>
             <div className="flex shrink-0 items-center justify-between gap-4 border-b border-(--accent-2) bg-(--card) px-5 py-3">
               <h2 className="min-w-0 truncate text-2xl font-bold text-(--black)">{full.title}</h2>
               <span className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => setTurned((t) => !t)}
-                aria-pressed={turned}
+                onClick={() => setTurned((t) => (t ? false : measureTurn()))}
+                aria-pressed={Boolean(turned)}
                 title={turned ? "Turn the table back upright" : "Turn the table sideways, to read it in landscape"}
                 className="flex shrink-0 items-center gap-2 rounded-xl bg-(--text-color)/6 px-4 py-2.5 text-lg font-semibold cursor-pointer hover:bg-(--text-color)/12 landscape:hidden"
               >
@@ -138,6 +175,7 @@ export default function TableScroll({ children, className = "", toolsHost = null
                   {children}
                 </div>
               </div>
+            </div>
             </div>
           </div>,
           full.host,

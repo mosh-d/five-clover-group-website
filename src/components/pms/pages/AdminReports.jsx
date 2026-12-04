@@ -761,12 +761,11 @@ function PmsReportTab() {
               <EmptyRow />
             ) : (
               <table className="w-full text-xl">
-                <TableHead cells={["No.", "Room", "Status", "Guest"]} tips={{ Status: "reports.pms.col.status", Guest: "reports.pms.col.guest" }} />
+                <TableHead cells={["Room", "Status", "Guest"]} tips={{ Status: "reports.pms.col.status", Guest: "reports.pms.col.guest" }} />
                 <tbody>
-                  {data.occupied.map((r, i) => (
+                  {data.occupied.map((r) => (
                     <tr key={`${r.room_type_name}-${r.room_number}`} className={table.row}>
-                      <td className={`px-6 py-4 text-[color:var(--text-color)]/68 ${table.stickyTd}`}>{i + 1}</td>
-                      <td className="px-6 py-4 font-semibold text-[color:var(--black)]">{r.room_number}</td>
+                      <td className={`px-6 py-4 font-semibold text-[color:var(--black)] ${table.stickyTd}`}>{r.room_number}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-[color:var(--text-color)]/84">
                         Occupied ({r.code}) <strong className="text-[color:var(--black)]">{PMS_TAG_LABELS[r.tag] || r.tag}</strong>
                       </td>
@@ -783,12 +782,11 @@ function PmsReportTab() {
               <EmptyRow />
             ) : (
               <table className="w-full text-xl">
-                <TableHead cells={["No.", "Room", "Status"]} tips={{ Status: "reports.pms.col.vacantStatus" }} />
+                <TableHead cells={["Room", "Status"]} tips={{ Status: "reports.pms.col.vacantStatus" }} />
                 <tbody>
-                  {data.vacant.map((r, i) => (
+                  {data.vacant.map((r) => (
                     <tr key={`${r.room_type_name}-${r.room_number}`} className={table.row}>
-                      <td className={`px-6 py-4 text-[color:var(--text-color)]/68 ${table.stickyTd}`}>{i + 1}</td>
-                      <td className="px-6 py-4 font-semibold text-[color:var(--black)]">{r.room_number}</td>
+                      <td className={`px-6 py-4 font-semibold text-[color:var(--black)] ${table.stickyTd}`}>{r.room_number}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.code}</td>
                     </tr>
                   ))}
@@ -802,12 +800,11 @@ function PmsReportTab() {
               <EmptyRow />
             ) : (
               <table className="w-full text-xl">
-                <TableHead cells={["No.", "Room", "Reason"]} />
+                <TableHead cells={["Room", "Reason"]} />
                 <tbody>
-                  {data.out_of_order.map((r, i) => (
+                  {data.out_of_order.map((r) => (
                     <tr key={`${r.room_type_name}-${r.room_number}`} className={table.row}>
-                      <td className={`px-6 py-4 text-[color:var(--text-color)]/68 ${table.stickyTd}`}>{i + 1}</td>
-                      <td className="px-6 py-4 font-semibold text-[color:var(--black)]">{r.room_number}</td>
+                      <td className={`px-6 py-4 font-semibold text-[color:var(--black)] ${table.stickyTd}`}>{r.room_number}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.reason || "—"}</td>
                     </tr>
                   ))}

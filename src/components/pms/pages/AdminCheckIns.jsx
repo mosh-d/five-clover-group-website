@@ -1626,6 +1626,9 @@ export default function AdminCheckInsPage() {
 }
 
 const EMPTY_FUTURE_BOOKING = {
+  // Existing Guest (an account picked from a search) or New Guest, as on
+  // the Walk-In tab (owner, 2026-12-04). Nothing until the desk says which.
+  guestMode: "", guestId: null,
   guestFirstName: "", guestLastName: "", phone: "", email: "",
   checkIn: "", checkOut: "", roomTypeId: "", roomsBooked: 1, roomNumbers: [],
   // An affiliate's referral code (backend phase-110): the server applies its discount.
@@ -1777,7 +1780,9 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   const [confirm, confirmDialog] = useConfirm();
   // A draft only on the Check-Ins page's own tab - not in a dialog that
   // arrives with a guest of its own (prefill).
-  const [form, setForm] = useDraft(prefill || inDialog ? null : "future-booking", () => ({ ...EMPTY_FUTURE_BOOKING, ...(prefill || {}) }));
+  // A booking that arrives with its guest (Set Dates) starts as New Guest
+  // with their details; a known phone then offers their account.
+  const [form, setForm] = useDraft(prefill || inDialog ? null : "future-booking", () => ({ ...EMPTY_FUTURE_BOOKING, ...(prefill ? { guestMode: "new", ...prefill } : {}) }));
   const [availability, setAvailability] = useState(null);
   const [rooms, setRooms] = useState(null);
   const [checking, setChecking] = useState(false);
@@ -1828,17 +1833,75 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
     return () => { cancelled = true; clearTimeout(timer); };
   }, [activeGuestField, form.guestFirstName, form.guestLastName, form.phone, form.email]);
 
+  // Picking a guest from any list makes this an existing guest's booking:
+  // their account, their details, locked. The booking finds the account by
+  // its phone (confirmReservation), so the phone is the account's own.
   const selectGuestMatch = (guest) => {
     setForm((p) => ({
       ...p,
+      guestMode: "existing",
+      guestId: guest.id,
       guestFirstName: guest.first_name || "",
       guestLastName: guest.last_name || "",
-      phone: guest.phone || p.phone,
-      email: guest.email || p.email,
+      phone: guest.phone || "",
+      email: guest.email || "",
     }));
     setGuestMatches([]);
     setActiveGuestField(null);
+    setGuestSearch("");
+    setGuestSearchResults(null);
   };
+  const chooseGuestMode = (mode) =>
+    setForm((p) => ({ ...p, guestMode: mode, guestId: null, guestFirstName: "", guestLastName: "", phone: "", email: "" }));
+
+  // Existing Guest: a search by name, phone or email (phone and email match
+  // only in full - they are stored encrypted).
+  const [guestSearch, setGuestSearch] = useState("");
+  const [guestSearchResults, setGuestSearchResults] = useState(null);
+  useEffect(() => {
+    const term = guestSearch.trim();
+    if (term.length < 2) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchGuests({ search: term, limit: 8 })
+        .then((data) => { if (!cancelled) setGuestSearchResults(data?.data || []); })
+        .catch(() => { if (!cancelled) setGuestSearchResults([]); });
+    }, 350);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [guestSearch]);
+
+  // The credit the picked guest left on an earlier stay: it moves onto this
+  // stay when they check in (the backend's carryOverGuestCredit).
+  const [pickedCredit, setPickedCredit] = useState(null);
+  useEffect(() => {
+    if (!form.guestId) return undefined;
+    let cancelled = false;
+    fetchGuestCredit(form.guestId)
+      .then((rows) => {
+        if (cancelled) return;
+        const total = (rows || []).filter((r) => r.stay_ended).reduce((sum, r) => sum + Number(r.amount_available || 0), 0);
+        setPickedCredit({ guestId: form.guestId, total });
+      })
+      .catch(() => { if (!cancelled) setPickedCredit(null); });
+    return () => { cancelled = true; };
+  }, [form.guestId]);
+  const pickedGuestCredit = pickedCredit && pickedCredit.guestId === form.guestId ? pickedCredit.total : 0;
+
+  // New Guest: a phone that already belongs to someone is that someone - the
+  // booking would land on their account anyway, so the desk is told who.
+  const [phoneOwner, setPhoneOwner] = useState(null);
+  useEffect(() => {
+    const phone = form.phone.trim();
+    if (form.guestMode !== "new" || parsePhone(phone).national.length < 7) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchGuests({ search: phone, limit: 1 })
+        .then((data) => { if (!cancelled) setPhoneOwner({ phone, guest: data?.data?.[0] || null }); })
+        .catch(() => { if (!cancelled) setPhoneOwner(null); });
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [form.phone, form.guestMode]);
+  const newGuestPhoneTaken = form.guestMode === "new" && phoneOwner?.phone === form.phone.trim() ? phoneOwner.guest : null;
 
   // Same dropdown under whichever row is active, matching the Walk-In tab.
   const renderGuestMatches = () => (
@@ -1906,13 +1969,21 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
     });
   };
 
+  const guestProblem = !form.guestMode
+    ? "Say whether this is an existing guest or a new one."
+    : form.guestMode === "existing" && !form.guestId
+      ? "Find the guest and pick them from the list."
+      : form.guestMode === "existing" && !form.phone.trim()
+        ? "This guest's account has no phone number. Add it on the Guests page first, so the booking lands on their account."
+        : !form.guestFirstName.trim() || !form.phone.trim()
+          ? "Enter the guest's first name and phone number."
+          : "";
   const canSubmit =
-    form.guestFirstName.trim() && form.phone.trim() && form.roomTypeId && bothDates && !roomsProblem && allRoomsChosen
+    !guestProblem && form.roomTypeId && bothDates && !roomsProblem && allRoomsChosen
     && !otaRangeProblem(futureOta) && !submitting;
   // Never leave a disabled button unexplained.
-  const submitBlockReason = !form.guestFirstName.trim() || !form.phone.trim()
-    ? "Enter the guest's first name and phone number."
-    : datesProblem || roomsProblem || (!bothDates
+  const submitBlockReason = guestProblem
+    || datesProblem || roomsProblem || (!bothDates
       ? "Pick the check-in and check-out dates."
       : !form.roomTypeId
         ? "Choose a room type."
@@ -2003,6 +2074,90 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
       {error && <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xl">{error}</div>}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        {/* Who the guest is: an existing guest's account, picked, or a new
+            one - as on the Walk-In tab (owner, 2026-12-04). */}
+        <div className="flex flex-col gap-3">
+          <span className={field.label}>Guest <span className="text-red-500">*</span><Tip id="checkIns.future.guestKind" /></span>
+          <div role="radiogroup" aria-label="Guest" className="flex gap-3 flex-wrap">
+            {[
+              { mode: "existing", label: "Existing Guest" },
+              { mode: "new", label: "New Guest" },
+            ].map((o) => (
+              <button
+                key={o.mode}
+                type="button"
+                role="radio"
+                aria-checked={form.guestMode === o.mode}
+                onClick={() => form.guestMode !== o.mode && chooseGuestMode(o.mode)}
+                className={`px-6 py-3 rounded-lg border text-xl font-bold cursor-pointer transition-all ${
+                  form.guestMode === o.mode ? "bg-(--emphasis) text-white border-transparent" : "bg-(--card) border-(--accent-2) text-(--text-color) hover:bg-black/5"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {form.guestMode === "existing" && !form.guestId && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="future-guest-search" className={field.label}>Find the Guest<Tip id="checkIns.future.findGuest" /></label>
+            <input
+              id="future-guest-search"
+              type="text"
+              autoComplete="off"
+              placeholder="Name, or their full phone number or email"
+              value={guestSearch}
+              onChange={(e) => {
+                setGuestSearch(e.target.value);
+                if (e.target.value.trim().length < 2) setGuestSearchResults(null);
+              }}
+              className={field.input}
+            />
+            {guestSearchResults && (
+              guestSearchResults.length === 0 ? (
+                <p className={field.hint}>No guest found. Check the spelling, type their full phone number, or choose New Guest.</p>
+              ) : (
+                <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-hidden bg-(--card)">
+                  {guestSearchResults.map((g) => (
+                    <li key={g.id} className="border-b border-(--accent-2) last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => selectGuestMatch(g)}
+                        className="w-full text-left px-4 py-3 hover:bg-black/5 flex items-center justify-between gap-4 text-xl cursor-pointer"
+                      >
+                        <span className="font-semibold text-(--black)">{g.first_name} {g.last_name}</span>
+                        <span className="text-(--text-color)/60 whitespace-nowrap">{g.phone ? formatPhone(g.phone) : "No phone"}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            )}
+          </div>
+        )}
+
+        {form.guestMode === "existing" && form.guestId && (
+          <div className="rounded-xl border border-(--accent-2) bg-white px-5 py-4 flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-2xl font-bold text-(--black)">{form.guestFirstName} {form.guestLastName}</span>
+              <span className="text-xl text-(--text-color)/76">
+                {form.phone ? formatPhone(form.phone) : <span className="text-red-600">No phone on the account - add it on the Guests page first</span>}
+                {form.email ? ` · ${form.email}` : ""}
+              </span>
+              {pickedGuestCredit > 0 && (
+                <span className="text-xl font-semibold text-green-800">
+                  {fmtCurrency(pickedGuestCredit)} credit from an earlier stay moves onto this stay when they check in.
+                </span>
+              )}
+            </div>
+            <button type="button" onClick={() => chooseGuestMode("existing")} className={btn.rowSecondary}>
+              Change Guest
+            </button>
+          </div>
+        )}
+
+        {form.guestMode === "new" && (<>
         <div className="relative">
           <div className="flex gap-4 flex-wrap">
             <div className="flex flex-col gap-2 flex-1 min-w-48">
@@ -2042,6 +2197,17 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           </div>
           {(activeGuestField === "phone" || activeGuestField === "email") && guestMatches.length > 0 && renderGuestMatches()}
         </div>
+        {newGuestPhoneTaken && (
+          <div className="flex flex-wrap items-center gap-3 text-xl text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-4 py-3">
+            <span>
+              This phone already belongs to <strong>{newGuestPhoneTaken.first_name} {newGuestPhoneTaken.last_name}</strong>, so the booking would go on their account.
+            </span>
+            <button type="button" onClick={() => selectGuestMatch(newGuestPhoneTaken)} className={btn.rowPrimary}>
+              Use {newGuestPhoneTaken.first_name}
+            </button>
+          </div>
+        )}
+        </>)}
 
         {/* The two dates share a row - half each - and Rooms takes the next
             one on a phone. All three in one row there left each date too

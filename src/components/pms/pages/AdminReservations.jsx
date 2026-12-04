@@ -1289,6 +1289,9 @@ export default function AdminReservationsPage() {
                 <InfoCard label="Check-In" tip="reservations.info.checkIn" value={formatDate(res.check_in)} />
                 <InfoCard label="Check-Out" tip="reservations.info.checkOut" value={formatDate(res.check_out)} />
                 <InfoCard label="Rooms" tip="reservations.info.rooms" value={res.rooms_booked} />
+                {/* The room type booked - at the desk, or the guest's own pick
+                    on the website (owner, 2026-12-04). */}
+                <InfoCard label="Room Type" tip="reservations.info.roomType" value={res.room_type?.name || "Not set"} />
                 <InfoCard label="Source" tip="reservations.info.source" value={res.source_label || res.source || "N/A"} />
                 {/* The guest's breakfast choice - ticked on the website, or set
                     at the desk (owner, 2026-11-19). Only where the room type

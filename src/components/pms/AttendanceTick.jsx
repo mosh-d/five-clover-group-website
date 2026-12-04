@@ -43,6 +43,21 @@ export function overnightTickUntil(createdAt) {
   const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + (hour >= 22 ? 24 * HOUR : 0);
   return new Date(day + 10 * HOUR - HOUR);
 }
+// The last moment a booking can be ticked: 2 hours after it came in (the
+// hold's time), or 10am for an overnight one, whichever is later. Counted
+// from when it was made, so restoring an expired hold doesn't open it again
+// (owner, 2026-12-04). Mirrors the backend's tickDeadline.
+const HOLD_HOURS = 2;
+export function tickDeadline(createdAt) {
+  const t = new Date(createdAt).getTime();
+  if (!Number.isFinite(t)) return null;
+  const overnight = overnightTickUntil(createdAt);
+  return new Date(Math.max(t + HOLD_HOURS * HOUR, overnight ? overnight.getTime() : 0));
+}
+const pastTickTime = (r) => {
+  const deadline = tickDeadline(r?.created_at);
+  return !deadline || Date.now() > deadline.getTime();
+};
 const inOvernightGrace = (r) => {
   const until = r?.is_expired_hold ? overnightTickUntil(r.created_at) : null;
   return Boolean(until) && Date.now() < until.getTime();
@@ -68,6 +83,11 @@ export default function AttendanceTick({ reservation, onTicked }) {
   // in the Status column instead (reservationStatus above).
   if (!reservation.attended_at && (reservation.status === "cancelled" || reservation.is_expired_hold) && !inOvernightGrace(reservation)) {
     return <span className="text-(--text-color)/40">-</span>;
+  }
+  // Still going (a restored hold, or one confirmed) but its time to tick has
+  // passed: missed, for good.
+  if (!reservation.attended_at && pastTickTime(reservation)) {
+    return <span className="text-lg font-semibold text-red-700 whitespace-nowrap">Missed</span>;
   }
   if (reservation.attended_at) {
     return (

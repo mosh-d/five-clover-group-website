@@ -50,6 +50,7 @@ import { MotionDiv, tabEnter } from "@/components/pms/motion";
 import GuestName from "@/components/pms/GuestName";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
+import SectionHeading from "@/components/pms/SectionHeading";
 // This business month, first to last day. By the hotel's business day (6am
 // Lagos, server clock): before 6am on the 1st it is still last month. It used
 // to read the device's local calendar and then toISOString(), which in Lagos
@@ -198,6 +199,7 @@ export default function AdminReportsPage() {
       </PageHeader>
 
       <MotionDiv key={activeTab} className="w-full flex flex-col items-start gap-[3rem]" {...tabEnter}>
+      <SectionHeading title={ALL_TABS.find((t) => t.key === activeTab)?.label} tip={`reports.${activeTab}.heading`} />
       {activeTab === "dashboard" && <DashboardTab />}
       {activeTab === "analysis" && <AnalysisTab />}
       {activeTab === "pms" && <PmsReportTab />}

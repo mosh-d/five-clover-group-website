@@ -799,7 +799,9 @@ export default function AdminCheckInsPage() {
           description={
             tab === "arrivals"
               ? "Confirmed (paid) reservations expected to check in on the selected date. Check-in opens on each guest's arrival day — to let someone in early, change their check-in date to today in Reservations first."
-              : "Register a guest who arrives without an existing reservation."
+              : tab === "walkin"
+              ? "Register a guest who arrives without an existing reservation."
+              : "Book a later stay for a guest at the desk."
           }
         >
           {/* One row of section switches (PageTabs) - owner, 2026-11-06. */}
@@ -825,6 +827,12 @@ export default function AdminCheckInsPage() {
         {/* EXPECTED ARRIVALS */}
         {tab === "arrivals" && (
           <>
+            <div>
+              <h2 className={page.sectionTitle}>Expected Arrivals<Tip id="checkIns.arrivals.heading" /></h2>
+              <p className={`${page.sectionIntro} mt-1`}>
+                Bookings due to arrive on the date picked above. Check each guest in from here when they reach the desk.
+              </p>
+            </div>
             <div className={table.card}>
               <div className={table.scroll}>
                 <table className={table.el}>
@@ -916,6 +924,13 @@ export default function AdminCheckInsPage() {
               </div>
             ) : (
               <form onSubmit={handleWalkIn} className="w-full flex flex-col gap-8 bg-(--card) rounded-xl border border-(--accent-2) p-8">
+                <div>
+                  <h2 className={page.sectionTitle}>Walk-In<Tip id="checkIns.walkIn.heading" /></h2>
+                  <p className={`${page.sectionIntro} mt-1`}>
+                    For a guest who arrives without a booking and stays from tonight. The booking is made and the guest
+                    checked in together.
+                  </p>
+                </div>
                 {walkInError && (
                   <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{walkInError}</p>
                 )}

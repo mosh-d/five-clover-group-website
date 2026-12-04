@@ -42,6 +42,7 @@ import {
   fetchEmailAutomations,
   saveEmailAutomation,
 } from "@/lib/pms/api/hq-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Email Marketing (owner, 2026-12-01; backend phase-109): offers go only to
 // guests whose latest answer to "Send me offers and news" is yes. Templates
@@ -95,6 +96,7 @@ function OverviewView() {
   if (!o) return <Spinner />;
   return (
     <div className="w-full flex flex-col gap-6">
+      <SectionHeading title="Overview" tip="email.overview.heading" />
       {!o.setup.configured && (
         <p className={`${field.error} w-full`} role="status">Email is not set up on the server (RESEND_API_KEY is missing), so nothing is sent yet.</p>
       )}

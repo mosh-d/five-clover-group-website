@@ -26,6 +26,7 @@ import {
   updateInventoryItem,
   updateSupplier,
 } from "@/lib/pms/api/inventory-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // The store's inventory (backend docs/INVENTORY-PLAN.md; owner, 2026-11-04):
 // the store keeper's page - items, receiving from suppliers, issuing to the
@@ -580,6 +581,10 @@ export default function InventoryPage() {
       <Notice message={notice} onDismiss={() => setNotice(null)} />
       {error && <p className={`${field.error} w-full`}>{error}</p>}
 
+      <SectionHeading
+        title={{ stock: "Stock", requests: "Requests", reports: "Reports", suppliers: "Suppliers" }[tab]}
+        tip={`inventory.${tab}.heading`}
+      />
       {tab === "requests" ? (
         <RequestsTab canEdit={canEdit} onDone={setNotice} />
       ) : tab === "reports" ? (

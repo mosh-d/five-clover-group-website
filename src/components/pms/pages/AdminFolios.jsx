@@ -53,6 +53,7 @@ import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import { startWalkInFor } from "@/components/pms/pages/AdminCheckIns";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // No laundry: it is posted from Laundry Sales, a garment at a time and
 // priced from the laundry list, and the server refuses a laundry charge
@@ -825,6 +826,10 @@ export default function AdminFoliosPage() {
             </form>
           </FilterBar>
         </PageHeader>
+        <SectionHeading
+          title={searchTerm ? "Search Results" : { all: "All Folios", pending: "Outstanding Balance", overdue: "Overdue" }[subTab]}
+          tip={searchTerm ? "folios.search.heading" : `folios.${subTab}.heading`}
+        />
         {readOnly && (
           <p className="text-xl text-(--text-color)/68">
             Read-only: the front desk posts charges, takes payments and closes folios. You can refund a guest&apos;s credit.

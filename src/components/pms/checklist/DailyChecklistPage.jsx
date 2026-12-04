@@ -17,6 +17,7 @@ import { printDocument } from "@/lib/pms/print";
 import { buildReportSheet, dataTable } from "@/lib/pms/reportSheet";
 import { BRANDS, GROUP_BRAND, brandForBranch, logoForBranch } from "@/components/pms/theme/brands";
 import { createChecklist, fetchChecklists, updateChecklist } from "@/lib/pms/api/daily-checklist-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Daily checklists (owner, 2026-11-19; backend phase-102): the front desk's
 // (GSA) and the porters'. One per person, per shift, per business day.
@@ -319,6 +320,7 @@ export default function DailyChecklistPage() {
       <Toast message={toast} onClose={() => setToast(null)} />
       {error && <p className={`${field.error} w-full`}>{error}</p>}
 
+      <SectionHeading title={TABS.find((t) => t.key === kind)?.label} tip={`checklist.${kind}.heading`} />
       {!shown && !error ? (
         <div className="flex justify-center py-10 w-full">
           <LoadingSpinner size="lg" />

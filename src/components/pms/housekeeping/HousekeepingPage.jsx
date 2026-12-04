@@ -33,6 +33,7 @@ import {
   setSupervisorOnly,
   markRoomClean,
 } from "@/lib/pms/api/housekeeping-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Housekeeping (backend docs/HOUSEKEEPING-PLAN.md) - the housekeeping
 // supervisor's and housekeepers' page, and the manager's, who can do
@@ -866,7 +867,10 @@ export default function HousekeepingPage() {
               (isHousekeeper ? (
                 <HousekeeperView board={board} me={me} onAction={setAction} />
               ) : tab === "reports" ? (
-                <HousekeepingReports />
+                <>
+                  <SectionHeading title="Reports" tip="housekeeping.reports.heading" />
+                  <HousekeepingReports />
+                </>
               ) : (
                 <SupervisorView board={board} onAction={setAction} />
               ))}

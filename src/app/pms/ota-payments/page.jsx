@@ -13,6 +13,7 @@ import { money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import Notice from "@/components/pms/Notice";
 import { Tip } from "@/components/pms/Tip";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // OTA Payments - the branch PMS's page (AdminOtaPayments.jsx): money owed by
 // OTAs rather than by guests. It lives on its own page because an OTA
@@ -105,6 +106,7 @@ export default function PmsOtaPaymentsPage() {
       {error && <p className={`${field.error} w-full`}>{error}</p>}
       <Notice message={notice} onDismiss={() => setNotice(null)} />
 
+      <SectionHeading title={TABS.find((t) => t.key === status)?.label} tip={`otaPayments.${status}.heading`} />
       {status === "pending" && !loading && settlements.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg px-5 py-4 flex items-center justify-between gap-4 flex-wrap w-full">
           <span className="text-amber-800 font-bold text-xl">Total awaiting OTA payment:<Tip id="otaPayments.awaiting" /></span>

@@ -29,6 +29,7 @@ import {
   updateAffiliate,
   updateAffiliateSettings,
 } from "@/lib/pms/api/affiliates-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Affiliates (owner, 2026-12-02; backend phase-110, docs/AFFILIATES-PLAN.md):
 // travel agents, influencers, companies and partner websites with a code and
@@ -610,6 +611,7 @@ function ReportView() {
 
   return (
     <div className="w-full flex flex-col gap-6">
+      <SectionHeading title="Report" tip="affiliates.report.heading" />
       <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
         <DateRangeFields idPrefix="aff-report" from={from} to={to} onFrom={setFrom} onTo={setTo} max={todayISO()} fromTip="affiliates.report.from" toTip="affiliates.report.to" />
       </FilterBar>
@@ -685,7 +687,9 @@ function CommissionsView() {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <p className={page.sectionIntro}>Every branch&apos;s commissions, to read. Each branch&apos;s accountant approves them and records the payouts on the Accounting page.</p>
+      <SectionHeading title="Commissions" tip="affiliates.commissions.heading">
+        Every branch&apos;s commissions, to read. Each branch&apos;s accountant approves them and records the payouts on the Accounting page.
+      </SectionHeading>
       <FilterBar>
         <FilterField label="Status" tip="affiliates.commissions.status" htmlFor="aff-status">
           <select id="aff-status" value={status} onChange={(e) => setStatus(e.target.value)} className={filter.select}>

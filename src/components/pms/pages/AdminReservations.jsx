@@ -61,6 +61,7 @@ import AttendanceTick, { reservationStatus, useAttendanceTicks } from "@/compone
 import { Tip } from "@/components/pms/Tip";
 import { ReferralCodeDialog, canUseReferralCodes } from "@/components/pms/ReferralCodeField";
 import HoldCountdown from "@/components/pms/HoldCountdown";
+import SectionHeading from "@/components/pms/SectionHeading";
 const STATUSES = ["hold", "confirmed", "active", "completed", "cancelled"];
 // A reservation's check_in/check_out are UTC-midnight markers for a date.
 const isoDateOf = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
@@ -1088,6 +1089,7 @@ export default function AdminReservationsPage() {
           <AwaitingDatesPanel onCount={setAwaitingCount} onMessage={setSuccessMessage} />
         ) : (
         <>
+        <SectionHeading title="Bookings" tip="reservations.bookings.heading" />
 
         <div className={table.card}>
           <div className={table.scroll}>

@@ -24,6 +24,7 @@ import { calendarDaysAgo, serverNow } from "@/lib/pms/dates";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 const PAGE_SIZE = 10;
 
@@ -338,7 +339,8 @@ export default function PmsAlertsPage() {
         ) : error ? (
           <p className={field.error}>{error}</p>
         ) : (
-          <MotionDiv key={tab} className="w-full" {...tabEnter}>
+          <MotionDiv key={tab} className="w-full flex flex-col gap-6" {...tabEnter}>
+            <SectionHeading title={active.label} tip={`alerts.${active.key}.heading`}>{active.intro}</SectionHeading>
             {active.rows.length === 0 ? (
               <div className="w-full flex flex-col items-center gap-4 py-20 text-center">
                 <div className="text-6xl">✓</div>
@@ -346,7 +348,6 @@ export default function PmsAlertsPage() {
               </div>
             ) : (
               <div className="w-full flex flex-col gap-4">
-                <p className={`text-xl ${page.muted}`}>{active.intro}</p>
                 <div className={table.card}>
                   <div className={table.scroll}>
                     <table className={table.el}>

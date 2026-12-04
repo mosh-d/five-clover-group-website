@@ -33,6 +33,7 @@ import {
   adjustLoyaltyPoints,
   setLoyaltyMemberActive,
 } from "@/lib/pms/api/hq-api";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Marketing (owner, 2026-12-01; backend phase-108, docs/MARKETING-PLAN.md):
 // the Head Digital Marketer's page, with three parts - the Loyalty Program,
@@ -678,6 +679,7 @@ function MembersView({ tiers, onNotice }) {
 
   return (
     <div className="w-full flex flex-col gap-6">
+      <SectionHeading title="Members" tip="loyalty.members.heading" />
       <form
         className="w-full"
         onSubmit={(e) => {

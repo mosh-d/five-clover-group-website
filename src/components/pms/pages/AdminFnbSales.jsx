@@ -37,7 +37,7 @@ export default function AdminFnbSalesPage() {
       {/* Mounted only while selected: each half fetches its own menus, folios
           and credits, and the hidden one has no reason to be holding stale
           copies of all of it. */}
-      {tab === "guest" ? <AdminGuestSales asSection hideTitle /> : <AdminNonGuestSales asSection hideTitle />}
+      {tab === "guest" ? <AdminGuestSales asSection /> : <AdminNonGuestSales asSection />}
     </div>
   );
 }

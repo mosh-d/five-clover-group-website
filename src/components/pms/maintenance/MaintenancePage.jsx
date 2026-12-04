@@ -16,6 +16,7 @@ import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime } from "@/lib/pms/format";
 import { fetchMaintenance, markMaintenanceChecked, markMaintenanceFixed } from "@/lib/pms/api/maintenance-api";
 import { useDraft } from "@/lib/pms/drafts";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 // Maintenance (backend phase-94; owner, 2026-11-06): every room set out of
 // order - from Rooms or Housekeeping, always with a reason - is a job here.
@@ -342,11 +343,11 @@ export default function MaintenancePage() {
       ) : (
         data && (
           <div className="w-full flex flex-col gap-6">
-            <p className={page.sectionIntro}>
+            <SectionHeading title={tab === "open" ? "To Fix" : "Done"} tip={`maintenance.${tab}.heading`}>
               {tab === "open"
                 ? "Oldest first. A room put back in service from Rooms or Housekeeping leaves this list on its own."
                 : "Rooms that came back into service in the last 30 days, newest first."}
-            </p>
+            </SectionHeading>
             {tab === "open" ? <OpenJobs jobs={open} onFixed={setFixing} onChecked={setChecking} /> : <DoneJobs jobs={data.done} />}
           </div>
         )

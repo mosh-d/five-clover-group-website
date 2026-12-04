@@ -30,8 +30,8 @@ export default function AdminLaundryPage() {
         <PageTabs tabs={TABS} active={tab} onChange={setTab} />
       </PageHeader>
       {tab === "guest"
-        ? <AdminLaundryGuestSales asSection hideTitle />
-        : <AdminLaundrySales asSection hideTitle title="Non-Guest Sales" />}
+        ? <AdminLaundryGuestSales asSection />
+        : <AdminLaundrySales asSection title="Non-Guest Sales" />}
     </div>
   );
 }

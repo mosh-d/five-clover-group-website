@@ -33,6 +33,7 @@ import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
 import SearchField, { matchesSearch } from "@/components/pms/SearchField";
+import SectionHeading from "@/components/pms/SectionHeading";
 
 const EMPTY_LAUNDRY_FORM = { name: "", wash_and_iron_price: "", ironing_only_price: "" };
 
@@ -101,6 +102,7 @@ export default function AdminMenu() {
         />
       </PageHeader>
 
+      <SectionHeading title={{ food: "Food", drinks: "Drinks", laundry: "Laundry" }[tab]} tip={`menu.${tab}.heading`} />
       {tab === "laundry" ? (
         <LaundrySection canEdit={canEdit} />
       ) : tab === "food" ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOpen, landingPath } from "./pmsNavItems";
+import { canOpen, groupedNavItems, landingPath, NAV_GROUPS, navGroupLabel, navItemFor, PMS_NAV_ITEMS, ROLES, visibleNavItems } from "./pmsNavItems";
 
 // The Marketing page is the developer's only, for now (owner, 2026-12-02);
 // the backend's MARKETING_ROLES refuses everyone else too.
@@ -48,5 +48,36 @@ describe("Alerts under the PMS Rules", () => {
     }
     expect(m.landingPath("accountant")).toBe("/pms/accounting");
     expect(m.landingPath("manager")).toBe("/pms/overview");
+  });
+});
+
+describe("the sidebar's sections (2026-12-04 revamp)", () => {
+  it("puts every page but the PMS Rules and Alerts in a section", () => {
+    const loose = PMS_NAV_ITEMS.filter((item) => !item.group).map((item) => item.slug);
+    expect(loose).toEqual(["rules", "alerts"]);
+    const known = NAV_GROUPS.map((group) => group.key);
+    PMS_NAV_ITEMS.filter((item) => item.group).forEach((item) => expect(known).toContain(item.group));
+  });
+
+  it("shows a role exactly its own pages, the PMS Rules and Alerts first", () => {
+    for (const role of [...ROLES, "developer"]) {
+      const sections = groupedNavItems(role);
+      const shown = sections.flatMap((section) => section.items.map((item) => item.slug));
+      expect(new Set(shown)).toEqual(new Set(visibleNavItems(role).map((item) => item.slug)));
+      expect(shown.length).toBe(visibleNavItems(role).length);
+      expect(shown[0]).toBe("rules");
+    }
+    expect(groupedNavItems("receptionist")[0].items.map((item) => item.slug)).toEqual(["rules", "alerts"]);
+  });
+
+  it("leaves where signing in lands as it was", () => {
+    expect(landingPath("accountant")).toBe("/pms/accounting");
+    expect(landingPath("receptionist")).toBe("/pms/overview");
+    expect(landingPath("head_hr", "hq")).toBe("/pms/critical");
+  });
+
+  it("names a page's section for the breadcrumb", () => {
+    expect(navGroupLabel(navItemFor("folios"))).toBe("Front Desk");
+    expect(navGroupLabel(navItemFor("rules"))).toBe(null);
   });
 });

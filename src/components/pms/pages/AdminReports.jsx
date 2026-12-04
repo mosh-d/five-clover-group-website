@@ -51,6 +51,7 @@ import GuestName from "@/components/pms/GuestName";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
 // This business month, first to last day. By the hotel's business day (6am
 // Lagos, server clock): before 6am on the 1st it is still last month. It used
 // to read the device's local calendar and then toISOString(), which in Lagos
@@ -187,12 +188,12 @@ export default function AdminReportsPage() {
         {!isAccountant() && (
           <FilterBar>
             <FilterField label={shiftLabel} tip="reports.shift" htmlFor="reports-shift">
-              <select id="reports-shift" value={shift} onChange={(e) => setShift(e.target.value)} className={filter.select}>
+              <Select id="reports-shift" value={shift} onChange={(e) => setShift(e.target.value)} className={filter.select}>
                 <option value="">-- Select --</option>
                 {shiftRoster.map((s) => (
                   <option key={s.id} value={s.username}>{s.username} ({s.role})</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
           </FilterBar>
         )}
@@ -705,10 +706,10 @@ function PmsReportTab() {
       <FilterBar actions={<GenerateButton onClick={load} loading={loading} generatedAt={generatedAt} />}>
         <DateField id="pms-date" tip="reports.date" value={date} onChange={setDate} />
         <FilterField label="Variant" tip="reports.pms.variant" htmlFor="pms-variant">
-          <select id="pms-variant" value={variant} onChange={(e) => setVariant(e.target.value)} className={filter.select}>
+          <Select id="pms-variant" value={variant} onChange={(e) => setVariant(e.target.value)} className={filter.select}>
             <option value="evening">Evening (7:00 PM)</option>
             <option value="morning">Morning (7:00 AM)</option>
-          </select>
+          </Select>
         </FilterField>
       </FilterBar>
 

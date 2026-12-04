@@ -18,6 +18,7 @@ import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchCashUpDay, verifyCashUp } from "@/lib/pms/api/cash-up-api";
 import { useDraft } from "@/lib/pms/drafts";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Cash-Up (Accounting, Step 2): per person, the cash the system expects in
 // their drawer for a business day - cash they took and reservation credit,
@@ -154,7 +155,7 @@ function PersonCard({ person, date, onVerify }) {
       {person.lines.length === 0 ? (
         <p className={`text-xl ${page.muted}`}>No cash taken or counted.</p>
       ) : (
-        <div className={table.scroll}>
+        <TableScroll>
           <table className="w-full text-xl">
             <thead>
               <tr className="text-left text-(--text-color)/76">
@@ -184,7 +185,7 @@ function PersonCard({ person, date, onVerify }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       {person.paid_outs.length > 0 && (

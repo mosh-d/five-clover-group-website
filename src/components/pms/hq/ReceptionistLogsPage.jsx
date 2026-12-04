@@ -13,6 +13,7 @@ import { field, filter, page, table } from "@/components/pms/ui";
 import { formatDate, formatDateTime } from "@/lib/pms/format";
 import { http } from "@/lib/pms/http";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Receptionist Logs at Head Office (owner, 2026-11-26: "add receptionist logs
 // to the head office for the HR staff"): every branch's front desk log book -
@@ -67,14 +68,14 @@ export default function ReceptionistLogsPage() {
             <FilterBar>
               <DateRangeFields idPrefix="hl" from={from} to={to} max={data.today} onFrom={setFrom} onTo={setTo} fromTip="hqLogs.from" />
               <FilterField label="Branch" tip="hqLogs.branch" htmlFor="hl-branch">
-                <select id="hl-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
+                <Select id="hl-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch</option>
                   {data.branches.map((b) => (
                     <option key={b.id} value={String(b.id)}>
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FilterField>
             </FilterBar>
 

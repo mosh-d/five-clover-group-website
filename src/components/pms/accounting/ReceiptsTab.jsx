@@ -15,6 +15,7 @@ import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchReceiptsAudit } from "@/lib/pms/api/accounting-api";
 import { useDraft } from "@/lib/pms/drafts";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Receipts (Accounting, Step 6): the paper receipt numbers typed with guest
 // payments, reservation credit and non-guest payments - numbers used on more
@@ -30,7 +31,7 @@ function DuplicateCard({ dup }) {
         <span className={`text-lg ${page.muted}`}>{dup.transactions.length} transactions</span>
         {dup.different_amounts && <span className="px-3 py-1 rounded-full text-lg font-bold bg-red-100 text-red-700">Different amounts</span>}
       </div>
-      <div className={table.scroll}>
+      <TableScroll>
         <table className="w-full text-xl">
           <thead>
             <tr className="text-left text-(--text-color)/76">
@@ -58,7 +59,7 @@ function DuplicateCard({ dup }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }
@@ -239,7 +240,7 @@ export default function ReceiptsTab() {
                           <th className={table.th}>When<Tip id="accounting.receipts.col.when" /></th>
                           <th className={table.th}>What<Tip id="accounting.receipts.col.what" /></th>
                           <th className={`${table.th} hidden md:table-cell`}>Taken By<Tip id="accounting.receipts.col.by" /></th>
-                          <th className={`${table.th} text-right!`}>Amount<Tip id="accounting.receipts.col.amount" /></th>
+                          <th className={`${table.th}`}>Amount<Tip id="accounting.receipts.col.amount" /></th>
                           <th className={table.th}>Action<Tip id="accounting.col.viewLog" /></th>
                         </tr>
                       </thead>
@@ -252,7 +253,7 @@ export default function ReceiptsTab() {
                               <div className={`text-lg ${page.muted}`}>{[l.guest, l.reference, l.method].filter(Boolean).join(" · ")}</div>
                             </td>
                             <td className={`${table.td} hidden md:table-cell`}>{l.taken_by || "-"}</td>
-                            <td className={`${table.td} text-right! font-bold`}>{money(l.amount)}</td>
+                            <td className={`${table.td} font-bold`}>{money(l.amount)}</td>
                             <td className={table.td}>
                               <AuditLink audit={auditFor({ staffId: l.taken_by_id, search: l.guest || l.reference, from: l.day })} />
                             </td>

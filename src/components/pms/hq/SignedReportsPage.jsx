@@ -16,6 +16,8 @@ import { formatDate, formatDateTime } from "@/lib/pms/format";
 import { applyCorrections, printableSheet } from "@/lib/pms/signedSheet";
 import { fetchSignedReport, fetchSignedReports } from "@/lib/pms/api/report-signoffs-api";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Head Office's Auditor (owner, 2026-11-26; backend phase-104): every report
 // a branch's accountant has signed off, newest first. Read only - each opens
@@ -109,30 +111,30 @@ export default function SignedReportsPage() {
           <>
             <FilterBar>
               <FilterField label="Branch" tip="signedReports.branch" htmlFor="sr-branch">
-                <select id="sr-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
+                <Select id="sr-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch</option>
                   {data.branches.map((b) => (
                     <option key={b.id} value={String(b.id)}>
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FilterField>
               <FilterField label="Report" tip="signedReports.report" htmlFor="sr-report">
-                <select id="sr-report" value={reportKey} onChange={(e) => setReportKey(e.target.value)} className={filter.select}>
+                <Select id="sr-report" value={reportKey} onChange={(e) => setReportKey(e.target.value)} className={filter.select}>
                   <option value="">Every report</option>
                   {data.reports.map((r) => (
                     <option key={r.key} value={r.key}>
                       {r.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FilterField>
               <DateRangeFields idPrefix="sr" from={from} to={to} onFrom={setFrom} onTo={setTo} fromTip="signedReports.from" clearable />
             </FilterBar>
 
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -183,7 +185,7 @@ export default function SignedReportsPage() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
             <Pagination page={paged.page} totalPages={paged.totalPages} onPage={paged.setPage} />
           </>

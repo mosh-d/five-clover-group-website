@@ -14,6 +14,7 @@ import { refundNonGuestCredit } from "@/lib/pms/api/non-guest-folios-api";
 import { Tip } from "@/components/pms/Tip";
 import { AuditLink } from "@/components/pms/reportUi";
 import { auditFor, businessDayOf } from "@/components/pms/accounting/audit";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Money the hotel owes back, listed the same way money owed TO the hotel
 // already is. Until now an overpayment on a non-guest bill went into a credit
@@ -76,7 +77,7 @@ export default function NonGuestCreditsPanel({ credits = [], loading = false, on
         <p className="text-xl text-[color:var(--text-color)]/68">No unclaimed credit right now.</p>
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -116,7 +117,7 @@ export default function NonGuestCreditsPanel({ credits = [], loading = false, on
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       <Pagination page={pendingPage.page} totalPages={pendingPage.totalPages} onPage={pendingPage.setPage} className="mt-0" />

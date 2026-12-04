@@ -9,6 +9,8 @@ import { Tip } from "@/components/pms/Tip";
 import { tipText } from "@/lib/pms/tips";
 import { DASH } from "./format";
 import { TableCard } from "@/components/pms/ReportExport";
+import Select from "@/components/pms/Select";
+import Meter from "@/components/pms/Meter";
 
 // Pieces the Metrics page's views are built from: headline tiles, the
 // branch table (first column pinned, sortable, an All Branches total, an
@@ -75,13 +77,9 @@ export function StatRow({ children }) {
 
 // The figure a column compares, drawn as a thin bar under its number. Bars
 // grow from one baseline, square there and rounded at the data end.
+// A column's bar: the shared Meter, under the figure.
 function Bar({ fraction }) {
-  if (!(fraction > 0)) return null;
-  return (
-    <div className="mt-1.5 h-1.5 w-full min-w-[6rem]" aria-hidden="true">
-      <div className="h-full rounded-r-[4px] bg-(--emphasis)" style={{ width: `${Math.round(Math.min(100, fraction * 100) * 100) / 100}%` }} />
-    </div>
-  );
+  return <Meter fraction={fraction} thin className="mx-auto mt-1.5 w-full min-w-[6rem]" />;
 }
 
 const compareValues = (a, b) => {
@@ -125,10 +123,10 @@ export function DataTable({ rows, first, columns, total, totalLabel = "All branc
     return (
       <th
         key={key}
-        className={`${table.th} ${align === "right" ? "text-right!" : ""} ${extra}`}
+        className={`${table.th} ${extra}`}
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       >
-        <span className={`inline-flex items-center gap-1.5 ${align === "right" ? "justify-end" : ""}`}>
+        <span className="inline-flex items-center gap-1.5">
           <button type="button" onClick={() => toggle(key)} className="inline-flex items-center gap-1 uppercase tracking-wide cursor-pointer">
             {label}
             {active ? sort.dir === "asc" ? <IoArrowUp aria-hidden="true" /> : <IoArrowDown aria-hidden="true" /> : null}
@@ -144,8 +142,8 @@ export function DataTable({ rows, first, columns, total, totalLabel = "All branc
   const cell = (col, row, isTotal) => {
     const v = col.value(row);
     return (
-      <td key={col.key} className={`${table.td} ${col.align === "right" ? "text-right!" : ""}`}>
-        <div className={col.align === "right" ? "flex flex-col items-end" : ""}>
+      <td key={col.key} className={table.td}>
+        <div className="flex flex-col items-center">
           <span>{col.render ? col.render(row) : v ?? DASH}</span>
           {col.sub && <span className={`text-lg ${muted}`}>{col.sub(row)}</span>}
           {col.bar && !isTotal && <Bar fraction={maxima[col.key] > 0 ? (Number(v) || 0) / maxima[col.key] : 0} />}
@@ -308,11 +306,11 @@ export function HowCounted({ children }) {
 export function Choice({ label, value, options, onChange, id, tip }) {
   return (
     <FilterField label={label} tip={tip} htmlFor={id}>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={filter.select}>
+      <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={filter.select}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </Select>
     </FilterField>
   );
 }

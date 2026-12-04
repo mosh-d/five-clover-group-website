@@ -278,7 +278,7 @@ export default function AdminRoomChartPage() {
         </FilterBar>
       </PageHeader>
 
-      <div className='flex items-center gap-6 text-xl'>
+      <div className='flex flex-wrap items-center gap-x-6 gap-y-2 text-xl'>
         <span className='flex items-center gap-2'>
           <span className='w-4 h-4 rounded bg-amber-400 inline-block' /> Hold
         </span>

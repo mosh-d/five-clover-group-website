@@ -25,6 +25,7 @@ import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import SectionHeading from "@/components/pms/SectionHeading";
+import TableScroll from "@/components/pms/TableScroll";
 
 const PAGE_SIZE = 10;
 
@@ -349,7 +350,7 @@ export default function PmsAlertsPage() {
             ) : (
               <div className="w-full flex flex-col gap-4">
                 <div className={table.card}>
-                  <div className={table.scroll}>
+                  <TableScroll>
                     <table className={table.el}>
                       <thead>
                         <tr className={table.headRow}>
@@ -373,7 +374,7 @@ export default function PmsAlertsPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 </div>
                 <Pagination page={pageNo} totalPages={Math.ceil(active.rows.length / PAGE_SIZE)} onPage={(p) => setPages((all) => ({ ...all, [tab]: p }))} />
               </div>

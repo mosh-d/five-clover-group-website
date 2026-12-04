@@ -7,6 +7,7 @@ import { selectCurrentShift } from "@/lib/pms/api/shifts-api";
 import { fetchStaffAccounts } from "@/lib/pms/api/staff-accounts-api";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
 
 // How each rota reads on screen.
 const ROTA = {
@@ -100,12 +101,12 @@ export default function ShiftGate({ role, businessDate, currentName, onSelected,
               {rota.person.charAt(0).toUpperCase() + rota.person.slice(1)} on duty
               <Tip id="shiftGate.person" />
             </label>
-            <select id="shift-person" value={selected} onChange={(e) => setSelected(e.target.value)} className={`${field.select} w-full`}>
+            <Select id="shift-person" value={selected} onChange={(e) => setSelected(e.target.value)} className={`${field.select} w-full`}>
               <option value="">Select a name</option>
               {staff.map((person) => (
                 <option key={person.id} value={person.id}>{person.username}</option>
               ))}
-            </select>
+            </Select>
             {staff.length === 0 && !error && (
               <p className="text-lg text-(--text-color)/60">No active {rota.person} accounts for this branch. A manager has to add one first.</p>
             )}

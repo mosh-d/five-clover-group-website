@@ -6,6 +6,7 @@ import { BRANDS } from "./theme/brands";
 import { btn, field } from "./ui";
 import { HEAD_OFFICE } from "@/lib/pms/client";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
 
 // "Which branch?" - after signing in, for a developer (any branch) or
 // someone with accounts at several; and from the top bar, for a developer
@@ -42,7 +43,7 @@ export default function BranchPicker({ branches, headOffice = false, currentId, 
         {error && <p className={field.error}>{error}</p>}
         <div className="flex flex-col gap-2">
           <label htmlFor="pms-branch" className={field.label}>{headOffice ? "Open" : "Branch"}<Tip id="branchPicker.place" /></label>
-          <select id="pms-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)} className={`${field.select} w-full`} autoFocus>
+          <Select id="pms-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)} className={`${field.select} w-full`} autoFocus>
             <option value="">{headOffice ? "-- Head Office or a branch --" : "-- Select a branch --"}</option>
             {headOffice && <option value={HEAD_OFFICE}>Head Office (every branch)</option>}
             {byBrand.map(({ brand, list }) => (
@@ -55,7 +56,7 @@ export default function BranchPicker({ branches, headOffice = false, currentId, 
             {others.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <button type="submit" disabled={!branchId || busy || String(branchId) === String(currentId)} className={btn.primary}>
           {busy ? "Opening..." : confirmLabel}

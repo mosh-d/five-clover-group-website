@@ -7,6 +7,7 @@ import { field, btn } from "@/components/pms/ui";
 import { fetchAvailableRoomsForReservation } from "@/lib/pms/api/reservations-pms-api";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { NotCleanWarning, roomOptionText } from "@/components/pms/CleaningTag";
+import Select from "@/components/pms/Select";
 
 // Editable set of room-number dropdowns for a reservation, up to `roomsBooked`
 // slots — one dropdown per physical room the reservation needs. Each slot's
@@ -86,14 +87,14 @@ export default function RoomAssignmentPicker({ reservationId, roomTypeId, roomsB
           return (
             <div key={index} className="flex gap-3 flex-nowrap items-center">
               {hasNumberedInventory ? (
-                <select value={value} onChange={(e) => updateSlot(index, e.target.value)} className={field.select}>
+                <Select value={value} onChange={(e) => updateSlot(index, e.target.value)} className={field.select}>
                   <option value="">-- Select a room --</option>
                   {options.map((r) => (
                     <option key={r.id} value={r.room_number}>
                       {cleaningVerb ? roomOptionText(r) : `${r.room_number}${r.status === "complementary" ? " (Complementary)" : ""}`}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
                 <input
                   type="text"

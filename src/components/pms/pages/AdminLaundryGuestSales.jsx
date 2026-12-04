@@ -25,6 +25,8 @@ import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // What Laundry is owed on a guest's bill (backend phase-103): its own
 // account, never the room bill; the whole balance on an old-way folio.
@@ -285,7 +287,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
             {loadingGuests ? (
               <LoadingSpinner />
             ) : (
-              <select
+              <Select
                 value={order.reservation_id}
                 onChange={(e) => setOrder({ ...order, reservation_id: e.target.value })}
                 className={field.select}
@@ -296,7 +298,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
                     Room {r.room_assignments?.[0]?.room_number || "—"} — {withGuestTags(r.guest_name, r.guest_tags)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -316,24 +318,24 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
             <div key={index} className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 items-end">
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Clothes{index === 0 && <Tip id="laundry.clothes" />}</label>
-                <select
+                <Select
                   value={row.reference_id}
                   className={field.select}
                   onChange={(e) => setRow(index, { reference_id: e.target.value })}
                 >
                   <option value="">-- Select --</option>
                   {items.map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Type{index === 0 && <Tip id="laundry.type" />}</label>
-                <select
+                <Select
                   value={row.laundry_service_type}
                   className={field.select}
                   onChange={(e) => setRow(index, { laundry_service_type: e.target.value })}
                 >
                   {LAUNDRY_SERVICE_TYPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Number of Items{index === 0 && <Tip id="laundry.count" />}</label>
@@ -400,7 +402,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
           ))}
         </div>
         {folioTab === "in-house" ? (
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.el}>
             <thead>
               <tr className={table.headRow}>
@@ -448,9 +450,9 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -492,7 +494,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {folioTab === "in-house" ? (
           <Pagination page={inHousePage.page} totalPages={inHousePage.totalPages} onPage={inHousePage.setPage} className="my-4" />

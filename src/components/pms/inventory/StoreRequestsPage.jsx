@@ -16,6 +16,7 @@ import { createStoreRequests, fetchRequestable, withdrawStoreRequest } from "@/l
 import SearchField, { matchesSearch } from "@/components/pms/SearchField";
 import { num, RequestsTable } from "./storeRequestUi";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Store Requests (Inventory, Step 4): a department asks the store for stock -
 // the waitron for the Bar and the Kitchen, the front desk for Front office and
@@ -69,14 +70,14 @@ function LineCard({ index, line, items, open, onToggle, onChange, onRemove, canR
             <label htmlFor={`ask-item-${index}`} className={field.label}>
               Item<Tip id="storeRequests.ask.item" />
             </label>
-            <select id={`ask-item-${index}`} value={line.item_id} onChange={set("item_id")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id={`ask-item-${index}`} value={line.item_id} onChange={set("item_id")} className={`${field.select} w-full`} disabled={busy}>
               <option value="">{shown.length ? `Pick an item (${shown.length})` : "No item matches"}</option>
               {shown.map((i) => (
                 <option key={i.id} value={String(i.id)}>
                   {i.name} ({i.unit})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor={`ask-qty-${index}`} className={field.label}>
@@ -178,7 +179,7 @@ function AskDialog({ data, onClose, onDone }) {
           <label htmlFor="ask-dept" className={field.label}>
             For<Tip id="storeRequests.ask.department" />
           </label>
-          <select
+          <Select
             id="ask-dept"
             value={department}
             onChange={(e) => {
@@ -194,7 +195,7 @@ function AskDialog({ data, onClose, onDone }) {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="flex flex-col gap-4">
           {lines.map((line, index) => (

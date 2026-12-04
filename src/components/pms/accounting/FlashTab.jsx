@@ -74,12 +74,12 @@ function Snapshot({ title, tip, rows, total, counts, tab, linkText }) {
                 </div>
                 <div className={`text-lg ${page.muted}`}>{counted(r.count, counts[r.key])}</div>
               </td>
-              <td className={`${table.td} text-right! font-bold`}>{money(r.amount)}</td>
+              <td className={`${table.td} font-bold`}>{money(r.amount)}</td>
             </tr>
           ))}
           <tr className={table.row}>
             <td className={`${table.td} font-bold`}>Total</td>
-            <td className={`${table.td} text-right! font-bold`}>{money(total)}</td>
+            <td className={`${table.td} font-bold`}>{money(total)}</td>
           </tr>
         </tbody>
       </table>
@@ -202,7 +202,7 @@ export default function FlashTab() {
                   <tr className={table.headRow}>
                     <th className={`${table.th} ${table.stickyTh}`}>Figure<Tip id="accounting.flash.col.figure" /></th>
                     {cols.map((c) => (
-                      <th key={`${c.key}-${c.year}`} className={`${table.th} text-right!`}>
+                      <th key={`${c.key}-${c.year}`} className={`${table.th}`}>
                         <div>
                           {c.key === "day" && c.year === "this" && view.date === view.today ? "Today So Far" : c.label}
                           {c.year === "this" && <Tip id={`accounting.flash.col.${c.key}`} />}
@@ -238,7 +238,7 @@ export default function FlashTab() {
                             {cols.map((c) => {
                               const v = l.values[c.i];
                               return (
-                                <td key={c.i} className={`${table.td} text-right! ${l.total ? "font-bold" : ""} ${v < 0 ? "text-red-600" : ""}`}>
+                                <td key={c.i} className={`${table.td} ${l.total ? "font-bold" : ""} ${v < 0 ? "text-red-600" : ""}`}>
                                   {valueText(l.unit, v)}
                                 </td>
                               );

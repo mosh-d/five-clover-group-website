@@ -35,6 +35,8 @@ import Notice from "@/components/pms/Notice";
 import SearchField, { matchesSearch } from "@/components/pms/SearchField";
 import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 const EMPTY_LAUNDRY_FORM = { name: "", wash_and_iron_price: "", ironing_only_price: "" };
 
@@ -250,7 +252,7 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
       </div>
 
       <div className={table.card}>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.el}>
             <thead>
               <tr className={table.headRow}>
@@ -311,7 +313,7 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {canEdit && (
@@ -328,9 +330,9 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label htmlFor="menu-add-charge-type" className={field.label}>Service Charge Is<Tip id="menu.add.serviceChargeType" /></label>
-              <select id="menu-add-charge-type" value={addForm.service_charge_type} onChange={(e) => setAddForm({ ...addForm, service_charge_type: e.target.value })} className={field.select}>
+              <Select id="menu-add-charge-type" value={addForm.service_charge_type} onChange={(e) => setAddForm({ ...addForm, service_charge_type: e.target.value })} className={field.select}>
                 {CHARGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label htmlFor="menu-add-charge" className={field.label}>Service Charge ({addForm.service_charge_type === "percent" ? "%" : "₦"})<Tip id="menu.add.serviceCharge" /></label>
@@ -513,9 +515,9 @@ function MenuItemDialog({ item, label, updateItem, onClose, onDone }) {
         </div>
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
           <DialogField id="menu-edit-charge-type" label="Service Charge Is" tip="menu.add.serviceChargeType">
-            <select id="menu-edit-charge-type" value={form.service_charge_type} onChange={set("service_charge_type")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id="menu-edit-charge-type" value={form.service_charge_type} onChange={set("service_charge_type")} className={`${field.select} w-full`} disabled={busy}>
               {CHARGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
+            </Select>
           </DialogField>
           <DialogField id="menu-edit-service" label={`Service Charge (${form.service_charge_type === "percent" ? "%" : "₦"})`} tip="menu.add.serviceCharge">
             <input id="menu-edit-service" type="number" min="0" max={form.service_charge_type === "percent" ? 100 : undefined} value={form.service_charge} onChange={set("service_charge")} className={field.input} disabled={busy} />
@@ -622,7 +624,7 @@ function StockDialog({ item, recordStock, canEdit, onClose, onDone }) {
         )}
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
           <DialogField id="menu-stock-type" label="Type" tip="menu.stock.type">
-            <select id="menu-stock-type" value={form.movement_type} onChange={set("movement_type")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id="menu-stock-type" value={form.movement_type} onChange={set("movement_type")} className={`${field.select} w-full`} disabled={busy}>
               {Object.entries(STOCK_TYPES)
                 .filter(([k]) => !(fromStore && k === "added"))
                 .map(([k, v]) => (
@@ -630,7 +632,7 @@ function StockDialog({ item, recordStock, canEdit, onClose, onDone }) {
                     {v}
                   </option>
                 ))}
-            </select>
+            </Select>
           </DialogField>
           <DialogField id="menu-stock-qty" label={correction ? "Actual Count" : "Quantity"} tip="menu.stock.quantity">
             <input id="menu-stock-qty" type="number" min="0" value={form.quantity} onChange={set("quantity")} className={field.input} disabled={busy} />
@@ -805,7 +807,7 @@ function LaundrySection({ canEdit }) {
         <LoadingSpinner size="lg" />
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -847,7 +849,7 @@ function LaundrySection({ canEdit }) {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
 

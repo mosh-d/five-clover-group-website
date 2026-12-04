@@ -43,6 +43,8 @@ import {
   saveEmailAutomation,
 } from "@/lib/pms/api/hq-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Email Marketing (owner, 2026-12-01; backend phase-109): offers go only to
 // guests whose latest answer to "Send me offers and news" is yes. Templates
@@ -215,7 +217,7 @@ function TemplateDialog({ template, branches, onClose, onSaved }) {
           <div className="flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-2">
               <label htmlFor="tpl-preview-branch" className={field.label}>As a guest of<Tip id="email.previewBranch" /></label>
-              <select
+              <Select
                 id="tpl-preview-branch"
                 value={previewBranch}
                 onChange={(e) => {
@@ -226,7 +228,7 @@ function TemplateDialog({ template, branches, onClose, onSaved }) {
               >
                 <option value="">Five Clover (the group)</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <p className="text-xl"><span className="font-semibold">Subject:</span> {preview.subject}</p>
@@ -313,7 +315,7 @@ function TemplatesView({ branches, onNotice }) {
         !error && <Spinner />
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -343,7 +345,7 @@ function TemplatesView({ branches, onNotice }) {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {openDialog.kind === "edit" && <TemplateDialog template={openDialog.template} branches={branches} onClose={() => setDialog(null)} onSaved={saved} />}
@@ -530,10 +532,10 @@ function AudienceDialog({ audience, branches, tiers, onClose, onSaved }) {
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aud-month" className={field.label}>Birthday in<Tip id="email.audBirthday" /></label>
-              <select id="aud-month" value={f.birthday_month} onChange={(e) => setF({ ...f, birthday_month: e.target.value })} className={`${field.select} w-full`}>
+              <Select id="aud-month" value={f.birthday_month} onChange={(e) => setF({ ...f, birthday_month: e.target.value })} className={`${field.select} w-full`}>
                 <option value="">Any month</option>
                 {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           {tiers.length > 0 && (
@@ -609,7 +611,7 @@ function AudiencesView({ branches, tiers, onNotice }) {
         !error && <Spinner />
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -641,7 +643,7 @@ function AudiencesView({ branches, tiers, onNotice }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {openDialog.kind === "edit" && <AudienceDialog audience={openDialog.audience} branches={branches} tiers={tiers} onClose={() => setDialog(null)} onSaved={saved} />}
@@ -727,17 +729,17 @@ function CampaignDialog({ campaign, templates, audiences, onClose, onSaved }) {
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="cmp-template" className={field.label}>Template<Tip id="email.cmpTemplate" /></label>
-            <select id="cmp-template" value={form.template_id} onChange={(e) => setForm({ ...form, template_id: e.target.value })} className={`${field.select} w-full`}>
+            <Select id="cmp-template" value={form.template_id} onChange={(e) => setForm({ ...form, template_id: e.target.value })} className={`${field.select} w-full`}>
               <option value="">-- Pick a template --</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            </Select>
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="cmp-audience" className={field.label}>Send to<Tip id="email.cmpAudience" /></label>
-            <select id="cmp-audience" value={form.audience_id} onChange={(e) => setForm({ ...form, audience_id: e.target.value })} className={`${field.select} w-full`}>
+            <Select id="cmp-audience" value={form.audience_id} onChange={(e) => setForm({ ...form, audience_id: e.target.value })} className={`${field.select} w-full`}>
               <option value="">Everyone who said yes</option>
               {audiences.map((a) => <option key={a.id} value={a.id}>{a.name} ({n(a.count)})</option>)}
-            </select>
+            </Select>
           </div>
           <button type="submit" className={`${btn.primary} self-start`}>Review</button>
         </form>
@@ -831,7 +833,7 @@ function RecipientsDialog({ campaign, onClose }) {
       {error && <p className={field.error} role="alert">{error}</p>}
       {rows && (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -856,7 +858,7 @@ function RecipientsDialog({ campaign, onClose }) {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
     </Modal>
@@ -949,7 +951,7 @@ function CampaignsView({ onNotice }) {
         !error && <Spinner />
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -1007,7 +1009,7 @@ function CampaignsView({ onNotice }) {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {openDialog.kind === "edit" && <CampaignDialog campaign={openDialog.campaign} templates={templates} audiences={audiences} onClose={() => setDialog(null)} onSaved={saved} />}
@@ -1070,10 +1072,10 @@ function AutomationDialog({ auto, templates, onClose, onSaved }) {
           </label>
           <div className="flex flex-col gap-2">
             <label htmlFor="auto-template" className={field.label}>Template<Tip id="email.autoTemplate" /></label>
-            <select id="auto-template" value={form.template_id} onChange={(e) => setForm({ ...form, template_id: e.target.value })} className={`${field.select} w-full`}>
+            <Select id="auto-template" value={form.template_id} onChange={(e) => setForm({ ...form, template_id: e.target.value })} className={`${field.select} w-full`}>
               <option value="">-- Pick a template --</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            </Select>
           </div>
           {meta.days && (
             <div className="flex flex-col gap-2">
@@ -1112,7 +1114,7 @@ function AutomationsView({ onNotice }) {
         !error && <Spinner />
       ) : (
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -1145,7 +1147,7 @@ function AutomationsView({ onNotice }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {dialog && (
@@ -1302,15 +1304,15 @@ function EmailSettingsDialog({ settings, onClose, onSaved }) {
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="es-qs" className={field.label}>Quiet from<Tip id="email.quiet" /></label>
-              <select id="es-qs" value={form.quiet_start} onChange={set("quiet_start")} className={`${field.select} w-full`}>
+              <Select id="es-qs" value={form.quiet_start} onChange={set("quiet_start")} className={`${field.select} w-full`}>
                 {hours.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="es-qe" className={field.label}>Quiet until<Tip id="email.quiet" /></label>
-              <select id="es-qe" value={form.quiet_end} onChange={set("quiet_end")} className={`${field.select} w-full`}>
+              <Select id="es-qe" value={form.quiet_end} onChange={set("quiet_end")} className={`${field.select} w-full`}>
                 {hours.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <button type="submit" className={`${btn.primary} self-start`}>Review</button>

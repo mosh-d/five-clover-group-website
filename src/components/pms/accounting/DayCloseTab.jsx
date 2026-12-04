@@ -16,6 +16,7 @@ import { useLiveRefresh } from "@/components/pms/live/PmsLive";
 import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { fetchAccountingDay, fetchAccountingDays, signOffAccountingDay } from "@/lib/pms/api/accounting-api";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Day Close (Accounting, Step 1): each business day (6am to 6am), signed off
 // by the accountant once checked - a record that it was checked, not a lock
@@ -146,7 +147,7 @@ function DayDialog({ date, onClose, onSignedOff }) {
                 Its figures no longer match what was signed off. Check what moved, then sign it off again with a note saying what you checked.
               </p>
               {day.differences.length > 0 && (
-                <div className={table.scroll}>
+                <TableScroll>
                   <table className="w-full text-xl">
                     <thead>
                       <tr className="text-left text-red-800/80">
@@ -174,7 +175,7 @@ function DayDialog({ date, onClose, onSignedOff }) {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               )}
               {day.late_entries.length > 0 && (
                 <div className="flex flex-col gap-2">
@@ -374,8 +375,8 @@ export default function DayCloseTab() {
                 <tr className={table.headRow}>
                   <th className={`${table.th} ${table.stickyTh}`}>Business Day<Tip id="accounting.days.col.day" /></th>
                   <th className={`${table.th} hidden md:table-cell`}>Night Audit<Tip id="accounting.days.col.audit" /></th>
-                  <th className={`${table.th} text-right! hidden md:table-cell`}>Collected<Tip id="accounting.days.col.collected" /></th>
-                  <th className={`${table.th} text-right! hidden md:table-cell`}>Charged<Tip id="accounting.days.col.charged" /></th>
+                  <th className={`${table.th} hidden md:table-cell`}>Collected<Tip id="accounting.days.col.collected" /></th>
+                  <th className={`${table.th} hidden md:table-cell`}>Charged<Tip id="accounting.days.col.charged" /></th>
                   <th className={table.th}>Status<Tip id="accounting.days.col.status" /></th>
                   <th className={table.th}>Actions<Tip id="accounting.days.col.actions" /></th>
                 </tr>
@@ -391,8 +392,8 @@ export default function DayCloseTab() {
                         <span className="text-orange-600 font-semibold">Not run yet</span>
                       )}
                     </td>
-                    <td className={`${table.td} text-right! hidden md:table-cell`}>{money(d.collected)}</td>
-                    <td className={`${table.td} text-right! hidden md:table-cell`}>{money(d.charged)}</td>
+                    <td className={`${table.td} hidden md:table-cell`}>{money(d.collected)}</td>
+                    <td className={`${table.td} hidden md:table-cell`}>{money(d.charged)}</td>
                     <td className={table.td}>
                       <div className="flex flex-col items-start gap-1">
                         <StatusPill status={d.status} />

@@ -28,6 +28,8 @@ import {
 } from "@/lib/pms/api/inventory-api";
 import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // The store's inventory (backend docs/INVENTORY-PLAN.md; owner, 2026-11-04):
 // the store keeper's page - items, receiving from suppliers, issuing to the
@@ -148,14 +150,14 @@ function MovementDialog({ kind, item, data, onClose, onDone }) {
         {kind === "received" && (
           <>
             <Field id="inv-supplier" label="Supplier" tip="inventory.move.supplier">
-              <select id="inv-supplier" value={form.supplier_id} onChange={set("supplier_id")} className={`${field.select} w-full`} disabled={busy}>
+              <Select id="inv-supplier" value={form.supplier_id} onChange={set("supplier_id")} className={`${field.select} w-full`} disabled={busy}>
                 <option value="">Not given</option>
                 {suppliers.map((s) => (
                   <option key={s.id} value={String(s.id)}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field id="inv-cost" label="Cost Each (optional)" tip="inventory.move.unitCost">
               <input id="inv-cost" type="number" min="0" step="any" value={form.unit_cost} onChange={set("unit_cost")} className={field.input} disabled={busy} />
@@ -167,26 +169,26 @@ function MovementDialog({ kind, item, data, onClose, onDone }) {
         )}
         {(kind === "issued" || kind === "returned") && (
           <Field id="inv-dept" label={kind === "issued" ? "To" : "From"} tip="inventory.move.department">
-            <select id="inv-dept" value={form.department} onChange={set("department")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id="inv-dept" value={form.department} onChange={set("department")} className={`${field.select} w-full`} disabled={busy}>
               <option value="">Pick a department</option>
               {Object.entries(data.departments).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
         {kind === "written_off" && (
           <Field id="inv-reason" label="Why" tip="inventory.move.reason">
-            <select id="inv-reason" value={form.reason} onChange={set("reason")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id="inv-reason" value={form.reason} onChange={set("reason")} className={`${field.select} w-full`} disabled={busy}>
               <option value="">Pick a reason</option>
               {Object.entries(data.write_off_reasons).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
         <Field id="inv-note" label="Note (optional)" tip="inventory.move.note">
@@ -256,14 +258,14 @@ function ItemDialog({ item, data, onClose, onDone }) {
         </Field>
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
           <Field id="inv-category" label="Category" tip="inventory.item.category">
-            <select id="inv-category" value={form.category} onChange={set("category")} className={`${field.select} w-full`} disabled={busy}>
+            <Select id="inv-category" value={form.category} onChange={set("category")} className={`${field.select} w-full`} disabled={busy}>
               <option value="">Pick one</option>
               {Object.entries(data.categories).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field id="inv-unit" label="Counted In" tip="inventory.item.unit">
             <input id="inv-unit" type="text" maxLength={30} placeholder="bottle, crate, kg, roll..." value={form.unit} onChange={set("unit")} className={field.input} disabled={busy} />
@@ -273,14 +275,14 @@ function ItemDialog({ item, data, onClose, onDone }) {
           <input id="inv-reorder" type="number" min="0" step="any" value={form.reorder_level} onChange={set("reorder_level")} className={field.input} disabled={busy} />
         </Field>
         <Field id="inv-drink" label="Bar Drink (optional)" tip="inventory.item.drink">
-          <select id="inv-drink" value={form.drink_item_id} onChange={set("drink_item_id")} className={`${field.select} w-full`} disabled={busy}>
+          <Select id="inv-drink" value={form.drink_item_id} onChange={set("drink_item_id")} className={`${field.select} w-full`} disabled={busy}>
             <option value="">Not a bar drink</option>
             {drinks.map((d) => (
               <option key={d.id} value={String(d.id)}>
                 {d.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <ConfirmPanel
           question={editing ? `Save ${form.name || "the item"}?` : `Add ${form.name || "the item"} to the store?`}
@@ -372,7 +374,7 @@ function HistoryDialog({ item, data, onClose }) {
       ) : (
         history && (
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -408,7 +410,7 @@ function HistoryDialog({ item, data, onClose }) {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         )
       )}
@@ -617,14 +619,14 @@ export default function InventoryPage() {
             <div className="flex flex-wrap items-end gap-4">
               <SearchField id="inv-search" value={search} onChange={setSearch} placeholder="Item name" tip="inventory.search" />
               <Field id="inv-filter" label="Category" tip="inventory.filter">
-                <select id="inv-filter" value={category} onChange={(e) => setCategory(e.target.value)} className={field.select}>
+                <Select id="inv-filter" value={category} onChange={(e) => setCategory(e.target.value)} className={field.select}>
                   <option value="">All</option>
                   {Object.entries(data.categories).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <label className="flex items-center gap-2 text-xl pb-3 cursor-pointer">
                 <input type="checkbox" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} className="w-5 h-5" />
@@ -638,7 +640,7 @@ export default function InventoryPage() {
             </div>
 
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -692,7 +694,7 @@ export default function InventoryPage() {
                               )}
                               {/* History sits in More... so a row is one line shorter on a phone (owner, 2026-11-05). */}
                               {canEdit ? (
-                                <select
+                                <Select
                                   aria-label={`More for ${i.name}`}
                                   value=""
                                   onChange={(e) => e.target.value && open(e.target.value, i)}
@@ -705,7 +707,7 @@ export default function InventoryPage() {
                                   {i.is_active && <option value="counted">Count</option>}
                                   <option value="item">Edit</option>
                                   <option value="retire">{i.is_active ? "Retire" : "Bring back"}</option>
-                                </select>
+                                </Select>
                               ) : (
                                 <button type="button" onClick={() => open("history", i)} className={btn.rowSecondary}>
                                   History
@@ -718,7 +720,7 @@ export default function InventoryPage() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </div>
         ) : (
@@ -732,7 +734,7 @@ export default function InventoryPage() {
             )}
             <SearchField id="inv-supplier-search" value={supplierSearch} onChange={setSupplierSearch} placeholder="Supplier, phone or email" tip="inventory.supplierSearch" />
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -777,7 +779,7 @@ export default function InventoryPage() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </div>
         ))

@@ -17,6 +17,7 @@ import { RANGE_PRESETS, presetRange, periodText } from "./format";
 import { Tip } from "@/components/pms/Tip";
 import { ExportActions, ReportScope } from "@/components/pms/ReportExport";
 import { loadDraft, saveDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Metrics (Head Office, owner 2026-10-01): five tabs like a branch's Reports
 // page, and under each a sub-menu (a dropdown on smaller screens) to pick
@@ -134,7 +135,7 @@ export default function MetricsPage() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => go({ tab: tab.key, metric: m.key, branch: "" })}
                 className={`rounded-full border px-5 py-2 text-xl font-semibold cursor-pointer transition-colors ${
-                  active ? "bg-(--text-color) border-(--text-color) text-white" : "border-(--accent-2) text-(--text-color) hover:bg-black/5"
+                  active ? "bg-(--ink) border-(--ink) text-(--on-ink)" : "border-(--accent-2) text-(--text-color) hover:bg-black/5"
                 }`}
               >
                 {m.label}
@@ -144,7 +145,7 @@ export default function MetricsPage() {
         </nav>
         <div className="lg:hidden flex flex-col gap-2">
           <label htmlFor="metric-select" className={field.label}>Metric<Tip id="metrics.select" /></label>
-          <select
+          <Select
             id="metric-select"
             value={metric.key}
             onChange={(e) => go({ tab: tab.key, metric: e.target.value, branch: "" })}
@@ -153,7 +154,7 @@ export default function MetricsPage() {
             {tab.metrics.map((m) => (
               <option key={m.key} value={m.key}>{m.label}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <FilterBar>

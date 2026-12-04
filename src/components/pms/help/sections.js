@@ -268,7 +268,7 @@ export const HELP_SECTIONS = [
     id: "audit-trail",
     icon: IoDocumentTextOutline,
     label: "Audit Trail",
-    summary: "A record of every action taken by staff on this branch's account — who did what, and when. Manager, accountant, and developer visibility only — always read-only, no actions taken from here.",
+    summary: "A record of every action taken by staff on this branch's account — who did what, and when. Every account can read it - always read-only, no actions taken from here.",
     workflow: [
       "Filter by Staff, Role, or Action to narrow the list — all three can be combined at once.",
       "Whose shift a day belongs to is recorded here too (Shift recorded). The front desk and the F&B floor each have their own rota: a receptionist names the receptionist on duty, a waitron names the waitron, and neither can record the other. Whoever recorded it is logged alongside whoever it was recorded against — often different people, since staff resume around 8am while the business day starts at 6am.",

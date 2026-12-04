@@ -25,6 +25,8 @@ import { PmsApiError } from "@/lib/pms/client";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Staff Accounts (Head Office): every branch's staff, and Head Office's own.
 //
@@ -386,13 +388,13 @@ export default function StaffAccountsPage() {
             {loadingBranches ? (
               <LoadingSpinner />
             ) : (
-              <select id="staff-branch" value={selectedBranchId} onChange={(e) => setSelectedBranchId(e.target.value)} className={filter.select}>
+              <Select id="staff-branch" value={selectedBranchId} onChange={(e) => setSelectedBranchId(e.target.value)} className={filter.select}>
                 <option value="">-- Select a branch --</option>
                 <option value={HEAD_OFFICE}>Head Office</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
-              </select>
+              </Select>
             )}
           </FilterField>
         </FilterBar>
@@ -425,7 +427,7 @@ export default function StaffAccountsPage() {
           </p>
         ) : (
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -478,7 +480,7 @@ export default function StaffAccountsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         )}
       </div>
@@ -516,11 +518,11 @@ export default function StaffAccountsPage() {
                   </div>
                   <div className="flex flex-col gap-2">
                     <label htmlFor="staff-role" className={field.label}>Role<Tip id="staffAccounts.role" /></label>
-                    <select id="staff-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={`${field.select} w-full`}>
+                    <Select id="staff-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={`${field.select} w-full`}>
                       {assignableRoles.map((r) => (
                         <option key={r} value={r}>{roleLabel(r)}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   {!isHeadOffice && (
                     <BranchTicks id="staff-branches" branches={branches} value={form.branchIds || []} onChange={(ids) => setForm({ ...form, branchIds: ids })} />
@@ -565,14 +567,14 @@ export default function StaffAccountsPage() {
               {dialog.kind === "role" && (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="staff-new-role" className={field.label}>New role<Tip id="staffAccounts.newRole" /></label>
-                  <select id="staff-new-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={`${field.select} w-full`}>
+                  <Select id="staff-new-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={`${field.select} w-full`}>
                     {assignableRoles.map((r) => (
                       <option key={r} value={r}>
                         {roleLabel(r)}
                         {r === dialog.account.role ? " (current)" : ""}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
 

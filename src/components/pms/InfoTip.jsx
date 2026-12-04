@@ -44,7 +44,7 @@ export function FloatingTip({ tip }) {
     <div
       ref={ref}
       role="tooltip"
-      className="fixed z-[2000] pointer-events-none rounded-lg px-3 py-2 text-lg font-normal normal-case tracking-normal text-left whitespace-normal break-words shadow-lg bg-(--text-color) text-white"
+      className="fixed z-[2000] pointer-events-none rounded-lg px-3 py-2 text-lg font-normal normal-case tracking-normal text-left whitespace-normal break-words shadow-lg bg-(--ink) text-(--on-ink)"
       style={{
         left: 0,
         top: 0,
@@ -75,6 +75,8 @@ export default function InfoTip({ label, text, size = 17, light = false }) {
         tabIndex={0}
         role="img"
         aria-label={text}
+        // The guide (GuidedTour.jsx) reads each tip to explain what it is on.
+        data-info-tip=""
         onPointerEnter={show}
         onPointerLeave={hide}
         onFocus={show}

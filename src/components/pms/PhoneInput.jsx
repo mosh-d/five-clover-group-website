@@ -4,6 +4,7 @@
 // Carried over from the branch PMS's components/shared/PhoneInput.jsx (2026-09-28).
 import { useState } from "react";
 import { COUNTRY_OPTIONS, NG_DIAL, composePhone, parsePhone } from "@/lib/pms/phone-format";
+import Select from "@/components/pms/Select";
 
 /**
  * A phone field that collects the country code explicitly, defaulting to
@@ -65,7 +66,7 @@ export default function PhoneInput({
   return (
     <div className={`flex gap-2 items-stretch ${className}`.trim()}>
       {/* Closed, this shows the dial code alone: "NG (+234)" made the picker
-          wider than the number field beside it. The real <select> is stretched
+          wider than the number field beside it. The real <Select> is stretched
           invisibly over that display, so the dropdown is still the native one —
           where every option keeps its country code, which is what makes a list
           of 200 navigable — and keyboard and mobile behaviour are untouched.
@@ -79,7 +80,7 @@ export default function PhoneInput({
           <span>+{dial}</span>
           <span className="text-[0.6em] leading-none opacity-60">&#9660;</span>
         </div>
-        <select
+        <Select
           aria-label="Country code"
           title="Country code"
           value={dial}
@@ -92,7 +93,7 @@ export default function PhoneInput({
               {country.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <input
         type="tel"

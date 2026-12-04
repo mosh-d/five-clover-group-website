@@ -36,6 +36,8 @@ import {
 import Pagination from "@/components/pms/Pagination";
 import { PAGE_SIZE } from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 const emptyRow = { reference_id: "", laundry_service_type: "wash_and_iron", quantity: 1 };
 const emptyNewFolio = { guest_name: "", guest_phone: "", bill_no: "", rows: [{ ...emptyRow }] };
@@ -244,18 +246,18 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
             <div key={index} className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 items-end">
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Clothes{index === 0 && <Tip id="laundry.clothes" />}</label>
-                <select value={row.reference_id} className={field.select}
+                <Select value={row.reference_id} className={field.select}
                   onChange={(e) => setRow(index, { reference_id: e.target.value })}>
                   <option value="">-- Select --</option>
                   {items.map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Type{index === 0 && <Tip id="laundry.type" />}</label>
-                <select value={row.laundry_service_type} className={field.select}
+                <Select value={row.laundry_service_type} className={field.select}
                   onChange={(e) => setRow(index, { laundry_service_type: e.target.value })}>
                   {SERVICE_TYPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Number of Items{index === 0 && <Tip id="laundry.count" />}</label>
@@ -294,7 +296,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
           <LoadingSpinner size="lg" />
         ) : (
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -338,7 +340,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         )}
         <Pagination page={page} totalPages={totalPages} onPage={setPage} />
@@ -446,18 +448,18 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
                 <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 items-end mt-2">
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>Clothes<Tip id="laundry.clothes" /></label>
-                    <select value={charge.reference_id} className={field.select}
+                    <Select value={charge.reference_id} className={field.select}
                       onChange={(e) => setCharge({ ...charge, reference_id: e.target.value })}>
                       <option value="">-- Select --</option>
                       {items.map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>Type<Tip id="laundry.type" /></label>
-                    <select value={charge.laundry_service_type} className={field.select}
+                    <Select value={charge.laundry_service_type} className={field.select}
                       onChange={(e) => setCharge({ ...charge, laundry_service_type: e.target.value })}>
                       {SERVICE_TYPES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>Number of Items<Tip id="laundry.count" /></label>

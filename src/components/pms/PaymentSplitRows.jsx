@@ -5,6 +5,7 @@
 import { field, btn } from "@/components/pms/ui";
 import { formatPaymentMethod, PAYMENT_METHODS } from "@/lib/pms/format";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
 
 // A guest can pay/deposit partly with one method and partly with another
 // (e.g. ₦30k cash + ₦20k transfer) in a single action — this renders that as
@@ -32,9 +33,9 @@ export default function PaymentSplitRows({ splits, setSplits }) {
           </div>
           <div className="flex flex-col gap-2">
             <label className={field.label}>Method *{i === 0 && <Tip id="split.method" />}</label>
-            <select value={s.payment_method} onChange={(e) => updateSplit(i, { payment_method: e.target.value })} className={field.select}>
+            <Select value={s.payment_method} onChange={(e) => updateSplit(i, { payment_method: e.target.value })} className={field.select}>
               {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{formatPaymentMethod(m)}</option>)}
-            </select>
+            </Select>
           </div>
           {splits.length > 1 && (
             <button type="button" onClick={() => removeSplit(i)} className={btn.rowDanger}>

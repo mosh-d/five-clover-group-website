@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { navGroupLabel, navItemForPath, pageTitle } from "./pmsNavItems";
 import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 
 // Back and forward through the pages visited (owner, 2026-11-26: "add
@@ -51,7 +52,27 @@ function availableSteps() {
 }
 
 const STEP_BUTTON =
-  "inline-flex items-center justify-center rounded-lg p-2 text-(--text-color) transition-colors enabled:hover:bg-black/5 enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--emphasis)";
+  "inline-flex items-center justify-center rounded-full h-[3.6rem] w-[3.6rem] bg-(--card) ring-1 ring-(--accent-2) text-(--text-color) transition-colors enabled:hover:ring-(--emphasis)/50 enabled:hover:text-(--emphasis) enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--emphasis)";
+
+// Where you are: the page's sidebar section, then the page (2026-12-04
+// revamp, so it is always clear which page this is and where it sits).
+function Breadcrumb() {
+  const pathname = usePathname();
+  const item = navItemForPath(pathname);
+  if (!item) return null;
+  const group = navGroupLabel(item);
+  return (
+    <p className="hidden sm:flex items-center gap-2 min-w-0 text-lg">
+      {group && (
+        <>
+          <span className="text-(--text-color)/55 whitespace-nowrap">{group}</span>
+          <IoChevronForward size={14} aria-hidden="true" className="shrink-0 text-(--text-color)/35" />
+        </>
+      )}
+      <span className="font-semibold text-(--black) truncate">{pageTitle(item)}</span>
+    </p>
+  );
+}
 
 // `children`: what shares the row, at its right - who is signed in, and a
 // developer's branch and "view as" (owner, 2026-11-26: moved off the top bar
@@ -62,17 +83,23 @@ export default function HistorySteps({ children }) {
   const canBack = steps.includes("back");
   const canForward = steps.includes("forward");
 
+  // A solid row, never backdrop-blur: a blur makes the row the frame for any
+  // `fixed` dialog opened from inside it (the branch switch's BranchPicker),
+  // which then squeezed into the row's own height with a scrollbar.
   return (
-    <div className="shrink-0 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap border-b border-(--accent-2) px-14 max-sm:px-2 py-3.5 print:hidden">
-    <nav aria-label="Page history" className="flex items-center gap-1">
-      <button type="button" aria-label="Go back" title="Go back" disabled={!canBack} onClick={() => router.back()} className={STEP_BUTTON}>
-        <IoChevronBack size={22} aria-hidden="true" />
-      </button>
-      <button type="button" aria-label="Go forward" title="Go forward" disabled={!canForward} onClick={() => router.forward()} className={STEP_BUTTON}>
-        <IoChevronForward size={22} aria-hidden="true" />
-      </button>
-    </nav>
-    {children && <div className="flex items-center gap-4 flex-wrap justify-end min-w-0 ml-auto">{children}</div>}
+    <div className="shrink-0 flex items-center justify-between gap-x-5 gap-y-2 flex-wrap border-b border-(--accent-2) bg-(--card) px-10 max-sm:px-3 py-3 print:hidden">
+      <div className="flex items-center gap-5 min-w-0">
+        <nav aria-label="Page history" className="flex items-center gap-2">
+          <button type="button" aria-label="Go back" title="Go back" disabled={!canBack} onClick={() => router.back()} className={STEP_BUTTON}>
+            <IoChevronBack size={20} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Go forward" title="Go forward" disabled={!canForward} onClick={() => router.forward()} className={STEP_BUTTON}>
+            <IoChevronForward size={20} aria-hidden="true" />
+          </button>
+        </nav>
+        <Breadcrumb />
+      </div>
+      {children && <div className="flex items-center gap-4 flex-wrap justify-end min-w-0 ml-auto">{children}</div>}
     </div>
   );
 }

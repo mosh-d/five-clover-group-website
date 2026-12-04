@@ -20,6 +20,7 @@ import { fetchRoomDetails } from "@/lib/pms/api/room-data";
 import { fetchDeposits, recordDeposit, refundDeposit } from "@/lib/pms/api/folios-api";
 import { cancelAwaitingDates, createAwaitingDates, fetchAwaitingDates, markAwaitingDated } from "@/lib/pms/api/awaiting-dates-api";
 import { discardDraft, useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Bookings awaiting dates (owner, 2026-11-18; backend phase-100,
 // docs/NO-DATE-RESERVATIONS-PLAN.md): a guest pays before they know when
@@ -104,14 +105,14 @@ function NewDialog({ roomTypes, onClose, onDone }) {
             </label>
             <label className="flex flex-col gap-2">
               <span className={field.label}>Room Type (if known)<Tip id="awaiting.roomType" /></span>
-              <select className={`${field.select} w-full`} value={form.roomTypeId} onChange={set("roomTypeId")}>
+              <Select className={`${field.select} w-full`} value={form.roomTypeId} onChange={set("roomTypeId")}>
                 <option value="">Not decided yet</option>
                 {roomTypes.map((rt) => (
                   <option key={rt.room_type_id} value={rt.room_type_id}>
                     {rt.room_type_name} - {money(rt.base_rate)} a night
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="flex flex-col gap-2">
               <span className={field.label}>Rooms</span>
@@ -390,7 +391,7 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
                   <th className={`${table.th} ${table.stickyTh}`}>Guest<Tip id="awaiting.col.guest" /></th>
                   <th className={table.th}>Kept Since<Tip id="awaiting.col.since" /></th>
                   <th className={table.th}>Room Type<Tip id="awaiting.col.roomType" /></th>
-                  <th className={`${table.th} text-right!`}>Held<Tip id="awaiting.col.held" /></th>
+                  <th className={`${table.th}`}>Held<Tip id="awaiting.col.held" /></th>
                   <th className={table.th}>Note</th>
                   {desk && <th className={table.th}>Actions</th>}
                 </tr>
@@ -413,7 +414,7 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
                       </td>
                       <td className={table.td}>{formatDate(r.created_at)}</td>
                       <td className={table.td}>{r.room_type_name ? `${r.room_type_name}${r.rooms_booked > 1 ? ` × ${r.rooms_booked}` : ""}` : "Not decided yet"}</td>
-                      <td className={`${table.td} text-right! font-semibold`}>{money(r.credit_held)}</td>
+                      <td className={`${table.td} font-semibold`}>{money(r.credit_held)}</td>
                       <td className={`${table.td} whitespace-normal! min-w-[14rem]`}>{r.note || "—"}</td>
                       {desk && (
                         <td className={table.td}>

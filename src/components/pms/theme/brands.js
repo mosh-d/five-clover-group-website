@@ -10,8 +10,9 @@ import ringRubyMark from "@/assets/home/hero/logos/ring-ruby-logo.webp";
 
 // The PMS design system's one source of colour and logo (2026-09-28).
 //
-// Every brand wears the HQ admin's look - dark top bar, beige sidebar, cream
-// page, lighter cream cards - and differs only in colour. So a brand is a
+// Every brand wears the same look - dark top bar, white side panel, a pale
+// wash of the brand's hue for the page, near-white cards (2026-12-04
+// revamp) - and differs only in colour. So a brand is a
 // hue, its own brand colour (emphasis) and accent, and its logos - `logo`
 // for the dark top bar, `logoOnLight`, one colour, for a cream page; everything
 // else is derived from the hue by the HQ admin's own recipe (themeStyle
@@ -83,12 +84,50 @@ export const branchLocationName = (fullName) => {
 // rest of this site names them (--emphasis, --text-color, ...), so the HQ
 // admin's own shared pieces (PageHeading, Modal, PasswordField) take on the
 // brand inside the PMS with no changes of their own.
-export const themeStyle = (brand) => ({
+//
+// The 2026-12-04 revamp (owner: "modern design patterns throughout"): the
+// page is a pale wash of the brand's hue, cards are near-white and lifted by
+// a soft shadow (--shadow-soft) rather than boxed in by a heavy border, and
+// lines are hairlines (--accent-2). The brand's colour is kept for what can
+// be acted on and where you are.
+export const themeStyle = (brand, mode = "light") => (mode === "dark" ? darkStyle(brand) : {
   "--emphasis": brand.emphasis,
+  // What a row's hover and tap tints are mixed from: black on light.
+  "--tint-ink": "#000",
+  // A solid "ink" surface (a chosen chip, a tooltip, the Developer badge)
+  // and the words on it: dark with white words on light; light with dark
+  // words in dark mode - never white on white.
+  "--ink": `hsla(${brand.hue}, 13%, 18%, 1)`,
+  "--on-ink": "#fff",
   "--accent": brand.accent,
   "--text-color": `hsla(${brand.hue}, 13%, 18%, 1)`,
   "--black": "hsla(0, 0%, 2.4%, 1)",
-  "--background-color": `hsla(${brand.hue}, 38%, 94%, 1)`,
-  "--accent-2": `hsla(${brand.hue}, 26%, 84%, 1)`,
-  "--card": `hsla(${brand.hue}, 38%, 97%, 1)`,
+  "--background-color": `hsla(${brand.hue}, 30%, 96%, 1)`,
+  "--accent-2": `hsla(${brand.hue}, 18%, 88%, 1)`,
+  "--card": `hsla(${brand.hue}, 60%, 99.6%, 1)`,
+  // The top bar's own colour, and the side panel's.
+  "--chrome": `hsla(${brand.hue}, 14%, 14%, 1)`,
+  "--shadow-soft": `0 1px 2px hsla(${brand.hue}, 30%, 20%, 0.06), 0 8px 24px -12px hsla(${brand.hue}, 30%, 20%, 0.16)`,
+  "--shadow-lift": `0 2px 4px hsla(${brand.hue}, 30%, 20%, 0.06), 0 24px 48px -16px hsla(${brand.hue}, 30%, 20%, 0.28)`,
+});
+
+// Dark mode (colorMode.js): the same brand on a deep, faintly brand-tinted
+// grey - the page darkest, cards a step up, the top bar and table headings
+// darker still so they stay apart from the cards; text light, headings
+// near-white. The brand's own colour is unchanged, so buttons and the active
+// menu item look the same in both.
+const darkStyle = (brand) => ({
+  "--emphasis": brand.emphasis,
+  "--tint-ink": "#fff",
+  "--ink": `hsla(${brand.hue}, 12%, 88%, 1)`,
+  "--on-ink": `hsla(${brand.hue}, 10%, 8%, 1)`,
+  "--accent": brand.accent,
+  "--text-color": `hsla(${brand.hue}, 10%, 84%, 1)`,
+  "--black": `hsla(${brand.hue}, 20%, 97%, 1)`,
+  "--background-color": `hsla(${brand.hue}, 9%, 8%, 1)`,
+  "--accent-2": `hsla(${brand.hue}, 8%, 22%, 1)`,
+  "--card": `hsla(${brand.hue}, 8%, 12.5%, 1)`,
+  "--chrome": `hsla(${brand.hue}, 10%, 4.5%, 1)`,
+  "--shadow-soft": "0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6)",
+  "--shadow-lift": "0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.75)",
 });

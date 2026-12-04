@@ -20,8 +20,8 @@ import { IoClose } from "react-icons/io5";
 //
 // `tone`: "success" (default), or "error" - an error stays until dismissed.
 const TONES = {
-  success: { box: "bg-green-100 border-green-400 text-green-700", close: "text-green-700 hover:text-green-900" },
-  error: { box: "bg-red-100 border-red-400 text-red-700", close: "text-red-700 hover:text-red-900" },
+  success: { box: "bg-green-50 border-green-300 text-green-800", close: "text-green-700 hover:text-green-900" },
+  error: { box: "bg-red-50 border-red-300 text-red-700", close: "text-red-700 hover:text-red-900" },
 };
 
 export default function Toast({ message, onClose, tone = "success" }) {
@@ -42,7 +42,7 @@ export default function Toast({ message, onClose, tone = "success" }) {
   return createPortal(
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`fixed top-[15rem] right-6 z-[2500] max-w-[min(32rem,calc(100vw-3rem))] border px-6 py-4 rounded-xl flex items-center gap-4 shadow-lg ${t.box}`}
+      className={`fixed top-[13rem] right-6 z-[2500] max-w-[min(36rem,calc(100vw-3rem))] border border-l-4 px-6 py-4 rounded-2xl flex items-center gap-4 shadow-(--shadow-lift) backdrop-blur ${t.box}`}
     >
       <span className="text-xl font-bold">{message}</span>
       <button onClick={onClose} aria-label="Dismiss" className={`shrink-0 cursor-pointer ${t.close}`}>

@@ -39,6 +39,8 @@ import { money, formatDate } from "@/lib/pms/format";
 import GuestName from "@/components/pms/GuestName";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 const roomStatusKey = (roomTypeId, roomNumber) => `${roomTypeId}::${roomNumber}`;
 
 const isOverdue = (checkOut) => checkOut && hasPassedNoonCutoff(checkOut);
@@ -405,18 +407,18 @@ export default function AdminInHousePage() {
         <PageHeader icon={IoHomeOutline} tipId="inHouse.page" title="In-House Guests">
           <FilterBar>
             <FilterField label="Room Category" htmlFor="inhouse-room-type">
-              <select id="inhouse-room-type" value={roomTypeFilter} onChange={(e) => setRoomTypeFilter(e.target.value)} className={filter.select}>
+              <Select id="inhouse-room-type" value={roomTypeFilter} onChange={(e) => setRoomTypeFilter(e.target.value)} className={filter.select}>
                 <option value="all">All Room Categories</option>
                 {roomTypeOptions.map((rt) => (
                   <option key={rt.id} value={rt.id}>{rt.name}</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
           </FilterBar>
         </PageHeader>
 
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -473,7 +475,7 @@ export default function AdminInHousePage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </div>
 
@@ -616,7 +618,7 @@ export default function AdminInHousePage() {
                 {loadingRoomTypeChoices ? (
                   <LoadingSpinner />
                 ) : (
-                  <select
+                  <Select
                     value={selectedNewRoomTypeId}
                     onChange={(e) => setSelectedNewRoomTypeId(e.target.value)}
                     className={field.select}
@@ -629,7 +631,7 @@ export default function AdminInHousePage() {
                           {rt.room_type_name} — {rt.available_rooms} available
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 )}
                 {selectedNewRoomTypeId && (
                   <>
@@ -645,7 +647,7 @@ export default function AdminInHousePage() {
                           );
                           return (
                             <div key={index} className="flex gap-3 flex-nowrap items-center">
-                              <select
+                              <Select
                                 value={value}
                                 onChange={(e) => setNewTypeRoomSlots((prev) => prev.map((v, i) => (i === index ? e.target.value : v)))}
                                 className={field.select}
@@ -656,7 +658,7 @@ export default function AdminInHousePage() {
                                     {roomOptionText(r)}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                               {newTypeRoomSlots.length > 1 && (
                                 <button type="button" onClick={() => setNewTypeRoomSlots((prev) => prev.filter((_, i) => i !== index))} className={btn.rowSecondary}>
                                   Remove

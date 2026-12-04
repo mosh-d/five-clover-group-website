@@ -17,7 +17,7 @@ const STYLES = {
   released: "bg-gray-100 text-gray-600",
   manager: "bg-purple-100 text-purple-700",
   receptionist: "bg-blue-100 text-blue-700",
-  developer: "bg-slate-800 text-white",
+  developer: "bg-(--ink) text-(--on-ink)",
   accountant: "bg-teal-100 text-teal-700",
   waitron: "bg-amber-100 text-amber-700",
   storekeeper: "bg-orange-100 text-orange-700",
@@ -46,8 +46,11 @@ const STYLES = {
 export default function StatusBadge({ status, className = "" }) {
   if (!status) return null;
   const style = STYLES[String(status).toLowerCase()] || "bg-gray-100 text-gray-600";
+  // A soft pill with a dot of its own colour and a hairline of it (2026-12-04
+  // revamp), so statuses scan down a column at a glance.
   return (
-    <span className={`inline-block px-3 py-2 rounded-full text-lg font-bold capitalize leading-tight whitespace-nowrap ${style} ${className}`}>
+    <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-lg font-bold capitalize leading-tight whitespace-nowrap ring-1 ring-inset ring-current/15 ${style} ${className}`}>
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-current opacity-70" />
       {status}
     </span>
   );

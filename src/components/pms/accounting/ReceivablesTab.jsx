@@ -350,7 +350,7 @@ export default function ReceivablesTab() {
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Guest<Tip id="accounting.receivables.col.guest" /></th>
                         <th className={table.th}>Left<Tip id="accounting.receivables.col.left" /></th>
-                        <th className={`${table.th} text-right!`}>Owes<Tip id="accounting.receivables.col.owes" /></th>
+                        <th className={`${table.th}`}>Owes<Tip id="accounting.receivables.col.owes" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Last Payment<Tip id="accounting.receivables.col.lastPayment" /></th>
                         <th className={`${table.th} hidden lg:table-cell`}>Latest Note<Tip id="accounting.receivables.col.note" /></th>
                         <th className={table.th}>Actions<Tip id="accounting.receivables.col.actions" /></th>
@@ -364,7 +364,7 @@ export default function ReceivablesTab() {
                             <div>{formatDate(`${c.owed_since}T12:00:00Z`)}</div>
                             <div className={`text-lg ${c.days > 30 ? "text-red-600 font-semibold" : page.muted}`}>{ago(c.days)}</div>
                           </td>
-                          <td className={`${table.td} text-right! font-bold text-red-600`}>
+                          <td className={`${table.td} font-bold text-red-600`}>
                             {money(c.guest_due)}
                             <DebtByAccount accounts={c.accounts} />
                           </td>
@@ -395,7 +395,7 @@ export default function ReceivablesTab() {
                         <th className={`${table.th} ${table.stickyTh}`}>Guest<Tip id="accounting.receivables.col.guest" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Room<Tip id="accounting.receivables.col.room" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Due Out<Tip id="accounting.receivables.col.dueOut" /></th>
-                        <th className={`${table.th} text-right!`}>Owes Now<Tip id="accounting.receivables.col.owesNow" /></th>
+                        <th className={`${table.th}`}>Owes Now<Tip id="accounting.receivables.col.owesNow" /></th>
                         <th className={`${table.th} hidden lg:table-cell`}>Latest Note<Tip id="accounting.receivables.col.note" /></th>
                         <th className={table.th}>Actions<Tip id="accounting.receivables.col.actions" /></th>
                       </tr>
@@ -406,7 +406,7 @@ export default function ReceivablesTab() {
                           <td className={`${table.td} ${table.stickyTd}`}>{guestCell(g)}</td>
                           <td className={`${table.td} hidden md:table-cell`}>{g.rooms || "-"}</td>
                           <td className={`${table.td} hidden md:table-cell`}>{formatDate(g.check_out)}</td>
-                          <td className={`${table.td} text-right! font-bold text-red-600`}>
+                          <td className={`${table.td} font-bold text-red-600`}>
                             {money(g.guest_due)}
                             <DebtByAccount accounts={g.accounts} />
                           </td>
@@ -440,7 +440,7 @@ export default function ReceivablesTab() {
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Bill<Tip id="accounting.receivables.col.bill" /></th>
                         <th className={table.th}>Opened<Tip id="accounting.receivables.col.opened" /></th>
-                        <th className={`${table.th} text-right!`}>Owes<Tip id="accounting.receivables.col.owes" /></th>
+                        <th className={`${table.th}`}>Owes<Tip id="accounting.receivables.col.owes" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Last Payment<Tip id="accounting.receivables.col.lastPayment" /></th>
                         <th className={`${table.th} hidden lg:table-cell`}>Latest Note<Tip id="accounting.receivables.col.note" /></th>
                         <th className={table.th}>Actions<Tip id="accounting.receivables.col.actions" /></th>
@@ -459,7 +459,7 @@ export default function ReceivablesTab() {
                             <div>{formatDate(`${n.owed_since}T12:00:00Z`)}</div>
                             <div className={`text-lg ${n.days > 30 ? "text-red-600 font-semibold" : page.muted}`}>{ago(n.days)}</div>
                           </td>
-                          <td className={`${table.td} text-right! font-bold text-red-600`}>{money(n.balance)}</td>
+                          <td className={`${table.td} font-bold text-red-600`}>{money(n.balance)}</td>
                           <td className={`${table.td} hidden md:table-cell`}><LastPayment payment={n.last_payment} /></td>
                           <td className={`${table.td} hidden lg:table-cell`}><LatestNote note={n.latest_note} /></td>
                           <td className={table.td}>{actions(n, { statement: false })}</td>

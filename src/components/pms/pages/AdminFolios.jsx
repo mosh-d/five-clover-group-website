@@ -54,6 +54,8 @@ import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import { startWalkInFor } from "@/components/pms/pages/AdminCheckIns";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // No laundry: it is posted from Laundry Sales, a garment at a time and
 // priced from the laundry list, and the server refuses a laundry charge
@@ -786,12 +788,12 @@ export default function AdminFoliosPage() {
           <FilterBar>
             {!isWaitstaffSession && subTab === "all" && !searchTerm && (
               <FilterField label="Status" tip="folios.statusFilter" htmlFor="folios-status">
-                <select id="folios-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filter.select}>
+                <Select id="folios-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filter.select}>
                   <option value="all">All Statuses</option>
                   <option value="open">Open</option>
                   <option value="pending">Pending</option>
                   <option value="closed">Closed</option>
-                </select>
+                </Select>
               </FilterField>
             )}
 
@@ -831,7 +833,7 @@ export default function AdminFoliosPage() {
         )}
 
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -921,7 +923,7 @@ export default function AdminFoliosPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
 
         {subTab === "all" && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
@@ -1338,7 +1340,7 @@ export default function AdminFoliosPage() {
                               whose two stays never matched to one account. It settles whatever that folio owes, and
                               the rest stays claimable there.
                             </p>
-                            <select value={transferTo} onChange={(e) => setTransferTo(e.target.value)} className={field.select}>
+                            <Select value={transferTo} onChange={(e) => setTransferTo(e.target.value)} className={field.select}>
                               <option value="">Choose the folio to move it to…</option>
                               {inHouseOptions.map((r) => (
                                 <option key={r.id} value={r.id}>
@@ -1349,7 +1351,7 @@ export default function AdminFoliosPage() {
                                   {r.booking_reference ? ` · ${r.booking_reference}` : ""}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                             <div className="flex gap-3 flex-wrap">
                               <button
                                 onClick={() => handleTransferCredit(c.id)}
@@ -1459,21 +1461,21 @@ export default function AdminFoliosPage() {
                     <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Charge Type<Tip id="folios.chargeType" /></label>
-                        <select
+                        <Select
                           value={itemForm.item_type}
                           onChange={(e) => setItemForm({ ...itemForm, item_type: e.target.value, description: "", amount: "" })}
                           className={field.select}
                         >
                           {allowedChargeTypes.map((t) => <option key={t} value={t}>{CHARGE_TYPE_LABELS[t]}</option>)}
-                        </select>
+                        </Select>
                       </div>
                       {chargeNeedsAccount && (
                         <div className="flex flex-col gap-2">
                           <label className={field.label}>Account *<Tip id="folios.chargeAccount" /></label>
-                          <select value={itemForm.account} onChange={(e) => setItemForm({ ...itemForm, account: e.target.value })} className={field.select}>
+                          <Select value={itemForm.account} onChange={(e) => setItemForm({ ...itemForm, account: e.target.value })} className={field.select}>
                             <option value="">Choose...</option>
                             {ACCOUNTS.map((a) => <option key={a} value={a}>{ACCOUNT_LABELS[a]}</option>)}
-                          </select>
+                          </Select>
                         </div>
                       )}
                       <div className="flex flex-col gap-2">
@@ -1488,28 +1490,28 @@ export default function AdminFoliosPage() {
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Tax ({itemForm.tax_mode === "percentage" ? "%" : "₦"})<Tip id="folios.tax" /></label>
                         <div className="flex flex-col gap-2">
-                          <select
+                          <Select
                             value={itemForm.tax_mode}
                             onChange={(e) => setItemForm({ ...itemForm, tax_mode: e.target.value })}
                             className={`${field.select} w-auto`}
                           >
                             <option value="fixed">Fixed (₦)</option>
                             <option value="percentage">Percentage (%)</option>
-                          </select>
+                          </Select>
                           <input type="number" min="0" max={adjustmentMax(itemForm.tax_mode)} value={itemForm.tax} onChange={(e) => setItemForm({ ...itemForm, tax: e.target.value })} className={field.input} />
                         </div>
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Discount ({itemForm.discount_mode === "percentage" ? "%" : "₦"})<Tip id="folios.discount" /></label>
                         <div className="flex flex-col gap-2">
-                          <select
+                          <Select
                             value={itemForm.discount_mode}
                             onChange={(e) => setItemForm({ ...itemForm, discount_mode: e.target.value })}
                             className={`${field.select} w-auto`}
                           >
                             <option value="fixed">Fixed (₦)</option>
                             <option value="percentage">Percentage (%)</option>
-                          </select>
+                          </Select>
                           <input type="number" min="0" max={adjustmentMax(itemForm.discount_mode)} value={itemForm.discount} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value })} className={field.input} />
                         </div>
                       </div>
@@ -1602,14 +1604,14 @@ export default function AdminFoliosPage() {
                     {byAccount && (
                       <div className="flex flex-col gap-2 max-w-[32rem]">
                         <label className={field.label}>Paying For *<Tip id="folios.payingFor" /></label>
-                        <select value={paymentForm.account} onChange={(e) => setPaymentForm({ ...paymentForm, account: e.target.value })} className={field.select}>
+                        <Select value={paymentForm.account} onChange={(e) => setPaymentForm({ ...paymentForm, account: e.target.value })} className={field.select}>
                           <option value="">Choose...</option>
                           {ACCOUNTS.map((a) => (
                             <option key={a} value={a}>
                               {ACCOUNT_LABELS[a]} - owes {money(Math.max(0, Number(selectedFolio.accounts[a]?.guest_due || 0)))}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     )}
                     <PaymentSplitRows splits={paymentForm.splits} setSplits={(splits) => setPaymentForm({ ...paymentForm, splits })} />
@@ -1618,14 +1620,14 @@ export default function AdminFoliosPage() {
                         <div className="flex flex-col gap-2">
                           <label className={field.label}>Tax ({paymentForm.tax_mode === "percentage" ? "%" : "₦"}) — optional<Tip id="folios.paymentTax" /></label>
                           <div className="flex flex-col gap-2">
-                            <select
+                            <Select
                               value={paymentForm.tax_mode}
                               onChange={(e) => setPaymentForm({ ...paymentForm, tax_mode: e.target.value })}
                               className={`${field.select} w-auto`}
                             >
                               <option value="fixed">Fixed (₦)</option>
                               <option value="percentage">Percentage (%)</option>
-                            </select>
+                            </Select>
                             <input
                               type="number"
                               min="0"
@@ -1639,14 +1641,14 @@ export default function AdminFoliosPage() {
                         <div className="flex flex-col gap-2">
                           <label className={field.label}>Discount ({paymentForm.discount_mode === "percentage" ? "%" : "₦"}) — optional<Tip id="folios.paymentDiscount" /></label>
                           <div className="flex flex-col gap-2">
-                            <select
+                            <Select
                               value={paymentForm.discount_mode}
                               onChange={(e) => setPaymentForm({ ...paymentForm, discount_mode: e.target.value })}
                               className={`${field.select} w-auto`}
                             >
                               <option value="fixed">Fixed (₦)</option>
                               <option value="percentage">Percentage (%)</option>
-                            </select>
+                            </Select>
                             <input
                               type="number"
                               min="0"
@@ -1704,14 +1706,14 @@ export default function AdminFoliosPage() {
                     {byAccount && (
                       <div className="flex flex-col gap-2 max-w-[32rem]">
                         <label className={field.label}>Refund From *<Tip id="folios.refundFrom" /></label>
-                        <select value={refundForm.account} onChange={(e) => setRefundForm({ ...refundForm, account: e.target.value })} className={field.select}>
+                        <Select value={refundForm.account} onChange={(e) => setRefundForm({ ...refundForm, account: e.target.value })} className={field.select}>
                           <option value="">Choose...</option>
                           {ACCOUNTS.filter((a) => accountCredit(a) > 0).map((a) => (
                             <option key={a} value={a}>
                               {ACCOUNT_LABELS[a]} - credit {money(accountCredit(a))}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
@@ -1727,9 +1729,9 @@ export default function AdminFoliosPage() {
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Method *<Tip id="folios.refundMethod" /></label>
-                        <select value={refundForm.payment_method} onChange={(e) => setRefundForm({ ...refundForm, payment_method: e.target.value })} className={field.select}>
+                        <Select value={refundForm.payment_method} onChange={(e) => setRefundForm({ ...refundForm, payment_method: e.target.value })} className={field.select}>
                           {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{formatPaymentMethod(m)}</option>)}
-                        </select>
+                        </Select>
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Receipt Number<Tip id="folios.refundReceipt" /></label>

@@ -14,6 +14,8 @@ import { btn, card, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, formatTime, money } from "@/lib/pms/format";
 import { cancelPaidOut, declareCashUp, fetchMyCashUp, recordPaidOut } from "@/lib/pms/api/cash-up-api";
 import { discardDraft, useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Cash-Up (Accounting, Step 2; owner, 2026-10-08) - a receptionist's or
 // waitron's own page. They count the cash in their drawer and submit it, for
@@ -199,12 +201,12 @@ function PaidOutDialog({ categories, onClose, onDone }) {
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="paidout-category" className={field.label}>What For<Tip id="cashUp.paidOut.category" /></label>
-          <select id="paidout-category" value={form.category} onChange={(e) => set({ category: e.target.value })} className={field.select} disabled={busy || confirming}>
+          <Select id="paidout-category" value={form.category} onChange={(e) => set({ category: e.target.value })} className={field.select} disabled={busy || confirming}>
             <option value="">Select</option>
             {categories.map((c) => (
               <option key={c.key} value={c.key}>{c.label}</option>
             ))}
-          </select>
+          </Select>
         </div>
         {form.category === "other" && (
           <div className="flex flex-col gap-2">
@@ -360,7 +362,7 @@ export default function CashUpPage() {
 
             <div className="flex flex-col gap-2">
               <label htmlFor="cashup-day" className={field.label}>Business Day<Tip id="cashUp.day" /></label>
-              <select
+              <Select
                 id="cashup-day"
                 value={data.date}
                 onChange={(e) => {
@@ -371,7 +373,7 @@ export default function CashUpPage() {
               >
                 <option value={data.today}>Today, {dayText(data.today)}</option>
                 <option value={data.yesterday}>Yesterday, {dayText(data.yesterday)}</option>
-              </select>
+              </Select>
             </div>
 
             {/* Keyed on what was saved, so the form starts again from it once the save comes back. */}
@@ -397,12 +399,12 @@ export default function CashUpPage() {
                 <p className={`text-xl ${page.muted}`}>No paid-outs this day.</p>
               ) : (
                 <div className={table.card}>
-                  <div className={table.scroll}>
+                  <TableScroll>
                     <table className={table.el}>
                       <thead>
                         <tr className={table.headRow}>
                           <th className={`${table.th} ${table.stickyTh}`}>What For<Tip id="cashUp.paidOut.col.what" /></th>
-                          <th className={`${table.th} text-right!`}>Amount<Tip id="cashUp.paidOut.col.amount" /></th>
+                          <th className={`${table.th}`}>Amount<Tip id="cashUp.paidOut.col.amount" /></th>
                           <th className={`${table.th} hidden md:table-cell`}>Voucher<Tip id="cashUp.paidOut.col.voucher" /></th>
                           <th className={`${table.th} hidden md:table-cell`}>Time<Tip id="cashUp.paidOut.col.time" /></th>
                           <th className={table.th}>Actions<Tip id="cashUp.paidOut.col.actions" /></th>
@@ -415,7 +417,7 @@ export default function CashUpPage() {
                               <div>{p.label}</div>
                               {p.note && <div className={`text-lg whitespace-normal ${page.muted}`}>{p.note}</div>}
                             </td>
-                            <td className={`${table.td} text-right! ${p.cancelled_at ? `line-through ${page.muted}` : ""}`}>{money(p.amount)}</td>
+                            <td className={`${table.td} ${p.cancelled_at ? `line-through ${page.muted}` : ""}`}>{money(p.amount)}</td>
                             <td className={`${table.td} hidden md:table-cell`}>{p.voucher_number || "-"}</td>
                             <td className={`${table.td} hidden md:table-cell`}>{formatTime(p.created_at)}</td>
                             <td className={table.td}>
@@ -431,7 +433,7 @@ export default function CashUpPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 </div>
               )}
               {active.length > 0 && (

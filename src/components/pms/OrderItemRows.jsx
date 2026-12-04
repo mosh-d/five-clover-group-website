@@ -7,6 +7,7 @@ import { IoChevronDown, IoChevronForward } from "react-icons/io5";
 import { btn, field } from "@/components/pms/ui";
 import { money } from "@/lib/pms/format";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
 
 // The item lines of one bill, shared by Guest Sales and Non-Guest Sales —
 // both post the same food/drink lines, and Non-Guest additionally has the
@@ -116,7 +117,7 @@ export default function OrderItemRows({
               <div className="flex flex-col gap-4 px-5 pb-5 pt-1">
                 <div className="flex flex-col gap-2">
                   <label className={field.label}>Kind<Tip id="order.kind" /></label>
-                  <select
+                  <Select
                     value={row.item_kind}
                     onChange={(e) =>
                       onUpdate(index, {
@@ -130,18 +131,18 @@ export default function OrderItemRows({
                   >
                     <option value="food">Food</option>
                     <option value="drink">Drink</option>
-                  </select>
+                  </Select>
                 </div>
                 <div className="flex flex-col gap-2">
                   <label className={field.label}>Item<Tip id="order.item" /></label>
-                  <select
+                  <Select
                     value={row.reference_id}
                     onChange={(e) => onUpdate(index, { reference_id: e.target.value })}
                     className={field.select}
                   >
                     <option value="">Select an item</option>
                     {menuFor(row.item_kind).map((i) => <option key={i.id} value={i.id}>{i.name} &mdash; {money(i.price)}</option>)}
-                  </select>
+                  </Select>
                   {!row.reference_id && (
                     <p className="text-lg text-[color:var(--text-color)]/60">Pick an item, or remove this line, to post the bill.</p>
                   )}

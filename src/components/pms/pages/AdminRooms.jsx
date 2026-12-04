@@ -22,6 +22,8 @@ import ManagerOnlyTag from "@/components/pms/ManagerOnlyTag";
 import { currentBranchId } from "@/lib/pms/session";
 import { Tip } from "@/components/pms/Tip";
 import WebsiteFullyBooked, { FullyBookedTag } from "@/components/pms/rooms/WebsiteFullyBooked";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // ─── API Setup ────────────────────────────────────────────────────────────────
 
@@ -301,7 +303,6 @@ function ViewRoomModal({
   const [updatingCapacity, setUpdatingCapacity] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   // Reducing capacity can delete room_inventory rows outright (see
   // updateRoomCapacity on the backend) — confirm before firing, same as the
   // room-status confirmation below.
@@ -373,53 +374,18 @@ function ViewRoomModal({
   // Setting a room out of order, saying why (Step 4).
   const [settingOutOfOrder, setSettingOutOfOrder] = useState(null);
 
-  // Safety fetches after data update - ensures consistency
-  const runSafetyFetches = async () => {
-    console.log(`🔍 [ViewRoomModal] Starting safety fetches for room ${room.room_type_id}...`);
-
-    // Lock UI during entire safety fetch period (6 seconds total)
-    setRefreshing(true);
-    console.log('🔒 [ViewRoomModal] UI locked - safety fetches in progress');
-
-    // First refresh after 500ms (immediate)
-    setTimeout(async () => {
-      console.log(`🔄 [ViewRoomModal] First safety fetch for room ${room.room_type_id}...`);
-      const freshData = await onRefreshRoom(room.room_type_id);
-      if (freshData) {
-        console.log(`✅ [ViewRoomModal] First safety fetch complete, updating capacity from ${capacityInput} to ${freshData.max_capacity}`);
-        setCapacityInput(String(freshData.max_capacity ?? ""));
-        setPriceInput(String(freshData.base_rate ?? ""));
-        setBreakfastPriceInput(String(freshData.breakfast_rate ?? "0"));
-      }
-    }, 500);
-
-    // Second refresh after 3s (ensure consistency)
-    setTimeout(async () => {
-      console.log(`🔄 [ViewRoomModal] Second safety fetch for room ${room.room_type_id}...`);
-      const freshData = await onRefreshRoom(room.room_type_id);
-      if (freshData) {
-        console.log(`✅ [ViewRoomModal] Second safety fetch complete, updating capacity to ${freshData.max_capacity}`);
-        setCapacityInput(String(freshData.max_capacity ?? ""));
-        setPriceInput(String(freshData.base_rate ?? ""));
-        setBreakfastPriceInput(String(freshData.breakfast_rate ?? "0"));
-      }
-    }, 3000);
-
-    // Final refresh after 6s (ensure consistency) - then unlock UI
-    setTimeout(async () => {
-      console.log(`🔄 [ViewRoomModal] Final safety fetch for room ${room.room_type_id}...`);
-      const freshData = await onRefreshRoom(room.room_type_id);
-      if (freshData) {
-        console.log(`✅ [ViewRoomModal] Final safety fetch complete, capacity confirmed as ${freshData.max_capacity}`);
-        setCapacityInput(String(freshData.max_capacity ?? ""));
-        setPriceInput(String(freshData.base_rate ?? ""));
-        setBreakfastPriceInput(String(freshData.breakfast_rate ?? "0"));
-      }
-
-      // Unlock UI after all safety fetches complete
-      setRefreshing(false);
-      console.log('🔓 [ViewRoomModal] UI unlocked - safety fetches complete');
-    }, 6000);
+  // After a change is saved, the room's figures are read back once. The
+  // server answers only after it has saved, so one read is the saved state;
+  // the old three reads over six seconds, with the fields locked and
+  // "Syncing..." on the button meanwhile, did nothing more (owner,
+  // 2026-12-04: "Remove that syncing behavior when we update room prices").
+  const readRoomBack = async () => {
+    const freshData = await onRefreshRoom(room.room_type_id);
+    if (freshData) {
+      setCapacityInput(String(freshData.max_capacity ?? ""));
+      setPriceInput(String(freshData.base_rate ?? ""));
+      setBreakfastPriceInput(String(freshData.breakfast_rate ?? "0"));
+    }
   };
 
   const handleUpdatePrice = async () => {
@@ -453,7 +419,7 @@ function ViewRoomModal({
       console.log("AdminRooms: Update price response:", res.data);
       onSuccess(res.data?.message || "Price updated successfully!");
       // Run safety fetches to ensure data consistency instead of closing immediately
-      runSafetyFetches();
+      readRoomBack();
     } catch (err) {
       console.error("AdminRooms: Error updating price:", {
         message: err.message,
@@ -507,7 +473,7 @@ function ViewRoomModal({
 
       onSuccess(msg || "Capacity updated successfully!");
       // Run safety fetches to ensure data consistency instead of closing immediately
-      runSafetyFetches();
+      readRoomBack();
     } catch (err) {
       console.error("AdminRooms: Error updating capacity:", {
         message: err.message,
@@ -542,7 +508,7 @@ function ViewRoomModal({
       if (res.data?.amenities !== undefined) {
         setDetailsForm((f) => ({ ...f, amenities: res.data.amenities }));
       }
-      runSafetyFetches();
+      readRoomBack();
     } catch (err) {
       onError(err.response?.data?.message || "Failed to update room details.");
     } finally {
@@ -825,7 +791,7 @@ function ViewRoomModal({
                     Make ready
                   </button>
                 )}
-                <select
+                <Select
                   value={r.manual_status}
                   disabled={statusUpdatingId === r.room_inventory_id}
                   onChange={(e) =>
@@ -837,7 +803,7 @@ function ViewRoomModal({
                   <option value="out_of_order">Out of Order</option>
                   <option value="complementary">Complementary</option>
                   <option value="reserved">Reserved</option>
-                </select>
+                </Select>
                 </div>
               </div>
             ))}
@@ -903,16 +869,15 @@ function ViewRoomModal({
             type="number"
             value={capacityInput}
             onChange={(e) => setCapacityInput(e.target.value)}
-            className={`${field.input} ${refreshing ? "opacity-70" : ""}`}
-            disabled={refreshing}
+            className={field.input}
             min="1"
           />
           <button
             onClick={handleUpdateCapacity}
-            disabled={updatingCapacity || refreshing}
+            disabled={updatingCapacity}
             className={`${btn.primary} whitespace-nowrap`}
           >
-            {updatingCapacity ? "..." : refreshing ? "Syncing..." : "Update"}
+            {updatingCapacity ? "..." : "Update"}
           </button>
         </div>
         )}
@@ -1279,7 +1244,6 @@ export default function AdminRoomsPage() {
   const [updatingInlinePrice, setUpdatingInlinePrice] = useState(null);
 
   // WebSocket update lock - prevents editing during safety fetches
-  const [webSocketUpdating, setWebSocketUpdating] = useState(false);
 
   const showSuccess = (msg) => {
     console.log("AdminRooms: ✅ Success:", msg);
@@ -1401,39 +1365,13 @@ export default function AdminRoomsPage() {
     setSearchParams({}, { replace: true });
   }, [loading, rooms, searchParams, setSearchParams]);
 
-  // WebSocket handler - refetch data when rooms are updated (with multiple safety fetches for reliability)
-  const handleRoomsUpdated = useCallback((data) => {
-    console.log('📡 [AdminRooms] WebSocket update received at:', new Date().toISOString());
-    console.log('📡 [AdminRooms] WebSocket data:', data);
-
-    // Lock editing during WebSocket updates
-    setWebSocketUpdating(true);
-    console.log('🔒 [AdminRooms] Editing locked - WebSocket update in progress');
-
-    // First fetch after 2 seconds (immediate response)
-    setTimeout(() => {
-      console.log('🔄 [AdminRooms] Starting first safety fetch...');
-      fetchRooms(true);
-      console.log('🔄 [AdminRooms] First safety fetch triggered');
-    }, 2000);
-
-    // Second verification fetch after 6 seconds (ensure consistency)
-    setTimeout(() => {
-      console.log('🔄 [AdminRooms] Starting verification fetch...');
-      fetchRooms(true);
-      console.log('🔄 [AdminRooms] Verification fetch triggered');
-    }, 6000);
-
-    // Final verification fetch after 10 seconds (ensure consistency) - then unlock editing
-    setTimeout(() => {
-      console.log('🔄 [AdminRooms] Starting final safety fetch...');
-      fetchRooms(true);
-      console.log('🔄 [AdminRooms] Final safety fetch triggered');
-
-      // Unlock editing after all safety fetches complete
-      setWebSocketUpdating(false);
-      console.log('🔓 [AdminRooms] Editing unlocked - WebSocket update complete');
-    }, 10000);
+  // Rooms changed (a price, a capacity, a status - here or on another
+  // screen): read them again, once. It used to read three times over ten
+  // seconds and lock every price box with "Syncing..." meanwhile; the change
+  // is already saved when this arrives, so one read is enough (owner,
+  // 2026-12-04).
+  const handleRoomsUpdated = useCallback(() => {
+    fetchRooms(true);
   }, []);
 
   // Subscribe to WebSocket updates
@@ -1556,7 +1494,7 @@ export default function AdminRoomsPage() {
 
         {/* ── Table ── */}
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -1609,18 +1547,13 @@ export default function AdminRoomsPage() {
                                   }
                                   className={`${field.input} text-xl! w-52! py-2!`}
                                   min="0"
-                                  disabled={webSocketUpdating}
                                 />
                                 <button
                                   onClick={() => handleInlinePriceUpdate(room)}
-                                  disabled={updatingInlinePrice === room.room_type_id || webSocketUpdating}
+                                  disabled={updatingInlinePrice === room.room_type_id}
                                   className={btn.rowPrimary}
                                 >
-                                  {updatingInlinePrice === room.room_type_id
-                                    ? "..."
-                                    : webSocketUpdating
-                                    ? "Syncing..."
-                                    : "Update"}
+                                  {updatingInlinePrice === room.room_type_id ? "..." : "Update"}
                                 </button>
                               </div>
                             </div>
@@ -1637,7 +1570,6 @@ export default function AdminRoomsPage() {
                                 }
                                 className={`${field.input} text-xl! w-52! py-2!`}
                                 min="0"
-                                disabled={webSocketUpdating}
                               />
                             </div>
                           </div>
@@ -1671,7 +1603,7 @@ export default function AdminRoomsPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </div>
 

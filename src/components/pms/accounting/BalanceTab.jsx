@@ -152,13 +152,13 @@ export default function BalanceTab() {
                 <thead>
                   <tr className={table.headRow}>
                     <th className={`${table.th} ${table.stickyTh}`}>Day<Tip id="accounting.balance.col.day" /></th>
-                    <th className={`${table.th} text-right!`}>At the Start<Tip id="accounting.balance.col.start" /></th>
-                    <th className={`${table.th} text-right!`}>Charged<Tip id="accounting.balance.col.charged" /></th>
-                    <th className={`${table.th} text-right!`}>Paid<Tip id="accounting.balance.col.paid" /></th>
-                    <th className={`${table.th} text-right!`}>Paid Ahead<Tip id="accounting.balance.col.paidAhead" /></th>
-                    {shown.credit_given && <th className={`${table.th} text-right!`}>Credit Given<Tip id="accounting.balance.col.creditGiven" /></th>}
-                    <th className={`${table.th} text-right!`}>Paid Back<Tip id="accounting.balance.col.paidBack" /></th>
-                    <th className={`${table.th} text-right!`}>At the End<Tip id="accounting.balance.col.end" /></th>
+                    <th className={`${table.th}`}>At the Start<Tip id="accounting.balance.col.start" /></th>
+                    <th className={`${table.th}`}>Charged<Tip id="accounting.balance.col.charged" /></th>
+                    <th className={`${table.th}`}>Paid<Tip id="accounting.balance.col.paid" /></th>
+                    <th className={`${table.th}`}>Paid Ahead<Tip id="accounting.balance.col.paidAhead" /></th>
+                    {shown.credit_given && <th className={`${table.th}`}>Credit Given<Tip id="accounting.balance.col.creditGiven" /></th>}
+                    <th className={`${table.th}`}>Paid Back<Tip id="accounting.balance.col.paidBack" /></th>
+                    <th className={`${table.th}`}>At the End<Tip id="accounting.balance.col.end" /></th>
                     <th className={table.th}>Action<Tip id="accounting.col.viewLog" /></th>
                   </tr>
                 </thead>
@@ -169,13 +169,13 @@ export default function BalanceTab() {
                         {dayText(d.date)}
                         {d.date === shown.today && <span className={`text-lg ${page.muted}`}> (so far)</span>}
                       </td>
-                      <td className={`${table.td} text-right!`}>{signed(d.at_start)}</td>
-                      <td className={`${table.td} text-right!`}>{d.charged ? `+${signed(d.charged)}` : "-"}</td>
-                      <td className={`${table.td} text-right!`}>{d.paid ? signed(-d.paid) : "-"}</td>
-                      <td className={`${table.td} text-right!`}>{d.paid_ahead ? signed(-d.paid_ahead) : "-"}</td>
-                      {shown.credit_given && <td className={`${table.td} text-right!`}>{d.credit_given ? signed(-d.credit_given) : "-"}</td>}
-                      <td className={`${table.td} text-right!`}>{d.paid_back ? `+${signed(d.paid_back)}` : "-"}</td>
-                      <td className={`${table.td} text-right! font-bold`}>{signed(d.at_end)}</td>
+                      <td className={`${table.td}`}>{signed(d.at_start)}</td>
+                      <td className={`${table.td}`}>{d.charged ? `+${signed(d.charged)}` : "-"}</td>
+                      <td className={`${table.td}`}>{d.paid ? signed(-d.paid) : "-"}</td>
+                      <td className={`${table.td}`}>{d.paid_ahead ? signed(-d.paid_ahead) : "-"}</td>
+                      {shown.credit_given && <td className={`${table.td}`}>{d.credit_given ? signed(-d.credit_given) : "-"}</td>}
+                      <td className={`${table.td}`}>{d.paid_back ? `+${signed(d.paid_back)}` : "-"}</td>
+                      <td className={`${table.td} font-bold`}>{signed(d.at_end)}</td>
                       <td className={table.td}><AuditLink audit={auditFor({ from: d.date })} /></td>
                     </tr>
                   ))}
@@ -198,9 +198,9 @@ export default function BalanceTab() {
                     <thead>
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Folio<Tip id="accounting.balance.col.folio" /></th>
-                        <th className={`${table.th} text-right!`}>Should Be<Tip id="accounting.balance.col.shouldBe" /></th>
-                        <th className={`${table.th} text-right!`}>Balance<Tip id="accounting.balance.col.balance" /></th>
-                        <th className={`${table.th} text-right!`}>Difference<Tip id="accounting.balance.col.difference" /></th>
+                        <th className={`${table.th}`}>Should Be<Tip id="accounting.balance.col.shouldBe" /></th>
+                        <th className={`${table.th}`}>Balance<Tip id="accounting.balance.col.balance" /></th>
+                        <th className={`${table.th}`}>Difference<Tip id="accounting.balance.col.difference" /></th>
                         <th className={table.th}>Actions<Tip id="accounting.balance.col.actions" /></th>
                       </tr>
                     </thead>
@@ -211,9 +211,9 @@ export default function BalanceTab() {
                             <div className="font-semibold">{f.guest_name || "Guest"}</div>
                             <div className={`text-lg ${page.muted}`}>{f.folio_number}</div>
                           </td>
-                          <td className={`${table.td} text-right!`}>{signed(f.should_be)}</td>
-                          <td className={`${table.td} text-right!`}>{signed(f.balance)}</td>
-                          <td className={`${table.td} text-right! font-bold text-red-600`}>{signed(f.difference)}</td>
+                          <td className={`${table.td}`}>{signed(f.should_be)}</td>
+                          <td className={`${table.td}`}>{signed(f.balance)}</td>
+                          <td className={`${table.td} font-bold text-red-600`}>{signed(f.difference)}</td>
                           <td className={table.td}>
                             <div className={table.actions}>
                               <button type="button" onClick={() => openFolio(f.folio_id)} className={btn.rowPrimary}>Folio</button>
@@ -246,8 +246,8 @@ export default function BalanceTab() {
                     <thead>
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Folio<Tip id="accounting.balance.col.folio" /></th>
-                        <th className={`${table.th} text-right!`}>Charged Figure<Tip id="accounting.balance.col.chargedFigure" /></th>
-                        <th className={`${table.th} text-right!`}>Paid Figure<Tip id="accounting.balance.col.paidFigure" /></th>
+                        <th className={`${table.th}`}>Charged Figure<Tip id="accounting.balance.col.chargedFigure" /></th>
+                        <th className={`${table.th}`}>Paid Figure<Tip id="accounting.balance.col.paidFigure" /></th>
                         <th className={table.th}>Actions<Tip id="accounting.balance.col.actions" /></th>
                       </tr>
                     </thead>
@@ -258,11 +258,11 @@ export default function BalanceTab() {
                             <div className="font-semibold">{f.guest_name || "Guest"}</div>
                             <div className={`text-lg ${page.muted}`}>{f.folio_number}</div>
                           </td>
-                          <td className={`${table.td} text-right!`}>
+                          <td className={`${table.td}`}>
                             <div>{money(f.total_amount)}</div>
                             {f.charged_difference !== 0 && <div className="text-lg text-red-600">its lines: {signed(f.charged)}</div>}
                           </td>
-                          <td className={`${table.td} text-right!`}>
+                          <td className={`${table.td}`}>
                             <div>{money(f.amount_paid)}</div>
                             {f.paid_difference !== 0 && <div className="text-lg text-red-600">should be {signed(f.total_amount - f.balance)}</div>}
                           </td>

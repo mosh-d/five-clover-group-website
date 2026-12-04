@@ -15,6 +15,7 @@ import { money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { downloadJournal, fetchAccounts, fetchJournal, saveAccounts } from "@/lib/pms/api/accounting-api";
 import { useDraft } from "@/lib/pms/drafts";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Exports (Accounting, Step 10): the branch's account codes - each thing the
 // journal posts to, with its code and name in the branch's own books - and
@@ -113,7 +114,7 @@ function AccountCodes({ onSaved }) {
         accounts && (
           <>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -168,7 +169,7 @@ function AccountCodes({ onSaved }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
             {confirming ? (
               <ConfirmPanel
@@ -334,9 +335,9 @@ export default function ExportsTab() {
                     <tr className={table.headRow}>
                       <th className={`${table.th} ${table.stickyTh}`}>Day<Tip id="accounting.exports.col.day" /></th>
                       <th className={`${table.th} hidden md:table-cell`}>Entry<Tip id="accounting.exports.col.journalNo" /></th>
-                      <th className={`${table.th} text-right!`}>Lines<Tip id="accounting.exports.col.lines" /></th>
-                      <th className={`${table.th} text-right!`}>Debits<Tip id="accounting.exports.col.debits" /></th>
-                      <th className={`${table.th} text-right! hidden md:table-cell`}>Credits<Tip id="accounting.exports.col.credits" /></th>
+                      <th className={`${table.th}`}>Lines<Tip id="accounting.exports.col.lines" /></th>
+                      <th className={`${table.th}`}>Debits<Tip id="accounting.exports.col.debits" /></th>
+                      <th className={`${table.th} hidden md:table-cell`}>Credits<Tip id="accounting.exports.col.credits" /></th>
                       <th className={table.th}>Actions<Tip id="accounting.exports.col.actions" /></th>
                     </tr>
                   </thead>
@@ -348,9 +349,9 @@ export default function ExportsTab() {
                           {d.date === shown.today && <span className={`text-lg ${page.muted}`}> (so far)</span>}
                         </td>
                         <td className={`${table.td} hidden md:table-cell font-mono text-xl`}>{d.lines.length ? d.journal_no : "-"}</td>
-                        <td className={`${table.td} text-right!`}>{d.lines.length || "-"}</td>
-                        <td className={`${table.td} text-right!`}>{d.lines.length ? money(d.debit) : "-"}</td>
-                        <td className={`${table.td} text-right! hidden md:table-cell ${d.debit !== d.credit ? "text-red-600 font-bold" : ""}`}>{d.lines.length ? money(d.credit) : "-"}</td>
+                        <td className={`${table.td}`}>{d.lines.length || "-"}</td>
+                        <td className={`${table.td}`}>{d.lines.length ? money(d.debit) : "-"}</td>
+                        <td className={`${table.td} hidden md:table-cell ${d.debit !== d.credit ? "text-red-600 font-bold" : ""}`}>{d.lines.length ? money(d.credit) : "-"}</td>
                         <td className={table.td}>
                           <div className={table.actions}>
                             {d.lines.length > 0 && (
@@ -383,8 +384,8 @@ export default function ExportsTab() {
                         <tr className={table.headRow}>
                           <th className={`${table.th} ${table.stickyTh}`}>Account<Tip id="accounting.exports.lines.col.account" /></th>
                           <th className={table.th}>Description<Tip id="accounting.exports.lines.col.description" /></th>
-                          <th className={`${table.th} text-right!`}>Debit<Tip id="accounting.exports.lines.col.debit" /></th>
-                          <th className={`${table.th} text-right!`}>Credit<Tip id="accounting.exports.lines.col.credit" /></th>
+                          <th className={`${table.th}`}>Debit<Tip id="accounting.exports.lines.col.debit" /></th>
+                          <th className={`${table.th}`}>Credit<Tip id="accounting.exports.lines.col.credit" /></th>
                           <th className={table.th}>Action<Tip id="accounting.col.viewLog" /></th>
                         </tr>
                       </thead>
@@ -396,16 +397,16 @@ export default function ExportsTab() {
                               <div className={`text-lg ${l.code ? page.muted : "text-orange-700"}`}>{l.code || "no code yet"}</div>
                             </td>
                             <td className={`${table.td} whitespace-normal!`}>{l.description}</td>
-                            <td className={`${table.td} text-right!`}>{l.debit ? money(l.debit) : ""}</td>
-                            <td className={`${table.td} text-right!`}>{l.credit ? money(l.credit) : ""}</td>
+                            <td className={`${table.td}`}>{l.debit ? money(l.debit) : ""}</td>
+                            <td className={`${table.td}`}>{l.credit ? money(l.credit) : ""}</td>
                             <td className={table.td}><AuditLink audit={auditFor({ from: day.date })} /></td>
                           </tr>
                         ))}
                         <tr className={`${table.row} bg-(--text-color)/3`}>
                           <td className={`${table.td} ${table.stickyTd} font-bold`}>Total</td>
                           <td className={table.td} />
-                          <td className={`${table.td} text-right! font-bold`}>{money(day.debit)}</td>
-                          <td className={`${table.td} text-right! font-bold`}>{money(day.credit)}</td>
+                          <td className={`${table.td} font-bold`}>{money(day.debit)}</td>
+                          <td className={`${table.td} font-bold`}>{money(day.credit)}</td>
                           <td className={table.td} />
                         </tr>
                       </tbody>

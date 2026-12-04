@@ -35,6 +35,8 @@ import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 const RESERVATIONS_PAGE_SIZE = 5;
 
@@ -325,7 +327,7 @@ export default function AdminGuestsPage() {
               >
                 <button
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className={`bg-(--card) border-1 border-gray-300 rounded-3xl py-2.5 px-6 flex items-center gap-2`}
+                  className={`bg-(--card) border-1 border-gray-300 rounded-3xl py-2.5 px-6 flex items-center gap-2 text-lg font-semibold cursor-pointer`}
                   title='Filter'
                 >
                   <IoFilter size={22} /> Filters
@@ -382,7 +384,7 @@ export default function AdminGuestsPage() {
         </PageHeader>
 
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -464,7 +466,7 @@ export default function AdminGuestsPage() {
                 }
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
 
         <Pagination page={page} totalPages={totalPages} onPage={setPage} />
@@ -504,7 +506,7 @@ export default function AdminGuestsPage() {
             return knownNames.length > 0 && (
               <section className='flex flex-col gap-2'>
                 <label className={field.label}>Known Names<Tip id="guests.knownNames" /></label>
-                <select
+                <Select
                   value=''
                   onChange={(e) => {
                     if (!e.target.value) return;
@@ -517,7 +519,7 @@ export default function AdminGuestsPage() {
                   {knownNames.map((n) => (
                     <option key={n} value={n}>{n}</option>
                   ))}
-                </select>
+                </Select>
               </section>
             );
           })()}
@@ -694,7 +696,7 @@ export default function AdminGuestsPage() {
                         );
                       })}
                     </div>
-                    <Pagination page={reservationsPage} totalPages={reservationsTotalPages} onPage={setReservationsPage} className='mt-2' />
+                    <Pagination page={reservationsPage} totalPages={reservationsTotalPages} onPage={setReservationsPage} pageSize={RESERVATIONS_PAGE_SIZE} className="mt-2" />
                   </>
                 );
               })()

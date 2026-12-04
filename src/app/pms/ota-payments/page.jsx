@@ -15,6 +15,7 @@ import Notice from "@/components/pms/Notice";
 import { Tip } from "@/components/pms/Tip";
 import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
+import TableScroll from "@/components/pms/TableScroll";
 
 // OTA Payments - the branch PMS's page (AdminOtaPayments.jsx): money owed by
 // OTAs rather than by guests. It lives on its own page because an OTA
@@ -116,7 +117,7 @@ export default function PmsOtaPaymentsPage() {
       )}
 
       <div className={table.card}>
-        <div className={table.scroll}>
+        <TableScroll>
           {loading ? (
             <div className={table.empty}><LoadingSpinner /></div>
           ) : settlements.length === 0 ? (
@@ -179,7 +180,7 @@ export default function PmsOtaPaymentsPage() {
               </tbody>
             </table>
           )}
-        </div>
+        </TableScroll>
       </div>
 
       {confirming && (

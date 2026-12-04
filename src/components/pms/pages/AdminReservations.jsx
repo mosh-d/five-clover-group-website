@@ -62,6 +62,8 @@ import { Tip } from "@/components/pms/Tip";
 import { ReferralCodeDialog, canUseReferralCodes } from "@/components/pms/ReferralCodeField";
 import HoldCountdown from "@/components/pms/HoldCountdown";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 const STATUSES = ["hold", "confirmed", "active", "completed", "cancelled"];
 // A reservation's check_in/check_out are UTC-midnight markers for a date.
 const isoDateOf = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
@@ -1001,7 +1003,7 @@ export default function AdminReservationsPage() {
               <div className="relative" ref={filterDropdownRef}>
                 <button
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  className={`bg-(--card) border-1 border-gray-300 rounded-3xl py-2.5 px-6 flex items-center gap-2`}
+                  className={`bg-(--card) border-1 border-gray-300 rounded-3xl py-2.5 px-6 flex items-center gap-2 text-lg font-semibold cursor-pointer`}
                   title="Filter"
                 >
                   <IoFilter size={22} /> Filters
@@ -1090,7 +1092,7 @@ export default function AdminReservationsPage() {
         <SectionHeading title="Bookings" tip="reservations.bookings.heading" />
 
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -1173,7 +1175,7 @@ export default function AdminReservationsPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
 
         <Pagination page={page} totalPages={totalPages} onPage={setPage} />
@@ -1472,14 +1474,14 @@ export default function AdminReservationsPage() {
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Discount ({editFields.discount_mode === "percentage" ? "%" : "₦"})<Tip id="reservations.discount" /></label>
                       <div className="flex flex-col gap-2">
-                        <select
+                        <Select
                           value={editFields.discount_mode}
                           onChange={(e) => handleDiscountChange({ discount_mode: e.target.value })}
                           className={`${field.select} w-auto`}
                         >
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
-                        </select>
+                        </Select>
                         <input
                           type="number"
                           min="0"
@@ -1622,7 +1624,7 @@ export default function AdminReservationsPage() {
                               number, whose two stays never matched to one account. It settles whatever that
                               booking owes, and the rest stays claimable there.
                             </p>
-                            <select value={transferTo} onChange={(e) => setTransferTo(e.target.value)} className={field.select}>
+                            <Select value={transferTo} onChange={(e) => setTransferTo(e.target.value)} className={field.select}>
                               <option value="">Choose the booking to move it to…</option>
                               {inHouseOptions.map((r) => (
                                 <option key={r.id} value={r.id}>
@@ -1633,7 +1635,7 @@ export default function AdminReservationsPage() {
                                   {r.booking_reference ? ` · ${r.booking_reference}` : ""}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                             <div className="flex gap-3 flex-wrap">
                               <button
                                 onClick={() => handleTransferCredit(dep.id)}
@@ -1702,7 +1704,7 @@ export default function AdminReservationsPage() {
                   {loadingRoomTypeChoices ? (
                     <LoadingSpinner />
                   ) : (
-                    <select
+                    <Select
                       value={selectedNewRoomTypeId}
                       onChange={(e) => setSelectedNewRoomTypeId(e.target.value)}
                       className={field.select}
@@ -1715,7 +1717,7 @@ export default function AdminReservationsPage() {
                             {rt.room_type_name} — {rt.available_rooms} available
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   )}
                   {selectedNewRoomTypeId && (
                     <>
@@ -1731,7 +1733,7 @@ export default function AdminReservationsPage() {
                             );
                             return (
                               <div key={index} className="flex gap-3 flex-nowrap items-center">
-                                <select
+                                <Select
                                   value={value}
                                   onChange={(e) => setNewTypeRoomSlots((prev) => prev.map((v, i) => (i === index ? e.target.value : v)))}
                                   className={field.select}
@@ -1742,7 +1744,7 @@ export default function AdminReservationsPage() {
                                       {cleaningVerb ? roomOptionText(r) : `${r.room_number}${r.status === "complementary" ? " (Complementary)" : ""}`}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                                 {newTypeRoomSlots.length > 1 && (
                                   <button type="button" onClick={() => setNewTypeRoomSlots((prev) => prev.filter((_, i) => i !== index))} className={btn.rowSecondary}>
                                     Remove

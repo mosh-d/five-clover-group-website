@@ -14,6 +14,7 @@ import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import { fetchBranches, fetchWebBookings, fetchWebBookingsExport } from "@/lib/pms/api/hq-api";
 import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportExport";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Web Analytics (owner, 2026-11-10; backend phase-96): the Head Digital
 // Marketer's page. Its first section, Bookings, logs every booking made on the
@@ -242,7 +243,7 @@ function BookingsSection() {
       <FilterBar>
         <DateRangeFields idPrefix="wa" fromLabel="Booked From" from={from} to={to} max={today} onChange={changeRange} fromTip="webAnalytics.from" toTip="webAnalytics.to" />
         <FilterField label="Branch" tip="webAnalytics.branch" htmlFor="wa-branch">
-          <select
+          <Select
             id="wa-branch"
             value={branch}
             onChange={(e) => {
@@ -257,7 +258,7 @@ function BookingsSection() {
                 {b.name}
               </option>
             ))}
-          </select>
+          </Select>
         </FilterField>
         <div className="flex flex-col gap-2 flex-1 min-w-[min(100%,24rem)]">
           <label htmlFor="wa-search" className={field.label}>

@@ -11,6 +11,7 @@ import { printDocument } from "@/lib/pms/print";
 import { buildReportSheet, dataTable, headingNear, periodLabel, readFigures, readSections } from "@/lib/pms/reportSheet";
 import { setShowAllRows } from "@/components/pms/usePagedRows";
 import { BRANDS, GROUP_BRAND, brandForBranch, logoForBranch } from "@/components/pms/theme/brands";
+import TableScroll from "@/components/pms/TableScroll";
 
 // The branded report sheet, at the root (owner, 2026-11-12: "do this at the
 // component/root level so each table can receive it as a prop"). A table
@@ -351,17 +352,24 @@ export function TableCard({ report, heading, actions, optional, className = "", 
     loaders.set(id, load);
     return () => loaders.delete(id);
   }, [id, load]);
+  // With a heading or actions row, the table's Lock and Full screen buttons
+  // join it; without one, they get a slim row of their own (TableScroll).
+  const [toolsHost, setToolsHost] = useState(null);
+  const hasRow = Boolean(report || heading || actions?.length);
   const card = (
     <div ref={ref} data-report-load={load ? id : undefined} data-report-optional={optional || undefined} className={`${table.card} ${className}`}>
-      <div className={table.scroll}>{children}</div>
+      <TableScroll toolsHost={hasRow ? toolsHost : null}>{children}</TableScroll>
     </div>
   );
-  if (!report && !heading && !actions?.length) return card;
+  if (!hasRow) return card;
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="w-full flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         {heading || <span />}
-        <ExportActions actions={actions} report={report ? { target: ref, ...reportProps(report) } : undefined} />
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span ref={setToolsHost} className="contents" />
+          <ExportActions actions={actions} report={report ? { target: ref, ...reportProps(report) } : undefined} />
+        </div>
       </div>
       {card}
     </div>

@@ -30,6 +30,8 @@ import {
   updateAffiliateSettings,
 } from "@/lib/pms/api/affiliates-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Affiliates (owner, 2026-12-02; backend phase-110, docs/AFFILIATES-PLAN.md):
 // travel agents, influencers, companies and partner websites with a code and
@@ -230,9 +232,9 @@ function AffiliateDialog({ affiliate, settings, branches, onClose, onSaved }) {
             {input("name", "Name", "affiliates.name", { maxLength: 120, placeholder: "e.g. Tomi Travels" })}
             <div className="flex flex-col gap-2 min-w-0">
               <label htmlFor="aff-type" className={field.label}>Type<Tip id="affiliates.type" /></label>
-              <select id="aff-type" value={form.type} onChange={set("type")} className={`${field.select} w-full`}>
+              <Select id="aff-type" value={form.type} onChange={set("type")} className={`${field.select} w-full`}>
                 {AFFILIATE_TYPES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="flex flex-col gap-2 min-w-0">
               <label htmlFor="aff-code" className={field.label}>
@@ -267,10 +269,10 @@ function AffiliateDialog({ affiliate, settings, branches, onClose, onSaved }) {
             <legend className={`${field.label} mb-3`}>Commission and discount<Tip id="affiliates.terms" /></legend>
             <div className="flex flex-col gap-2 min-w-0">
               <label htmlFor="aff-commission_type" className={field.label}>Commission is<Tip id="affiliates.commissionType" /></label>
-              <select id="aff-commission_type" value={form.commission_type} onChange={set("commission_type")} className={`${field.select} w-full`}>
+              <Select id="aff-commission_type" value={form.commission_type} onChange={set("commission_type")} className={`${field.select} w-full`}>
                 <option value="percent">A % of the room nights paid</option>
                 <option value="fixed">A fixed ₦ per room-night paid</option>
-              </select>
+              </Select>
             </div>
             {input("commission_value", form.commission_type === "fixed" ? "₦ per room-night" : "Percent (%)", "affiliates.commissionValue", { type: "number", min: "0", step: "0.01", inputMode: "decimal" })}
             {input("discount_percent", "Guest discount (%)", "affiliates.discountPercent", { type: "number", min: "0", max: String(settings.max_discount_percent), step: "0.01", placeholder: "None" })}
@@ -403,7 +405,7 @@ function AffiliateDetail({ id, onClose, onEdit }) {
           <section className="flex flex-col gap-3">
             <h3 className="text-2xl font-bold">Commissions<Tip id="affiliates.detailCommissions" /></h3>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -431,14 +433,14 @@ function AffiliateDetail({ id, onClose, onEdit }) {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </section>
 
           <section className="flex flex-col gap-3">
             <h3 className="text-2xl font-bold">Payouts<Tip id="affiliates.detailPayouts" /></h3>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -465,7 +467,7 @@ function AffiliateDetail({ id, onClose, onEdit }) {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </section>
         </div>
@@ -692,10 +694,10 @@ function CommissionsView() {
       </SectionHeading>
       <FilterBar>
         <FilterField label="Status" tip="affiliates.commissions.status" htmlFor="aff-status">
-          <select id="aff-status" value={status} onChange={(e) => setStatus(e.target.value)} className={filter.select}>
+          <Select id="aff-status" value={status} onChange={(e) => setStatus(e.target.value)} className={filter.select}>
             <option value="">Every status</option>
             {Object.entries(STATUS_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
+          </Select>
         </FilterField>
       </FilterBar>
       {error && <p className={`${field.error} w-full`} role="alert">{error}</p>}
@@ -815,10 +817,10 @@ function AffiliateSettingsDialog({ settings, onClose, onSaved }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="flex flex-col gap-2">
               <label htmlFor="aff-set-type" className={field.label}>New affiliates&apos; commission<Tip id="affiliates.settings.defaultType" /></label>
-              <select id="aff-set-type" value={form.default_commission_type} onChange={set("default_commission_type")} className={`${field.select} w-full`}>
+              <Select id="aff-set-type" value={form.default_commission_type} onChange={set("default_commission_type")} className={`${field.select} w-full`}>
                 <option value="percent">A % of the room nights paid</option>
                 <option value="fixed">A fixed ₦ per room-night paid</option>
-              </select>
+              </Select>
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aff-set-value" className={field.label}>{form.default_commission_type === "fixed" ? "₦ per room-night" : "Percent (%)"}<Tip id="affiliates.settings.defaultValue" /></label>

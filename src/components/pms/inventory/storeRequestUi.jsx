@@ -3,6 +3,7 @@
 import { Tip } from "@/components/pms/Tip";
 import { table } from "@/components/pms/ui";
 import { formatDateTime } from "@/lib/pms/format";
+import TableScroll from "@/components/pms/TableScroll";
 
 // What the store keeper's Requests tab and the Store Requests page share
 // (backend docs/INVENTORY-PLAN.md, Step 4).
@@ -53,7 +54,7 @@ export function RequestsTable({ requests, actions, empty, showOnHand = false }) 
   ];
   return (
     <div className={table.card}>
-      <div className={table.scroll}>
+      <TableScroll>
         <table className={table.el}>
           <thead>
             <tr className={table.headRow}>
@@ -103,7 +104,7 @@ export function RequestsTable({ requests, actions, empty, showOnHand = false }) 
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

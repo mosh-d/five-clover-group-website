@@ -18,6 +18,8 @@ import { buildReportSheet, dataTable } from "@/lib/pms/reportSheet";
 import { BRANDS, GROUP_BRAND, brandForBranch, logoForBranch } from "@/components/pms/theme/brands";
 import { createChecklist, fetchChecklists, updateChecklist } from "@/lib/pms/api/daily-checklist-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Daily checklists (owner, 2026-11-19; backend phase-102): the front desk's
 // (GSA) and the porters'. One per person, per shift, per business day.
@@ -147,14 +149,14 @@ export function ChecklistDialog({ mode, data, checklist, onClose, onDone }) {
               <label htmlFor="checklist-shift" className={field.label}>
                 Shift<Tip id="checklist.shift" />
               </label>
-              <select id="checklist-shift" value={shift} onChange={(e) => setShift(e.target.value)} className={field.select} disabled={busy}>
+              <Select id="checklist-shift" value={shift} onChange={(e) => setShift(e.target.value)} className={field.select} disabled={busy}>
                 <option value="">Pick one</option>
                 {data.shifts.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="checklist-staff" className={field.label}>
@@ -328,7 +330,7 @@ export default function DailyChecklistPage() {
       ) : (
         shown && (
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -379,7 +381,7 @@ export default function DailyChecklistPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         )
       )}

@@ -16,6 +16,7 @@ import { http } from "@/lib/pms/http";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import { ReportScope, ExportActions, TableCard } from "@/components/pms/ReportExport";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Booking Attendance (owner, 2026-11-11; backend phase-98): the developer's
 // page. Which branches tick their website bookings (those not yet on the PMS),
@@ -237,14 +238,14 @@ export default function BookingAttendancePage() {
             <FilterBar>
               <DateRangeFields idPrefix="ba" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="bookingAttendance.from" toTip="bookingAttendance.to" />
               <FilterField label="Branch" tip="bookingAttendance.branch" htmlFor="ba-branch">
-                <select id="ba-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
+                <Select id="ba-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch that ticks</option>
                   {data.branches.map((b) => (
                     <option key={b.id} value={String(b.id)}>
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FilterField>
               <ExportActions full compact className="ml-auto" />
             </FilterBar>

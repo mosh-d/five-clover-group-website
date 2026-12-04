@@ -13,6 +13,7 @@ import { yesterdayISO } from "@/lib/pms/dates";
 import { formatDate, formatTime, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
+import TableScroll from "@/components/pms/TableScroll";
 
 const PAGE_SIZE = 10;
 
@@ -112,14 +113,14 @@ export default function PmsNightAuditPage() {
 
             {result.details?.length > 0 && (
               <div className={`${table.card} mt-2`}>
-                <div className={table.scroll}>
+                <TableScroll>
                   <table className={table.el}>
                     <thead>
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Guest<Tip id="nightAudit.col.guest" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Room Type<Tip id="nightAudit.col.roomType" /></th>
                         <th className={`${table.th} hidden md:table-cell`}>Folio<Tip id="nightAudit.col.folio" /></th>
-                        <th className={`${table.th} text-right!`}>Charge<Tip id="nightAudit.col.charge" /></th>
+                        <th className={`${table.th}`}>Charge<Tip id="nightAudit.col.charge" /></th>
                         <th className={table.th}>Status<Tip id="nightAudit.col.status" /></th>
                       </tr>
                     </thead>
@@ -134,7 +135,7 @@ export default function PmsNightAuditPage() {
                             {d.skipped ? "—" : `${d.room_type}${d.rooms_booked > 1 ? ` × ${d.rooms_booked}` : ""}`}
                           </td>
                           <td className={`${table.td} hidden md:table-cell`}>{d.folio_number || "—"}</td>
-                          <td className={`${table.td} text-right! font-bold`}>{d.skipped ? "—" : money(d.charge)}</td>
+                          <td className={`${table.td} font-bold`}>{d.skipped ? "—" : money(d.charge)}</td>
                           <td className={table.td}>
                             {d.skipped ? (
                               <span className="text-orange-600 font-semibold">Skipped — {d.reason}</span>
@@ -146,7 +147,7 @@ export default function PmsNightAuditPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               </div>
             )}
           </div>
@@ -164,14 +165,14 @@ export default function PmsNightAuditPage() {
         ) : (
           <>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
                       <th className={`${table.th} ${table.stickyTh}`}>Business Date<Tip id="nightAudit.col.businessDate" /></th>
-                      <th className={`${table.th} text-right! hidden md:table-cell`}>Guests Charged<Tip id="nightAudit.col.guestsCharged" /></th>
-                      <th className={`${table.th} text-right! hidden md:table-cell`}>Skipped<Tip id="nightAudit.col.skipped" /></th>
-                      <th className={`${table.th} text-right!`}>Total Posted<Tip id="nightAudit.col.totalPosted" /></th>
+                      <th className={`${table.th} hidden md:table-cell`}>Guests Charged<Tip id="nightAudit.col.guestsCharged" /></th>
+                      <th className={`${table.th} hidden md:table-cell`}>Skipped<Tip id="nightAudit.col.skipped" /></th>
+                      <th className={`${table.th}`}>Total Posted<Tip id="nightAudit.col.totalPosted" /></th>
                       <th className={`${table.th} hidden md:table-cell`}>Run At<Tip id="nightAudit.col.runAt" /></th>
                       <th className={`${table.th} hidden md:table-cell`}>Source<Tip id="nightAudit.col.source" /></th>
                     </tr>
@@ -180,9 +181,9 @@ export default function PmsNightAuditPage() {
                     {history.map((a) => (
                       <tr key={a.id} className={table.row}>
                         <td className={`${table.td} ${table.stickyTd} font-bold`}>{formatDate(a.audit_date)}</td>
-                        <td className={`${table.td} text-right! hidden md:table-cell`}>{a.rooms_charged}</td>
-                        <td className={`${table.td} text-right! hidden md:table-cell`}>{a.skipped}</td>
-                        <td className={`${table.td} text-right! font-bold text-green-700!`}>{money(a.total_posted)}</td>
+                        <td className={`${table.td} hidden md:table-cell`}>{a.rooms_charged}</td>
+                        <td className={`${table.td} hidden md:table-cell`}>{a.skipped}</td>
+                        <td className={`${table.td} font-bold text-green-700!`}>{money(a.total_posted)}</td>
                         <td className={`${table.td} hidden md:table-cell`}>{formatTime(a.audited_at)}</td>
                         <td className={`${table.td} hidden md:table-cell`}>
                           <span className={`text-xl font-semibold px-3 py-1 rounded-full ${a.auto_run ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-700"}`}>
@@ -193,7 +194,7 @@ export default function PmsNightAuditPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
             <Pagination page={historyPage} totalPages={Math.ceil(historyTotal / PAGE_SIZE)} onPage={loadHistory} />
           </>

@@ -378,8 +378,15 @@ export function freeTextBelow(section, dense = false) {
 
 function tableHtml(rawSection, dense = false, period = "") {
   const { section } = freeTextBelow(withoutSharedYear(rawSection, period), dense);
-  const { cols } = columnWidths(section, dense);
-  const n = section.columns.length;
+  const { cols: dataCols } = columnWidths(section, dense);
+  // S/N first (owner, 2026-12-04: "so we know how many rows and on which
+  // row we're looking at"): every row numbered, a total or a "nothing here"
+  // line not.
+  const SN_PX = dense ? 30 : 34;
+  const cols = [{ px: SN_PX, oneLine: true }, ...dataCols];
+  const n = section.columns.length + 1;
+  // A status reads as a pill, as it does on screen.
+  const statusCol = section.columns.map((c) => /status/i.test(c.label || ""));
   // Every heading is its own column (no merged headings): the widths are set.
   const sized = section.columns.every((c) => c.span === 1);
   const widths = cols;
@@ -387,16 +394,19 @@ function tableHtml(rawSection, dense = false, period = "") {
   // Wider than the page (columnWidths): the table keeps its own width, in
   // px, and the sheet is drawn smaller to fit, rather than every column
   // being squeezed below its longest word.
-  const wide = sized && total > PAGE_PX;
+  // (The S/N column is narrow and not counted: the data columns were
+  // already fitted to the page.)
+  const wide = sized && total - cols[0].px > PAGE_PX;
   const colgroup = sized ? `<colgroup>${cols.map((c) => `<col style="width:${wide ? `${c.px}px` : `${((c.px / total) * 100).toFixed(2)}%`}">`).join("")}</colgroup>` : "";
-  const head = section.columns
-    .map((c) => `<th class="a-${c.align}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.label)}</th>`)
-    .join("");
+  const head =
+    `<th class="sn">S/N</th>` +
+    section.columns.map((c) => `<th class="a-${c.align}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.label)}</th>`).join("");
+  let serial = 0;
   const body = section.rows
     .map((r) =>
       // One cell across the whole table: the table's "nothing here" line.
       section.rows.length === 1 && r.cells.length === 1 && r.cells[0].span > 1
-        ? `<tr><td class="none" colspan="${r.cells[0].span}">${lines(r.cells[0].text)}</td></tr>`
+        ? `<tr><td class="none" colspan="${r.cells[0].span + 1}">${lines(r.cells[0].text)}</td></tr>`
         : r)
     .map((r, index) => {
       if (typeof r === "string") return r;
@@ -404,6 +414,7 @@ function tableHtml(rawSection, dense = false, period = "") {
       const below = r.below || [];
       const cls = [r.strong && "strong", index % 2 === 1 && "alt", below.length && "has-below"].filter(Boolean).join(" ");
       let at = 0;
+      const sn = `<td class="sn">${r.strong ? "" : ++serial}</td>`;
       const cells = r.cells
         .map((c) => {
           // Its column's choice (columnWidths): one line, or wrapping in a
@@ -414,17 +425,28 @@ function tableHtml(rawSection, dense = false, period = "") {
           const short = c.text.length <= 24 && !c.text.includes("\n");
           // One word ("WB-7K2Q9") never splits at its hyphen: its column
           // is at least its width (columnWidths).
-          const oneLine = sized && c.span === 1 ? (widths[col]?.oneLine && !c.text.includes("\n")) || !/\s/.test(c.text) : short;
-          return `<td class="a-${c.align}${c.red ? " red" : ""}${c.tone === "good" || c.tone === "bad" ? ` tone-${c.tone}` : ""}${oneLine ? " nw" : ""}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${lines(c.text)}</td>`;
+          const oneLine = sized && c.span === 1 ? (widths[col + 1]?.oneLine && !c.text.includes("\n")) || !/\s/.test(c.text) : short;
+          const pill = statusCol[col] && c.span === 1 && c.text && c.text !== "—" && !r.strong ? `<span class="pill ${pillTone(c.text)}">${lines(c.text)}</span>` : lines(c.text);
+          return `<td class="a-${c.align}${c.red ? " red" : ""}${c.tone === "good" || c.tone === "bad" ? ` tone-${c.tone}` : ""}${oneLine ? " nw" : ""}"${c.span > 1 ? ` colspan="${c.span}"` : ""}>${pill}</td>`;
         })
         .join("");
       const under = below
         .map((b) => `<tr class="below${index % 2 === 1 ? " alt" : ""}"><td colspan="${n}"><span class="below-label">${lines(b.label)}:</span> ${lines(b.text)}</td></tr>`)
         .join("");
-      return `<tr${cls ? ` class="${cls}"` : ""}>${cells}</tr>${under}`;
+      return `<tr${cls ? ` class="${cls}"` : ""}>${sn}${cells}</tr>${under}`;
     })
     .join("");
   return `<table${sized ? ' class="sized"' : ""}${wide ? ` style="width:${total}px"` : ""}>${colgroup}<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+// A status pill's colour, from its words: settled and in-house green, owing
+// and cancelled red, waiting amber, the rest neutral.
+function pillTone(text) {
+  const t = String(text).toLowerCase();
+  if (/(owing|unpaid|cancel|missed|no.?show|overdue|refund|out of order|short)/.test(t)) return "bad";
+  if (/(hold|pending|part|waiting|deposit|expir|draft)/.test(t)) return "warn";
+  if (/(paid|active|checked in|stay over|arrived|open|done|signed|confirmed|occupied|received|clean)/.test(t)) return "good";
+  return "plain";
 }
 
 /**
@@ -462,7 +484,7 @@ export function buildReportSheet({ brand, logo, marks = [], place, report, title
   const sectionsHtml = sections
     .map((s) => {
       const figs = figuresHtml(s.figures || []);
-      const table = s.rows.length ? tableHtml(s, dense, period) : "";
+      const table = s.rows.length ? `<div class="frame">${tableHtml(s, dense, period)}</div>` : "";
       const note = s.note ? `<p class="note">${lines(s.note)}</p>` : "";
       const empty = !figs && !table && !note && !s.totals?.length ? '<p class="empty">Nothing to show for this period.</p>' : "";
       const heading = many || (s.heading && s.heading !== title) ? `<h2>${lines(s.heading || title)}</h2>` : "";
@@ -476,62 +498,83 @@ export function buildReportSheet({ brand, logo, marks = [], place, report, title
   @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt Helvetica, Arial, sans-serif; color: #8a8178; } }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; background: #fff; }
-body { font: ${dense ? "8pt" : "9pt"}/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: hsl(${hue}, 13%, 18%); }
-.band { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 20px; border-radius: 10px;
-  background: hsl(${hue}, 13%, 18%); color: #fff; border-bottom: 4px solid ${brand.emphasis}; }
-.band img { height: 62px; width: auto; display: block; }
+/* The 2026-12-04 revamp (owner: "It still looks like something from
+   2005"): a clean white sheet, the brand's dark for the header and every
+   table's heading row, rounded cards, numbered rows, statuses as pills. */
+body { font: ${dense ? "8pt" : "9pt"}/1.45 "Inter", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; color: hsl(${hue}, 14%, 16%); }
+.band { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 16px 22px; border-radius: 14px;
+  background: hsl(${hue}, 14%, 14%); color: #fff; }
+.band::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, ${brand.emphasis}, ${brand.emphasis}55); }
+.band img { height: 56px; width: auto; display: block; }
 .band .who { text-align: right; }
-.kicker { font-size: 7.5pt; letter-spacing: .16em; text-transform: uppercase; color: ${brand.emphasis}; font-weight: 700; }
-h1 { margin: 3px 0 2px; font-size: 17pt; line-height: 1.15; font-weight: 700; }
-.place { font-size: 9.5pt; color: rgba(255,255,255,.78); }
-.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; margin: 10px 2px 14px; font-size: 8pt; color: hsl(${hue}, 10%, 42%); }
-.meta b { color: hsl(${hue}, 13%, 18%); font-weight: 600; }
+.kicker { display: inline-block; font-size: 7pt; letter-spacing: .18em; text-transform: uppercase; color: #fff; font-weight: 700; background: ${brand.emphasis}; padding: 3px 9px; border-radius: 999px; }
+h1 { margin: 6px 0 2px; font-size: 18pt; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.place { font-size: 9pt; color: rgba(255,255,255,.72); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 10px; border-radius: 999px; background: hsl(${hue}, 30%, 96%); border: 1px solid hsl(${hue}, 18%, 89%); font-size: 7.5pt; color: hsl(${hue}, 10%, 40%); }
+.chip b { color: hsl(${hue}, 14%, 16%); font-weight: 700; }
 .subtitle { margin: 0 2px 12px; font-size: 9pt; color: hsl(${hue}, 10%, 38%); }
-.figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 16px; }
-.figure { border: 1px solid hsl(${hue}, 26%, 86%); border-left: 3px solid ${brand.emphasis}; border-radius: 6px; padding: 8px 10px; background: hsl(${hue}, 38%, 98%); break-inside: avoid; }
-.f-label { font-size: 7pt; text-transform: uppercase; letter-spacing: .08em; color: hsl(${hue}, 10%, 42%); font-weight: 700; }
-.f-value { font-size: 13pt; font-weight: 700; margin-top: 2px; color: hsl(0, 0%, 8%); }
-.f-sub { font-size: 7.5pt; color: hsl(${hue}, 10%, 46%); margin-top: 1px; }
-section { margin: 0 0 16px; }
-h2 { font-size: 11pt; margin: 0 0 6px; padding-left: 8px; border-left: 3px solid ${brand.emphasis}; break-after: avoid; }
+.figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 18px; }
+.figure { position: relative; overflow: hidden; border: 1px solid hsl(${hue}, 18%, 88%); border-radius: 12px; padding: 10px 12px 10px 14px; background: #fff; break-inside: avoid; }
+.figure::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: ${brand.emphasis}; }
+.figure:first-child { background: ${brand.emphasis}; border-color: transparent; color: #fff; }
+.figure:first-child .f-label, .figure:first-child .f-sub, .figure:first-child .f-value { color: #fff; }
+.figure:first-child::before { display: none; }
+.f-label { font-size: 6.8pt; text-transform: uppercase; letter-spacing: .12em; color: hsl(${hue}, 10%, 42%); font-weight: 700; }
+.f-value { font-size: 15pt; font-weight: 800; margin-top: 3px; color: hsl(0, 0%, 8%); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.f-sub { font-size: 7.5pt; color: hsl(${hue}, 10%, 46%); margin-top: 2px; }
+section { margin: 0 0 20px; }
+h2 { display: flex; align-items: center; gap: 8px; font-size: 11.5pt; font-weight: 800; margin: 0 0 8px; break-after: avoid; }
+h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: ${brand.emphasis}; }
+.frame { border: 1px solid hsl(${hue}, 18%, 88%); border-radius: 12px; overflow: hidden; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 table.sized { table-layout: fixed; }
 table.sized th { overflow-wrap: break-word; }
 thead { display: table-header-group; }
-th { background: hsl(${hue}, 38%, 93%); color: hsl(${hue}, 13%, 24%); font-size: ${dense ? "6.5pt" : "7pt"}; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
-  padding: 7px 8px; border-bottom: 1.5px solid ${brand.emphasis}; text-align: left; vertical-align: bottom; }
-td { padding: ${dense ? "4px 6px" : "5.5px 8px"}; border-bottom: 1px solid hsl(${hue}, 26%, 89%); vertical-align: top; }
-tbody tr.alt td { background: hsl(${hue}, 38%, 98%); }
+th { background: hsl(${hue}, 14%, 18%); color: #fff; font-size: ${dense ? "6.5pt" : "7pt"}; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  padding: 8px 8px; text-align: center; vertical-align: bottom; }
+td { padding: ${dense ? "5px 6px" : "6.5px 8px"}; border-bottom: 1px solid hsl(${hue}, 18%, 91%); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th.sn, td.sn { text-align: center; padding-left: 4px; padding-right: 4px; }
+td.sn { color: hsl(${hue}, 10%, 50%); font-weight: 600 !important; background: hsl(${hue}, 30%, 97%); font-size: .92em; }
+tbody tr.alt td { background: hsl(${hue}, 30%, 98.3%); }
+tbody tr.alt td.sn { background: hsl(${hue}, 30%, 95.5%); }
 tr.has-below td { border-bottom: 0; }
 tr.below td { padding-top: 0; font-weight: 400; color: hsl(${hue}, 13%, 24%); }
 tr.below .below-label { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85em; color: hsl(${hue}, 10%, 42%); }
 tr { break-inside: avoid; }
-td:first-child { font-weight: 600; color: hsl(0, 0%, 8%); }
-tr.strong td { font-weight: 700; background: hsl(${hue}, 38%, 95%) !important; border-top: 1.5px solid hsl(${hue}, 13%, 30%); }
-.a-right { text-align: right; } .a-center { text-align: center; } .a-left { text-align: left; }
+td:nth-child(2) { font-weight: 600; color: hsl(0, 0%, 8%); }
+tr.strong td { font-weight: 800; background: hsl(${hue}, 30%, 93%) !important; border-top: 1.5px solid hsl(${hue}, 14%, 30%); }
+/* Every column centred under its heading (owner, 2026-12-04), as on screen. */
+.a-right, .a-center, .a-left { text-align: center; }
 .red { color: #b42318; }
 td.tone-good { background: #e3f4e8 !important; color: #14532d; }
 td.tone-bad { background: #fde4e2 !important; color: #b42318; }
+.pill { display: inline-block; padding: 1.5px 8px; border-radius: 999px; font-size: .9em; font-weight: 700; line-height: 1.5; }
+.pill.good { background: #e3f4e8; color: #166534; }
+.pill.bad { background: #fde4e2; color: #b42318; }
+.pill.warn { background: #fdf0d2; color: #92400e; }
+.pill.plain { background: hsl(${hue}, 20%, 93%); color: hsl(${hue}, 14%, 26%); }
 .nw { white-space: nowrap; }
-td.none { font-weight: 400 !important; color: hsl(${hue}, 10%, 46%); text-align: center; padding: 12px 8px; }
+td.none { font-weight: 400 !important; color: hsl(${hue}, 10%, 46%); text-align: center; padding: 14px 8px; }
 td { overflow-wrap: break-word; }
-.empty { margin: 0; padding: 12px; border: 1px dashed hsl(${hue}, 26%, 82%); border-radius: 6px; color: hsl(${hue}, 10%, 46%); }
-.note { margin: 8px 0 0; padding: 10px 12px; border: 1px solid hsl(${hue}, 26%, 88%); border-radius: 6px; line-height: 1.6; }
-.totals { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0; padding: 8px 10px; border-radius: 6px; background: hsl(${hue}, 38%, 96%); break-inside: avoid; }
+.empty { margin: 0; padding: 14px; border: 1px dashed hsl(${hue}, 18%, 82%); border-radius: 12px; color: hsl(${hue}, 10%, 46%); text-align: center; }
+.note { margin: 8px 0 0; padding: 10px 12px; border: 1px solid hsl(${hue}, 18%, 88%); border-radius: 12px; line-height: 1.6; }
+.totals { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 8px 0 0; padding: 10px 14px; border-radius: 12px; background: hsl(${hue}, 14%, 16%); color: #fff; break-inside: avoid; }
 .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.t-label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: hsl(${hue}, 10%, 38%); }
-.t-value { font-size: 11pt; font-weight: 700; color: hsl(0, 0%, 8%); }
-.t-note { flex-basis: 100%; font-size: 7.5pt; color: hsl(${hue}, 10%, 46%); }
-.foot { margin-top: 22px; padding-top: 10px; border-top: 1px solid hsl(${hue}, 26%, 86%); display: flex; align-items: center; justify-content: space-between; gap: 16px; break-inside: avoid; }
+.t-label { font-size: 7pt; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: rgba(255,255,255,.7); }
+.t-value { font-size: 11.5pt; font-weight: 800; color: #fff; }
+.t-note { flex-basis: 100%; font-size: 7.5pt; color: rgba(255,255,255,.66); }
+.foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid hsl(${hue}, 18%, 88%); display: flex; align-items: center; justify-content: space-between; gap: 16px; break-inside: avoid; }
 .marks { display: flex; align-items: center; gap: 18px; }
-.marks img { height: 26px; width: auto; opacity: .55; filter: grayscale(1); }
+.marks img { height: 24px; width: auto; opacity: .5; filter: grayscale(1); }
 .foot p { margin: 0; font-size: 7.5pt; color: hsl(${hue}, 10%, 46%); text-align: right; }
 </style></head><body>
 <header class="band">
   ${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(brand.name)}">` : `<strong>${escapeHtml(brand.name)}</strong>`}
   <div class="who"><div class="kicker">${escapeHtml(title === report ? "Full Report" : report)}</div><h1>${lines(title)}</h1><div class="place">${escapeHtml(place)}${period ? ` &middot; ${escapeHtml(period)}` : ""}</div></div>
 </header>
-<div class="meta"><span>Prepared by <b>${escapeHtml(preparedBy || "PMS")}</b></span><span>Generated <b>${escapeHtml(generatedAt)}</b> (Lagos time)</span></div>
+<div class="meta">${period ? `<span class="chip">Period <b>${escapeHtml(period)}</b></span>` : ""}<span class="chip">Prepared by <b>${escapeHtml(preparedBy || "PMS")}</b></span><span class="chip">Generated <b>${escapeHtml(generatedAt)}</b> (Lagos time)</span></div>
 ${subtitle ? `<p class="subtitle">${lines(subtitle)}</p>` : ""}
 ${figuresHtml(figures)}
 ${sectionsHtml}

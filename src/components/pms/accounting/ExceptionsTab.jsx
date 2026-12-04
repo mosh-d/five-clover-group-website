@@ -18,6 +18,7 @@ import { formatDateTime, formatTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchExceptions, reviewExceptions } from "@/lib/pms/api/accounting-api";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Exceptions (Accounting, Step 3): every way money was given back or taken
 // off - refunds, credit refunds, adjustments, corrections, rates below the
@@ -242,13 +243,13 @@ export default function ExceptionsTab() {
           toTip="accounting.exceptions.to"
         />
         <FilterField label="Show" tip="accounting.exceptions.show" htmlFor="exceptions-show">
-          <select id="exceptions-show" value={show} onChange={(e) => { setShow(e.target.value); reset(); }} className={filter.select}>
+          <Select id="exceptions-show" value={show} onChange={(e) => { setShow(e.target.value); reset(); }} className={filter.select}>
             {SHOW.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}{view ? ` (${view.counts[s.key]})` : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </FilterField>
         {view && lines.length > 0 && <ExportActions full compact className="ml-auto" actions={[{ label: "Download CSV", onClick: () => downloadCsv(view) }]} />}
       </FilterBar>
@@ -296,7 +297,7 @@ export default function ExceptionsTab() {
                       </th>
                       <th className={table.th}>When<Tip id="accounting.exceptions.col.when" /></th>
                       <th className={table.th}>What<Tip id="accounting.exceptions.col.what" /></th>
-                      <th className={`${table.th} text-right!`}>Amount<Tip id="accounting.exceptions.col.amount" /></th>
+                      <th className={`${table.th}`}>Amount<Tip id="accounting.exceptions.col.amount" /></th>
                       <th className={`${table.th} hidden md:table-cell`}>By<Tip id="accounting.exceptions.col.by" /></th>
                       <th className={`${table.th} hidden lg:table-cell`}>Guest / Bill<Tip id="accounting.exceptions.col.guest" /></th>
                       <th className={`${table.th} hidden lg:table-cell`}>Reason<Tip id="accounting.exceptions.col.reason" /></th>
@@ -319,7 +320,7 @@ export default function ExceptionsTab() {
                           <div className={`text-lg ${page.muted}`}>{l.details}</div>
                           <div className={`text-lg md:hidden ${page.muted}`}>{[l.by, l.guest || l.reference].filter(Boolean).join(" · ")}</div>
                         </td>
-                        <td className={`${table.td} text-right!`}>
+                        <td className={`${table.td}`}>
                           <div className={`font-bold ${l.amount !== null && l.amount < 0 ? "text-red-600" : ""}`}>{amountText(l.amount)}</div>
                           {l.amount_note && <div className={`text-lg ${page.muted}`}>{l.amount_note}</div>}
                         </td>

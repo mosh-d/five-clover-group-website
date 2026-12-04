@@ -17,6 +17,7 @@ import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import { todayISO } from "@/lib/pms/dates";
 import { PmsApiError } from "@/lib/pms/client";
 import { approveCommission, fetchCommission, fetchCommissions, fetchPayouts, recordPayout, undoPayout, voidCommission } from "@/lib/pms/api/affiliates-api";
+import Select from "@/components/pms/Select";
 
 // Accounting > Affiliate Commissions (owner, 2026-12-02; backend phase-110):
 // the branch accountant checks each commission an affiliate earned on this
@@ -450,10 +451,10 @@ export default function AffiliateCommissionsTab() {
       )}
       <FilterBar>
         <FilterField label="Status" tip="affiliateCommissions.status" htmlFor="commission-status">
-          <select id="commission-status" value={status} onChange={(e) => setStatus(e.target.value)} className={filter.select}>
+          <Select id="commission-status" value={status} onChange={(e) => setStatus(e.target.value)} className={filter.select}>
             <option value="">Every status</option>
             {Object.entries(STATUS_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
+          </Select>
         </FilterField>
       </FilterBar>
       {error && <p className={`${field.error} w-full`} role="alert">{error}</p>}

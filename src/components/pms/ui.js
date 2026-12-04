@@ -9,7 +9,7 @@
 
 export const page = {
   // A page's own padding and vertical rhythm, inside the shell's <main>.
-  wrap: "w-full flex flex-col items-start gap-[4.5rem]",
+  wrap: "w-full flex flex-col items-start gap-14",
   // Every section and subsection heading - a report's "Food Orders", a
   // dialog's "Charges" - the same (owner, 2026-11-27: "a consistent large
   // bold and brand colored font... twice the size it is now"): 30px on a
@@ -20,7 +20,7 @@ export const page = {
   // The top of every page (PageHeader, owner 2026-11-06): title, what the
   // page is for, its section switches and filters - grouped together, and
   // set apart from the content by a divider and the page's own gap.
-  header: "w-full flex flex-col gap-5 pb-8 border-b border-(--accent-2)",
+  header: "w-full flex flex-col gap-5 pb-10 border-b border-(--accent-2)",
   // Descriptions - under a page's title (intro) and under a section's
   // (sectionIntro): supporting text, a step below body text so it takes less
   // room. Never a field, so it can't make a phone zoom.
@@ -30,44 +30,50 @@ export const page = {
   toolbar: "w-full flex flex-wrap items-end gap-3",
 };
 
+// Buttons (2026-12-04 revamp): rounder; the main action in the brand's
+// colour, the quiet ones white on a hairline, so the one that matters on a
+// screen is always the coloured one.
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--emphasis)";
+const OFF = "disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none";
+const BIG = "px-8 py-4 rounded-xl text-xl tracking-wide cursor-pointer transition-all active:scale-[0.98] disabled:active:scale-100";
+const ROW = "px-5 py-2.5 rounded-xl text-lg tracking-wide cursor-pointer whitespace-nowrap transition-all active:scale-[0.98]";
+const SOLID = "bg-(--emphasis) text-white font-bold shadow-[0_1px_2px_rgb(0_0_0/0.14)] hover:brightness-110";
+const QUIET = "bg-(--card) text-(--text-color) font-semibold ring-1 ring-inset ring-(--accent-2) shadow-[0_1px_2px_rgb(0_0_0/0.05)] hover:ring-(--emphasis)/45 hover:text-(--black)";
+const DANGER = "bg-(--card) text-red-600 font-semibold ring-1 ring-inset ring-red-300 hover:bg-red-600 hover:text-white hover:ring-red-600";
+// Solid colours written out, not from the palette dark mode turns over
+// (globals.css), so the button is the same green in both.
+const GO = "bg-[oklch(52.7%_0.154_150.069)] text-white font-bold shadow-[0_1px_2px_rgb(0_0_0/0.14)] hover:bg-[oklch(62.7%_0.194_149.214)]";
+
 export const btn = {
-  primary:
-    "px-8 py-4 rounded-lg bg-(--emphasis) text-white text-xl font-bold tracking-wide cursor-pointer transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--emphasis) disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100",
-  secondary:
-    "px-8 py-4 rounded-lg border border-(--accent-2) bg-(--card) text-(--text-color) text-xl font-semibold tracking-wide cursor-pointer transition-all hover:bg-black/5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text-color) disabled:opacity-40 disabled:cursor-not-allowed",
-  danger:
-    "px-8 py-4 rounded-lg border border-red-300 bg-(--card) text-red-600 text-xl font-semibold tracking-wide cursor-pointer transition-all hover:bg-red-600 hover:text-white hover:border-red-600 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
-  success:
-    "px-8 py-4 rounded-lg bg-green-700 text-white text-xl font-bold tracking-wide cursor-pointer transition-all hover:bg-green-600 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
+  primary: `${BIG} ${SOLID} ${FOCUS} ${OFF}`,
+  secondary: `${BIG} ${QUIET} ${FOCUS} ${OFF}`,
+  danger: `${BIG} ${DANGER} ${FOCUS} ${OFF}`,
+  success: `${BIG} ${GO} ${FOCUS} ${OFF}`,
   // Compact variants for table rows - always laid out horizontally.
-  rowPrimary:
-    "px-5 py-2.5 rounded-lg bg-(--emphasis) text-white text-lg font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
-  rowSecondary:
-    "px-5 py-2.5 rounded-lg border border-(--accent-2) bg-(--card) text-(--text-color) text-lg font-semibold tracking-wide cursor-pointer whitespace-nowrap transition-all hover:bg-black/5 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
-  rowDanger:
-    "px-5 py-2.5 rounded-lg border border-red-300 bg-(--card) text-red-600 text-lg font-semibold tracking-wide cursor-pointer whitespace-nowrap transition-all hover:bg-red-600 hover:text-white hover:border-red-600 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
-  rowSuccess:
-    "px-5 py-2.5 rounded-lg bg-green-700 text-white text-lg font-bold tracking-wide cursor-pointer whitespace-nowrap transition-all hover:bg-green-600 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
+  rowPrimary: `${ROW} ${SOLID} ${FOCUS} ${OFF}`,
+  rowSecondary: `${ROW} ${QUIET} ${FOCUS} ${OFF}`,
+  rowDanger: `${ROW} ${DANGER} ${FOCUS} ${OFF}`,
+  rowSuccess: `${ROW} ${GO} ${FOCUS} ${OFF}`,
   // Solid destructive - the confirm step of something that can't be undone.
-  dangerSolid:
-    "px-8 py-4 rounded-lg bg-red-600 text-white text-xl font-bold tracking-wide cursor-pointer transition-all hover:bg-red-700 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
+  dangerSolid: `${BIG} bg-red-600 text-white font-bold shadow-[0_1px_2px_rgb(0_0_0/0.14)] hover:bg-[oklch(50.5%_0.213_27.518)] ${FOCUS} ${OFF}`,
   // A text-only jump ("View all ->").
-  link: "text-xl font-bold text-(--emphasis) hover:underline cursor-pointer",
+  link: "text-xl font-bold text-(--emphasis) underline-offset-4 decoration-2 hover:underline cursor-pointer",
 };
+
+// Fields: white wells on a hairline that darkens under the pointer, and a
+// soft ring in the brand's colour while typing in one.
+const WELL = "border border-(--accent-2) rounded-xl bg-white text-(--text-color) shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-(--text-color)/30 focus:outline-none focus:border-(--emphasis) focus:ring-4 focus:ring-(--emphasis)/15";
 
 export const field = {
   label: "text-xl font-semibold uppercase tracking-wide text-(--text-color)/68",
-  input:
-    "w-full border border-(--accent-2) rounded-lg px-4 py-3 text-2xl bg-white text-(--text-color) placeholder:text-(--text-color)/30 focus:outline-none focus:ring-2 focus:ring-(--emphasis) focus:border-transparent transition-shadow",
+  input: `w-full px-4 py-3 text-2xl placeholder:text-(--text-color)/30 ${WELL}`,
   // Sized to its contents, as the branch PMS's selects are - add w-full
   // where one should span its row.
-  select:
-    "w-auto border border-(--accent-2) rounded-lg px-4 py-3 text-2xl bg-white text-(--text-color) focus:outline-none focus:ring-2 focus:ring-(--emphasis) focus:border-transparent transition-shadow cursor-pointer",
-  error: "text-xl text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3",
-  success: "text-xl text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3",
+  select: `w-auto px-4 py-3 text-2xl cursor-pointer ${WELL}`,
+  error: "text-xl text-red-700 bg-red-50 ring-1 ring-inset ring-red-200 rounded-xl px-4 py-3",
+  success: "text-xl text-green-800 bg-green-50 ring-1 ring-inset ring-green-200 rounded-xl px-4 py-3",
   hint: "text-lg text-(--text-color)/60",
-  textarea:
-    "w-full border border-(--accent-2) rounded-lg px-4 py-3 text-2xl bg-white text-(--text-color) placeholder:text-(--text-color)/30 focus:outline-none focus:ring-2 focus:ring-(--emphasis) focus:border-transparent transition-shadow resize-none overflow-hidden",
+  textarea: `w-full px-4 py-3 text-2xl placeholder:text-(--text-color)/30 resize-none overflow-hidden ${WELL}`,
 };
 
 // The filter row at the top of a page or report (FilterBar.jsx, owner
@@ -75,7 +81,7 @@ export const field = {
 // height (h), and every label too, (i) or not, so the fields line up.
 const FILTER_H = "h-[4.4rem]";
 export const filter = {
-  bar: "w-full flex flex-wrap items-end gap-x-4 gap-y-4 rounded-xl border border-(--accent-2) bg-(--card) px-5 py-4",
+  bar: "w-full flex flex-wrap items-end gap-x-4 gap-y-4 rounded-2xl bg-(--card) ring-1 ring-(--accent-2) shadow-(--shadow-soft) px-5 py-4",
   field: "flex flex-col gap-1.5 min-w-0",
   // A search or a long dropdown.
   wide: "w-full sm:w-[28rem]",
@@ -83,23 +89,23 @@ export const filter = {
   date: "w-full sm:w-[17rem]",
   pair: "grid grid-cols-2 gap-4 w-full sm:flex sm:w-auto",
   label: "h-[2.2rem] flex items-center whitespace-nowrap text-lg font-semibold uppercase tracking-wide text-(--text-color)/68",
-  input: `${FILTER_H} w-full border border-(--accent-2) rounded-lg px-4 text-2xl bg-white text-(--text-color) placeholder:text-(--text-color)/30 focus:outline-none focus:ring-2 focus:ring-(--emphasis) focus:border-transparent transition-shadow`,
-  select: `${FILTER_H} w-full sm:w-auto border border-(--accent-2) rounded-lg px-4 text-2xl bg-white text-(--text-color) focus:outline-none focus:ring-2 focus:ring-(--emphasis) focus:border-transparent transition-shadow cursor-pointer`,
+  input: `${FILTER_H} w-full px-4 text-2xl placeholder:text-(--text-color)/30 ${WELL}`,
+  select: `${FILTER_H} w-full sm:w-auto px-4 text-2xl cursor-pointer ${WELL}`,
   actions: "flex flex-wrap items-end gap-3 ml-auto",
-  primary: `${FILTER_H} inline-flex items-center justify-center gap-2 px-6 rounded-lg bg-(--emphasis) text-white text-xl font-bold tracking-wide whitespace-nowrap cursor-pointer transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed`,
-  secondary: `${FILTER_H} inline-flex items-center justify-center gap-2 px-6 rounded-lg border border-(--accent-2) bg-white text-(--text-color) text-xl font-semibold tracking-wide whitespace-nowrap cursor-pointer transition-all hover:bg-black/5 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed`,
+  primary: `${FILTER_H} inline-flex items-center justify-center gap-2 px-6 rounded-xl text-xl tracking-wide whitespace-nowrap cursor-pointer transition-all active:scale-[0.98] ${SOLID} ${FOCUS} ${OFF}`,
+  secondary: `${FILTER_H} inline-flex items-center justify-center gap-2 px-6 rounded-xl text-xl tracking-wide whitespace-nowrap cursor-pointer transition-all active:scale-[0.98] ${QUIET} ${FOCUS} ${OFF}`,
 };
 
 // A heading inside a dialog or a card: the same as a page's sections.
 export const sectionTitle = page.sectionTitle;
 
 export const card = {
-  surface: "rounded-xl border border-(--accent-2) bg-(--card)",
+  surface: "rounded-2xl ring-1 ring-(--accent-2) bg-(--card) shadow-(--shadow-soft)",
 };
 
 export const table = {
   // <div className={table.card}><div className={table.scroll}><table className={table.el}>...
-  card: "w-full rounded-xl border border-(--accent-2) bg-(--card) overflow-hidden",
+  card: "w-full rounded-2xl ring-1 ring-(--accent-2) bg-(--card) shadow-(--shadow-soft) overflow-hidden",
   // Scrolls both ways inside a box no taller than 70% of the screen, so the
   // heading row stays in view like the first column (owner, 2026-11-10) -
   // the .pms-table-scroll rule in globals.css pins every thead cell.
@@ -108,11 +114,11 @@ export const table = {
   // phones and tablets once the PMS dropped the public site's minimum sizes
   // (owner, same day: "a bit" bigger): 12px on a phone, 12.5px on a laptop.
   el: "min-w-full border-collapse text-2xl lg:text-xl",
-  headRow: "border-b border-(--accent-2) bg-(--text-color)/3",
-  th: "px-4 py-3 md:px-6 md:py-4 text-left whitespace-nowrap text-xl lg:text-base font-semibold uppercase tracking-wide text-(--text-color)/76",
+  headRow: "border-b border-(--accent-2) bg-(--background-color)/60",
+  th: "px-4 py-3 md:px-6 md:py-3.5 text-center whitespace-nowrap text-xl lg:text-base font-semibold uppercase tracking-[0.08em] text-(--text-color)/60",
   // `group` lets the pinned column follow the row's hover tint.
-  row: "group border-b border-(--accent-2) last:border-b-0 transition-colors hover:bg-black/6",
-  td: "px-4 py-3 md:px-6 md:py-4 text-left whitespace-nowrap text-(--text-color)",
+  row: "group border-b border-(--accent-2)/70 last:border-b-0 transition-colors hover:bg-[color-mix(in_srgb,var(--tint-ink)_4.5%,transparent)]",
+  td: "px-4 py-3 md:px-6 md:py-4 text-center whitespace-nowrap text-(--text-color)",
   actions: "flex items-center gap-2 flex-nowrap",
   empty: "px-4 md:px-6 py-10 text-center text-xl lg:text-lg text-(--text-color)/68",
   // The pinned name/ID column - whatever identifies a row (a guest, a room
@@ -130,7 +136,7 @@ export const table = {
   // (owner, 2026-11-06: it took half a phone). Below lg it may wrap, inside a
   // small minimum width, so a long name takes two lines instead.
   stickyTh:
-    "sticky left-0 z-10 bg-[color-mix(in_srgb,var(--text-color)_3%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
+    "sticky left-0 z-10 bg-[color-mix(in_srgb,var(--background-color)_70%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
   stickyTd:
-    "sticky left-0 z-10 w-[1%] max-lg:whitespace-normal! max-lg:min-w-[12rem] bg-(--card) group-hover:bg-[color-mix(in_srgb,black_6%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
+    "sticky left-0 z-10 w-[1%] max-lg:whitespace-normal! max-lg:min-w-[12rem] bg-(--card) group-hover:bg-[color-mix(in_srgb,var(--tint-ink)_4.5%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
 };

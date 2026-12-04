@@ -4,7 +4,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 // step through the browser's real history, and stop at the edge of the PMS.
 
 const router = { back: vi.fn(), forward: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+let pathname = "/pms/reservations";
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => pathname }));
 
 import HistorySteps from "./HistorySteps";
 
@@ -52,4 +53,12 @@ it("leaves both on where the browser can't say (no Navigation API)", () => {
   render(<HistorySteps />);
   expect(back().disabled).toBe(false);
   expect(forward().disabled).toBe(false);
+});
+
+it("says where you are: the page's sidebar section, then the page", () => {
+  pathname = "/pms/folios/12";
+  render(<HistorySteps />);
+  expect(screen.getByText("Front Desk")).toBeTruthy();
+  expect(screen.getByText("Guest Folios")).toBeTruthy();
+  pathname = "/pms/reservations";
 });

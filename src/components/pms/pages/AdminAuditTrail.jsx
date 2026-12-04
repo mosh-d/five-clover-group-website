@@ -10,9 +10,9 @@ import PageHeader from "@/components/pms/PageHeader";
 import StatusBadge from "@/components/pms/StatusBadge";
 import { filter, table } from "@/components/pms/ui";
 import { accessDenial } from "@/components/pms/pmsNavItems";
+import { canViewAuditTrail } from "@/components/pms/pmsNavItems";
 import { fetchAuditActionLabels, fetchAuditLogHistory, fetchAuditStaffOptions } from "@/lib/pms/api/audit-log-api";
 import { fetchBranches, fetchHqAuditLogs, fetchHqAuditStaffOptions, fetchHqAuditActionLabels } from "@/lib/pms/api/hq-api";
-import { isManager, isAccountant } from "@/lib/pms/auth";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
 
@@ -20,6 +20,8 @@ import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/Filter
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import { discardDraft, loadDraft, saveDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 // Maps a Phase-2 rich entry's entity_type to the deep link that opens it.
 // Two different existing conventions get reused here, each already built
 // for a different page: AdminFolios.jsx/AdminReservations.jsx read ?id=
@@ -106,12 +108,13 @@ const URL_FILTERS = ["staff_id", "action", "from", "to", "search", "entry"];
 const hasUrlFilters = (params) => URL_FILTERS.some((k) => params.get(k));
 
 export default function AdminAuditTrail() {
-  // Manager and accountant both get full read access here — an accountant
-  // reviewing the books needs the same trace-back-to-who-did-what visibility
-  // a manager has, just never the ability to act on any of it (this page is
-  // already read-only for everyone).
+  // Every account reads it (owner, 2026-12-02: "add the audit trail to all
+  // accounts. There's no security risk to that since no one can mutate it"):
+  // whoever the menu lets open it (pmsNavItems.js, matching the backend's
+  // AUDIT_TRAIL_ROLES). It used to admit only a manager and an accountant
+  // here, so everyone else got "You don't have permission".
   const isHeadOffice = usePmsSession()?.scope === "hq";
-  const canView = isHeadOffice || isManager() || isAccountant();
+  const canView = isHeadOffice || canViewAuditTrail();
   const navigate = useNavigate();
 
   // At Head Office: which branch's trail (or HEAD_OFFICE's own). Read by
@@ -349,19 +352,19 @@ export default function AdminAuditTrail() {
         description={
           isHeadOffice
             ? "A record of actions taken by staff at any branch - or at Head Office, by Head Office's own accounts."
-            : "A record of actions taken by staff on this branch's account. Seen by the manager, the accountant and developers."
+            : "A record of actions taken by staff on this branch's account. Every account can read it; no one can change it."
         }
       >
         {isHeadOffice && (
           <FilterBar>
             <FilterField label="Branch" tip="auditTrail.branch" htmlFor="audit-place">
-              <select id="audit-place" value={place} onChange={(e) => choosePlace(e.target.value)} className={filter.select}>
+              <Select id="audit-place" value={place} onChange={(e) => choosePlace(e.target.value)} className={filter.select}>
                 <option value="">-- Select a branch --</option>
                 <option value={HEAD_OFFICE}>Head Office</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
           </FilterBar>
         )}
@@ -379,7 +382,7 @@ export default function AdminAuditTrail() {
             </FilterField>
 
             <FilterField label="Staff" tip="auditTrail.staff">
-              <select
+              <Select
                 value={filterStaffId}
                 onChange={(e) => applyFilters({ staffId: e.target.value })}
                 className={filter.select}
@@ -390,11 +393,11 @@ export default function AdminAuditTrail() {
                 {staffOptions.filter((s) => s.staff_account_id).map((s) => (
                   <option key={s.staff_account_id} value={s.staff_account_id}>{s.username}</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
 
             <FilterField label="Role" tip="auditTrail.role">
-              <select
+              <Select
                 value={filterRole}
                 onChange={(e) => applyFilters({ role: e.target.value })}
                 className={filter.select}
@@ -403,11 +406,11 @@ export default function AdminAuditTrail() {
                 {Object.entries(roleLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
 
             <FilterField label="Action" tip="auditTrail.action">
-              <select
+              <Select
                 value={filterAction}
                 onChange={(e) => applyFilters({ action: e.target.value })}
                 className={filter.select}
@@ -416,7 +419,7 @@ export default function AdminAuditTrail() {
                 {Object.entries(actionLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
+              </Select>
             </FilterField>
 
             <DateRangeFields idPrefix="audit" from={filterFrom} to={filterTo} onChange={applyFilters} fromTip="auditTrail.from" toTip="auditTrail.to" clearable />
@@ -453,7 +456,7 @@ export default function AdminAuditTrail() {
         ) : (
           <>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -515,7 +518,7 @@ export default function AdminAuditTrail() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
 
             <Pagination

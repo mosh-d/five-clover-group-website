@@ -27,6 +27,8 @@ import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 const emptyRow = { item_kind: "food", reference_id: "", quantity: "1", is_complementary: false };
 // charge_to_room: the waitron's "Charge to room" tick (backend phase-103),
@@ -333,7 +335,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
             {loadingGuests ? (
               <LoadingSpinner />
             ) : (
-              <select
+              <Select
                 value={order.reservation_id}
                 onChange={(e) => setOrder({ ...order, reservation_id: e.target.value })}
                 className={field.select}
@@ -344,7 +346,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                     Room {r.room_assignments?.[0]?.room_number || "—"} — {withGuestTags(r.guest_name, r.guest_tags)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
           <div className="flex flex-col gap-2">
@@ -422,7 +424,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
           ))}
         </div>
         {folioTab === "in-house" ? (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -475,9 +477,9 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -523,7 +525,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {folioTab === "in-house" ? (
           <Pagination page={inHousePage.page} totalPages={inHousePage.totalPages} onPage={inHousePage.setPage} className="my-4" />

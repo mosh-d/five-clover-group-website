@@ -53,7 +53,7 @@ function GroupTable({ group, today, onRefund, onFolio }) {
                   <th className={table.th}>Taken<Tip id="accounting.deposits.col.taken" /></th>
                   {group.chase && <th className={table.th}>Waiting<Tip id="accounting.deposits.col.waiting" /></th>}
                   <th className={`${table.th} hidden md:table-cell`}>Receipt<Tip id="accounting.deposits.col.receipt" /></th>
-                  <th className={`${table.th} text-right!`}>Credit<Tip id="accounting.deposits.col.credit" /></th>
+                  <th className={`${table.th}`}>Credit<Tip id="accounting.deposits.col.credit" /></th>
                   <th className={table.th}>Actions<Tip id="accounting.deposits.col.actions" /></th>
                 </tr>
               </thead>
@@ -80,7 +80,7 @@ function GroupTable({ group, today, onRefund, onFolio }) {
                       <div className="font-mono text-lg">{c.deposit_reference}</div>
                       <div className={`text-lg ${page.muted}`}>{c.receipt_number ? `Receipt #${c.receipt_number}` : "No receipt number"}</div>
                     </td>
-                    <td className={`${table.td} text-right!`}>
+                    <td className={`${table.td}`}>
                       <div className="font-bold text-green-700">{money(c.available)}</div>
                       <div className={`text-lg ${page.muted}`}>
                         {[c.method, c.from_overpayment ? "overpayment" : "paid ahead"].filter(Boolean).join(" · ")}

@@ -51,6 +51,8 @@ import EmailStatusTag from "@/components/pms/EmailStatusTag";
 import { Tip } from "@/components/pms/Tip";
 import ReferralCodeField, { canUseReferralCodes, codeDiscountPerNight } from "@/components/pms/ReferralCodeField";
 import { saveDraft, useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 // A Walk-In's check-in is always "right now" — but the reservation it
 // creates must be dated by the hotel's business day (6am Lagos cutover, see
 // date-utils.js), not the raw calendar date, so an arrival before 6am can
@@ -831,7 +833,7 @@ export default function AdminCheckInsPage() {
               </p>
             </div>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -888,7 +890,7 @@ export default function AdminCheckInsPage() {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </>
         )}
@@ -1085,14 +1087,14 @@ export default function AdminCheckInsPage() {
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>Discount ({walkIn.discountMode === "percentage" ? "%" : "₦/night"})<Tip id="checkIns.walkIn.discount" /></label>
                     <div className="flex items-center gap-3 flex-wrap">
-                      <select
+                      <Select
                         value={walkIn.discountMode}
                         onChange={(e) => handleWalkInDiscountChange({ discountMode: e.target.value })}
                         className={`${field.select} w-auto`}
                       >
                         <option value="fixed">Fixed (₦/night)</option>
                         <option value="percentage">Percentage (%)</option>
-                      </select>
+                      </Select>
                       <input
                         type="number"
                         min="0"
@@ -1273,7 +1275,7 @@ export default function AdminCheckInsPage() {
                   {walkInKnownNames.length > 0 && (
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Known Names<Tip id="checkIns.walkIn.knownNames" /></label>
-                      <select
+                      <Select
                         value=""
                         onChange={(e) => {
                           if (!e.target.value) return;
@@ -1286,7 +1288,7 @@ export default function AdminCheckInsPage() {
                         {walkInKnownNames.map((n) => (
                           <option key={n} value={n}>{n}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   )}
                   <div className="relative">
@@ -1387,7 +1389,7 @@ export default function AdminCheckInsPage() {
                               )
                             : [];
                           return hasNumberedWalkInInventory ? (
-                            <select
+                            <Select
                               key={index}
                               value={value}
                               onChange={(e) => updateWalkInRoomNumber(index, e.target.value)}
@@ -1399,7 +1401,7 @@ export default function AdminCheckInsPage() {
                                   {roomOptionText(r)}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           ) : (
                             <input
                               key={index}
@@ -1469,14 +1471,14 @@ export default function AdminCheckInsPage() {
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Tax ({walkIn.paymentTaxMode === "percentage" ? "%" : "₦"}) — optional<Tip id="checkIns.walkIn.paymentTax" /></label>
                       <div className="flex flex-col gap-2">
-                        <select
+                        <Select
                           value={walkIn.paymentTaxMode}
                           onChange={(e) => setWalkIn((p) => ({ ...p, paymentTaxMode: e.target.value }))}
                           className={`${field.select} w-auto`}
                         >
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
-                        </select>
+                        </Select>
                         <input
                           type="number"
                           min="0"
@@ -1490,14 +1492,14 @@ export default function AdminCheckInsPage() {
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Discount ({walkIn.paymentDiscountMode === "percentage" ? "%" : "₦"}) — optional<Tip id="checkIns.walkIn.paymentDiscount" /></label>
                       <div className="flex flex-col gap-2">
-                        <select
+                        <Select
                           value={walkIn.paymentDiscountMode}
                           onChange={(e) => setWalkIn((p) => ({ ...p, paymentDiscountMode: e.target.value }))}
                           className={`${field.select} w-auto`}
                         >
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
-                        </select>
+                        </Select>
                         <input
                           type="number"
                           min="0"
@@ -2309,7 +2311,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
             ) : (
               <div className="flex gap-4 flex-wrap">
                 {slots.map((value, index) => (
-                  <select
+                  <Select
                     key={index}
                     value={value}
                     onChange={(e) => setSlot(index, e.target.value)}
@@ -2321,7 +2323,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
                       .map((r) => (
                         <option key={r.id} value={r.room_number}>{r.room_number}</option>
                       ))}
-                  </select>
+                  </Select>
                 ))}
               </div>
             )}

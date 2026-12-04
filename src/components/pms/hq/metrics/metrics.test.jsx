@@ -68,7 +68,7 @@ describe("the branch table", () => {
     { key: "amount", label: "Collected", value: (r) => r.amount, render: (r) => naira(r.amount), bar: true, align: "right" },
   ];
   const first = { label: "Branch", render: (r) => r.branch_name, value: (r) => r.branch_name };
-  const bars = (container, row) => [...container.querySelectorAll("tbody tr")[row].querySelectorAll("[aria-hidden='true'] > div")].map((d) => d.style.width);
+  const bars = (container, row) => [...container.querySelectorAll("tbody tr")[row].querySelectorAll("[aria-hidden='true'] > span[style]")].map((d) => d.style.width);
 
   it("draws a percentage against 100% and an amount against the largest", () => {
     const { container } = render(<DataTable rows={rows} first={first} columns={columns} defaultSort={{ key: "pct", dir: "desc" }} rowKey={(r) => r.branch_id} />);

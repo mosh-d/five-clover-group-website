@@ -13,6 +13,7 @@ import { http } from "@/lib/pms/http";
 import { ReportScope, ExportActions, TableCard } from "@/components/pms/ReportExport";
 import { ChecklistDialog, printChecklist } from "@/components/pms/checklist/DailyChecklistPage";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
 
 // Daily Checklists at Head Office (owner, 2026-11-19): every branch's front
 // desk and porter checklists over a range of business days - how many each
@@ -89,21 +90,21 @@ export default function ChecklistReportPage() {
             <FilterBar>
               <DateRangeFields idPrefix="hc" from={from} to={to} max={today} onFrom={setFrom} onTo={setTo} fromTip="hqChecklists.from" toTip="hqChecklists.to" />
               <FilterField label="Branch" tip="hqChecklists.branch" htmlFor="hc-branch">
-                <select id="hc-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
+                <Select id="hc-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={filter.select}>
                   <option value="">Every branch</option>
                   {data.branches.map((b) => (
                     <option key={b.id} value={String(b.id)}>
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </FilterField>
               <FilterField label="Checklist" tip="hqChecklists.kind" htmlFor="hc-kind">
-                <select id="hc-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={filter.select}>
+                <Select id="hc-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={filter.select}>
                   <option value="">Both</option>
                   <option value="front_desk">Front Desk (GSA)</option>
                   <option value="porter">Porter</option>
-                </select>
+                </Select>
               </FilterField>
               <ExportActions full compact className="ml-auto" />
             </FilterBar>

@@ -9,6 +9,7 @@ import { PmsSessionContext, usePmsSession } from "./PmsSessionContext";
 import PmsTopBar, { SessionControls } from "./PmsTopBar";
 import PmsSidebar from "./PmsSidebar";
 import HistorySteps from "./HistorySteps";
+import { TableLockButton } from "./tableLock";
 import ShiftGate from "./ShiftGate";
 import PullToRefresh from "./PullToRefresh";
 import NewBookingPopup from "./NewBookingPopup";
@@ -16,6 +17,7 @@ import SessionEndedModal from "./SessionEndedModal";
 import useShifts from "./useShifts";
 import { PmsLiveProvider, HeadOfficeLiveProvider } from "./live/PmsLive";
 import { brandForBranch, themeStyle, GROUP_BRAND } from "./theme/brands";
+import { useColorMode } from "./theme/colorMode";
 import { canOpen, landingPath, navItemForPath, opensOnlyIn, pageTitle } from "./pmsNavItems";
 import { btn, card } from "./ui";
 import { readPmsSession, clearPmsSession, consumeJustSignedIn, setDevRoleOverride, markActivity, hasBeenIdleTooLong } from "@/lib/pms/session";
@@ -48,6 +50,7 @@ const UNREACHABLE_RECHECK_MS = 20000;
 let signOutInFlight = false;
 
 export default function PmsShell({ children }) {
+  const mode = useColorMode();
   const pathname = usePathname();
   const router = useRouter();
   const isSignInPage = pathname === "/pms";
@@ -307,11 +310,11 @@ export default function PmsShell({ children }) {
     [session, switchBranch, setRoleOverride, signOut, signingOut],
   );
 
-  const blank = <div className="admin-root min-h-screen" style={{ ...themeStyle(GROUP_BRAND), background: "var(--background-color)" }} />;
+  const blank = <div className="admin-root min-h-screen" data-mode={mode} style={{ ...themeStyle(GROUP_BRAND, mode), background: "var(--background-color)" }} />;
 
   if (isSignInPage) {
     return (
-      <div className="admin-root min-h-screen" style={{ ...themeStyle(GROUP_BRAND), background: "var(--background-color)" }}>
+      <div className="admin-root min-h-screen" data-mode={mode} style={{ ...themeStyle(GROUP_BRAND, mode), background: "var(--background-color)" }}>
         {children}
       </div>
     );
@@ -332,7 +335,8 @@ export default function PmsShell({ children }) {
           <div
             role="status"
             className="admin-root fixed inset-x-0 top-0 z-[2550] flex justify-center px-4 pt-2 pointer-events-none"
-            style={themeStyle(value.brand)}
+            data-mode={mode}
+            style={themeStyle(value.brand, mode)}
           >
             <p className="pointer-events-auto rounded-lg bg-amber-100 border border-amber-400 text-amber-950 text-lg font-semibold px-5 py-2 shadow-md text-center">
               Can&apos;t reach the server. You&apos;re still signed in; this page will load when the connection is back.
@@ -341,7 +345,7 @@ export default function PmsShell({ children }) {
         )}
         {/* Over everything, including any dialog open when it happened. */}
         {sessionEnded && (
-          <div className="admin-root" style={themeStyle(value.brand)}>
+          <div className="admin-root" data-mode={mode} style={themeStyle(value.brand, mode)}>
             <SessionEndedModal onSignIn={signInAgain} />
           </div>
         )}
@@ -358,10 +362,37 @@ export default function PmsShell({ children }) {
 // top bar stays put and only the page area scrolls - on a phone the whole
 // page used to scroll, top bar and all, and past its end into empty space
 // (owner, 2026-10-02).
+// The side panel kept open or shrunk to icons (the top bar's burger), as this
+// device last left it. Until then: open, names showing (owner, 2026-12-04:
+// "The full side menu view should be open by default").
+const SIDEBAR_KEY = "pms:sidebar-pinned";
+function readSidebarPinned() {
+  if (typeof window === "undefined") return true;
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_KEY);
+    if (stored === "true" || stored === "false") return stored === "true";
+  } catch {
+    // Blocked storage: the default below.
+  }
+  return true;
+}
+
 function Frame({ pathname, shifts, banner, extras, children }) {
   const { role, scope, brand } = usePmsSession();
+  const mode = useColorMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const [sidebarPinned, setSidebarPinned] = useState(readSidebarPinned);
+  const toggleSidebar = useCallback(() => {
+    setSidebarPinned((was) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, String(!was));
+      } catch {
+        // A convenience only.
+      }
+      return !was;
+    });
+  }, []);
   const mainRef = useRef(null);
   const item = navItemForPath(pathname);
   const refused = item && !canOpen(role, item.slug, scope);
@@ -393,21 +424,22 @@ function Frame({ pathname, shifts, banner, extras, children }) {
       document.body.style.backgroundColor = before.body;
       if (meta && metaBefore) meta.setAttribute("content", metaBefore);
     };
-  }, [brand]);
+  }, [brand, mode]);
 
   return (
-    <div className="admin-root pms-frame flex flex-col overflow-hidden text-(--text-color)" style={{ ...themeStyle(brand), background: "var(--background-color)" }}>
-      <PmsTopBar shifts={shifts} onOpenMenu={() => setMenuOpen(true)} />
+    <div className="admin-root pms-frame flex flex-col overflow-hidden text-(--text-color)" data-mode={mode} style={{ ...themeStyle(brand, mode), background: "var(--background-color)" }}>
+      <PmsTopBar shifts={shifts} onOpenMenu={() => setMenuOpen(true)} sidebarPinned={sidebarPinned} onToggleSidebar={toggleSidebar} />
       {banner}
       <div className="flex flex-1 min-h-0 overflow-hidden relative">
-        <PmsSidebar mobileOpen={menuOpen} onCloseMobile={closeMenu} />
+        <PmsSidebar pinned={sidebarPinned} mobileOpen={menuOpen} onCloseMobile={closeMenu} />
         <PullToRefresh scrollerRef={mainRef} />
         {/* Back and forward above every page, not scrolling with it (HistorySteps). */}
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
           <HistorySteps>
+            <TableLockButton />
             <SessionControls />
           </HistorySteps>
-          <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto overscroll-contain px-16 max-sm:px-4 py-16" style={{ paddingBottom: "max(4rem, calc(var(--pms-safe-bottom) + 2rem))" }}>{refused ? <Refused item={item} /> : children}</main>
+          <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto overscroll-contain px-12 max-lg:px-8 max-sm:px-4 py-12 max-sm:py-8" style={{ paddingBottom: "max(4rem, calc(var(--pms-safe-bottom) + 2rem))" }}>{refused ? <Refused item={item} /> : children}</main>
         </div>
       </div>
       {extras}

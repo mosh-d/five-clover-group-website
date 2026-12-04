@@ -23,9 +23,27 @@ export default function PageTabs({ tabs, active, onChange, className = "" }) {
     }
   }, [active]);
 
+  // The fade at the right edge only while there is more to scroll to - on a
+  // row that fits, it would fade out its last tab.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row || typeof ResizeObserver === "undefined") return undefined;
+    const mark = () => row.toggleAttribute("data-overflow", row.scrollWidth - row.scrollLeft - row.clientWidth > 2);
+    const observer = new ResizeObserver(mark);
+    observer.observe(row);
+    row.addEventListener("scroll", mark, { passive: true });
+    mark();
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", mark);
+    };
+  }, []);
+
   return (
     <div className={`relative w-full min-w-0 ${className}`}>
-      <div ref={rowRef} className="pms-tab-row flex flex-nowrap gap-2 overflow-x-auto" role="tablist">
+      {/* A segmented control (2026-12-04 revamp): the sections sit in one
+          tray, and the open one is a raised white tile in the brand's colour. */}
+      <div ref={rowRef} className="pms-tab-row flex flex-nowrap gap-1 overflow-x-auto w-fit max-w-full rounded-2xl bg-(--text-color)/6 p-1.5" role="tablist">
         {tabs.map(({ key, label, badge, badgeLabel }) => {
           const isActive = key === active;
           return (
@@ -35,12 +53,12 @@ export default function PageTabs({ tabs, active, onChange, className = "" }) {
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(key)}
-              className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-lg md:text-xl font-bold whitespace-nowrap cursor-pointer transition-all ${
-                isActive ? "bg-[color:var(--emphasis)] text-white" : "bg-black/4 text-[color:var(--text-color)] hover:bg-black/8"
+              className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-lg md:text-xl font-bold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-(--emphasis) ${
+                isActive ? "bg-(--card) text-(--emphasis) shadow-(--shadow-soft) ring-1 ring-(--accent-2)" : "text-(--text-color)/70 hover:text-(--black) hover:bg-(--card)/60"
               }`}
             >
               {label}
-              <CountBadge count={badge} label={badgeLabel || "waiting"} active={isActive} />
+              <CountBadge count={badge} label={badgeLabel || "waiting"} />
             </button>
           );
         })}

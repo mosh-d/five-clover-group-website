@@ -17,6 +17,7 @@ import { formatDateTime } from "@/lib/pms/format";
 import { fetchMaintenance, markMaintenanceChecked, markMaintenanceFixed } from "@/lib/pms/api/maintenance-api";
 import { useDraft } from "@/lib/pms/drafts";
 import SectionHeading from "@/components/pms/SectionHeading";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Maintenance (backend phase-94; owner, 2026-11-06): every room set out of
 // order - from Rooms or Housekeeping, always with a reason - is a job here.
@@ -155,7 +156,7 @@ function OpenJobs({ jobs, onFixed, onChecked }) {
   ];
   return (
     <div className={table.card}>
-      <div className={table.scroll}>
+      <TableScroll>
         <table className={table.el}>
           <Head columns={columns} />
           <tbody>
@@ -216,7 +217,7 @@ function OpenJobs({ jobs, onFixed, onChecked }) {
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }
@@ -230,7 +231,7 @@ function DoneJobs({ jobs }) {
   ];
   return (
     <div className={table.card}>
-      <div className={table.scroll}>
+      <TableScroll>
         <table className={table.el}>
           <Head columns={columns} />
           <tbody>
@@ -265,7 +266,7 @@ function DoneJobs({ jobs }) {
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

@@ -37,6 +37,8 @@ import { Tip } from "@/components/pms/Tip";
 import { isNotClean } from "@/components/pms/CleaningTag";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import useAtLagosHours from "@/components/pms/live/useAtLagosHours";
+import TableScroll from "@/components/pms/TableScroll";
+import Meter from "@/components/pms/Meter";
 
 // The branch's day at a glance - the branch PMS's Overview
 // (hotel-frontends admin_pages/AdminOverview.jsx), moved here.
@@ -185,7 +187,7 @@ export default function PmsOverviewPage() {
           (alertTotal > 0 ? (
             <button
               onClick={() => go("/pms/alerts")}
-              className="w-full flex items-center justify-between gap-12 bg-orange-50 border border-orange-200 rounded-xl px-6 py-4 cursor-pointer hover:bg-orange-100 transition-colors text-left"
+              className="w-full flex max-sm:flex-col items-center max-sm:items-start justify-between gap-12 max-sm:gap-3 bg-orange-50 border border-orange-200 rounded-xl px-6 py-4 cursor-pointer hover:bg-orange-100 transition-colors text-left"
             >
               <span className="flex items-center gap-4 text-xl text-orange-800">
                 <IoWarningOutline size={24} className="shrink-0 text-orange-600" />
@@ -199,7 +201,9 @@ export default function PmsOverviewPage() {
                   ))}
                 </span>
               </span>
-              <span className="text-xl font-bold text-orange-700 whitespace-nowrap">View Alerts →</span>
+              {/* On a phone it drops under the list, in line with its text, so the
+                  list gets the whole width (owner, 2026-12-04). */}
+              <span className="text-xl font-bold text-orange-700 whitespace-nowrap max-sm:pl-[calc(24px+1.6rem)]">View Alerts →</span>
             </button>
           ) : (
             <div className="w-full flex items-center gap-4 bg-green-50 border border-green-200 rounded-xl px-6 py-4 text-xl text-green-700">
@@ -287,14 +291,14 @@ export default function PmsOverviewPage() {
         <div className="w-full flex flex-col gap-4">
           <h2 className={page.sectionTitle}>House Status<Tip id="overview.houseStatus" /></h2>
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
                     <th className={`${table.th} ${table.stickyTh}`}>Room Type<Tip id="overview.house.roomType" /></th>
-                    <th className={`${table.th} text-right!`}>Total Rooms<Tip id="overview.house.total" /></th>
-                    <th className={`${table.th} text-right!`}>Occupied / Held<Tip id="overview.house.occupied" /></th>
-                    <th className={`${table.th} text-right!`}>Available<Tip id="overview.house.available" /></th>
+                    <th className={`${table.th}`}>Total Rooms<Tip id="overview.house.total" /></th>
+                    <th className={`${table.th}`}>Occupied / Held<Tip id="overview.house.occupied" /></th>
+                    <th className={`${table.th}`}>Available<Tip id="overview.house.available" /></th>
                     <th className={table.th}>Occupancy<Tip id="overview.house.occupancy" /></th>
                   </tr>
                 </thead>
@@ -312,17 +316,12 @@ export default function PmsOverviewPage() {
                       return (
                         <tr key={rt.room_type_id} className={table.row}>
                           <td className={`${table.td} ${table.stickyTd} font-medium`}>{rt.room_type_name}</td>
-                          <td className={`${table.td} text-right!`}>{total}</td>
-                          <td className={`${table.td} text-right!`}>{occupied}</td>
-                          <td className={`${table.td} text-right! font-bold ${available === 0 ? "text-red-600!" : "text-green-700!"}`}>{available}</td>
+                          <td className={`${table.td}`}>{total}</td>
+                          <td className={`${table.td}`}>{occupied}</td>
+                          <td className={`${table.td} font-bold ${available === 0 ? "text-red-600!" : "text-green-700!"}`}>{available}</td>
                           <td className={table.td}>
                             <div className="flex items-center gap-3">
-                              <div className="w-40 max-sm:w-24 h-3 rounded-full bg-(--text-color)/10 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${pct >= 90 ? "bg-red-500" : pct >= 60 ? "bg-orange-400" : "bg-green-500"}`}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
+                              <Meter fraction={pct / 100} tone="level" className="w-40 max-sm:w-24" />
                               <span className="text-lg text-(--text-color)/76 w-14">{pct}%</span>
                             </div>
                           </td>
@@ -332,7 +331,7 @@ export default function PmsOverviewPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         </div>
 
@@ -342,7 +341,7 @@ export default function PmsOverviewPage() {
             <button onClick={() => go("/pms/reservations")} className={btn.link}>View all →</button>
           </div>
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -372,7 +371,7 @@ export default function PmsOverviewPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         </div>
       </div>

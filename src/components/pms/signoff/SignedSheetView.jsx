@@ -3,6 +3,7 @@
 import { IoCreateOutline, IoTrashOutline } from "react-icons/io5";
 import { btn, page, table } from "@/components/pms/ui";
 import { byLine } from "@/lib/pms/signedSheet";
+import TableScroll from "@/components/pms/TableScroll";
 
 // A report under sign-off, drawn with the accountant's corrections on it
 // (backend phase-104; lib/pms/signedSheet.js builds the view). Read only for
@@ -25,9 +26,8 @@ const Tag = ({ tone = "amber", children }) => (
 );
 
 function Cell({ cell, onEdit, removed }) {
-  const align = cell.align === "right" ? "text-right" : cell.align === "center" ? "text-center" : "text-left";
   return (
-    <td className={`${table.td} ${align} align-top whitespace-normal! min-w-[8rem]`}>
+    <td className={`${table.td} align-top whitespace-normal! min-w-[8rem]`}>
       <span className={removed ? "line-through opacity-60" : ""}>
         {cell.edit ? <strong className="text-(--black)">{cell.text || "—"}</strong> : cell.text || "—"}
         {"was" in cell && <span className="ml-2 line-through text-(--text-color)/50">{cell.was || "—"}</span>}
@@ -94,12 +94,12 @@ export default function SignedSheetView({ view, actions }) {
           ))}
           {s.columns.length > 0 ? (
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
                       {s.columns.map((c, ci) => (
-                        <th key={ci} className={`${table.th} ${c.align === "right" ? "text-right!" : ""}`}>
+                        <th key={ci} className={`${table.th} ${c.align === "right" ? "" : ""}`}>
                           {c.label}
                         </th>
                       ))}
@@ -143,7 +143,7 @@ export default function SignedSheetView({ view, actions }) {
                       ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           ) : (
             s.note && <p className="text-xl whitespace-pre-line text-(--text-color)/84">{s.note}</p>

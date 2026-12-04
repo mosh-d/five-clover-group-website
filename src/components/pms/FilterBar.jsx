@@ -18,7 +18,7 @@ import { formatDateTime, formatTime } from "@/lib/pms/format";
 // <FilterBar actions={<GenerateButton onClick={load} loading={loading} />}>
 //   <DateRangeFields from={from} to={to} onFrom={setFrom} onTo={setTo} fromTip="reports.from" toTip="reports.to" />
 //   <FilterField label="Branch" tip="hqLogs.branch" htmlFor="branch">
-//     <select id="branch" className={filter.select}>...</select>
+//     <select id="branch" className={filter.select}>...</Select>
 //   </FilterField>
 // </FilterBar>
 export default function FilterBar({ children, actions, className = "" }) {

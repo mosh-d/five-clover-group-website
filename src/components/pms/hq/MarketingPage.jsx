@@ -34,6 +34,8 @@ import {
   setLoyaltyMemberActive,
 } from "@/lib/pms/api/hq-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Marketing (owner, 2026-12-01; backend phase-108, docs/MARKETING-PLAN.md):
 // the Head Digital Marketer's page, with three parts - the Loyalty Program,
@@ -201,10 +203,10 @@ function SettingsDialog({ settings, branches, onClose, onSaved }) {
                 Tiers are reached by
                 <Tip id="loyalty.tierBasis" />
               </label>
-              <select id="loyalty-tier_basis" value={form.tier_basis} onChange={set("tier_basis")} className={`${field.select} w-full`}>
+              <Select id="loyalty-tier_basis" value={form.tier_basis} onChange={set("tier_basis")} className={`${field.select} w-full`}>
                 <option value="points">Points earned (last 12 months)</option>
                 <option value="nights">Nights stayed (last 12 months)</option>
-              </select>
+              </Select>
             </div>
           </div>
           <label className="flex items-center gap-3 text-xl cursor-pointer w-fit">
@@ -383,7 +385,7 @@ function SettingsView({ branches, onNotice }) {
         </div>
         <p className={page.sectionIntro}>A member is in the highest tier they have reached by {TIER_BASIS_TEXT[settings.tier_basis]}.</p>
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -413,7 +415,7 @@ function SettingsView({ branches, onNotice }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </section>
 
@@ -615,7 +617,7 @@ function MemberDialog({ memberId, onClose, onChanged }) {
           <section className="flex flex-col gap-3">
             <h3 className="text-2xl font-bold">History<Tip id="loyalty.history" /></h3>
             <div className={table.card}>
-              <div className={table.scroll}>
+              <TableScroll>
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
@@ -644,7 +646,7 @@ function MemberDialog({ memberId, onClose, onChanged }) {
                     )}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </div>
           </section>
         </div>
@@ -697,17 +699,17 @@ function MembersView({ tiers, onNotice }) {
             <input id="loyalty-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={filter.input} placeholder="e.g. Ada or 0803..." />
           </FilterField>
           <FilterField label="Tier" tip="loyalty.tierFilter" htmlFor="loyalty-tier">
-            <select id="loyalty-tier" value={tier} onChange={(e) => setTier(e.target.value)} className={filter.select}>
+            <Select id="loyalty-tier" value={tier} onChange={(e) => setTier(e.target.value)} className={filter.select}>
               <option value="">Every tier</option>
               {tiers.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
-            </select>
+            </Select>
           </FilterField>
           <FilterField label="Joined" tip="loyalty.joinedFilter" htmlFor="loyalty-joined">
-            <select id="loyalty-joined" value={joined} onChange={(e) => setJoined(e.target.value)} className={filter.select}>
+            <Select id="loyalty-joined" value={joined} onChange={(e) => setJoined(e.target.value)} className={filter.select}>
               <option value="">Anywhere</option>
               <option value="website">On a website</option>
               <option value="unconfirmed">On a website, not confirmed yet</option>
-            </select>
+            </Select>
           </FilterField>
         </FilterBar>
       </form>
@@ -717,7 +719,7 @@ function MembersView({ tiers, onNotice }) {
       ) : data ? (
         <>
           <div className={table.card}>
-            <div className={table.scroll}>
+            <TableScroll>
               <table className={table.el}>
                 <thead>
                   <tr className={table.headRow}>
@@ -763,7 +765,7 @@ function MembersView({ tiers, onNotice }) {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
           <Pagination page={pageNo} totalPages={totalPages} onPage={setPageNo} />
         </>

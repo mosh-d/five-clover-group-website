@@ -8,7 +8,10 @@ import { accessDenial, canViewAuditTrail } from "@/components/pms/pmsNavItems";
 import { page, table } from "@/components/pms/ui";
 import { Tip } from "@/components/pms/Tip";
 import { ReportExportButton, reportProps } from "@/components/pms/ReportExport";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { HelpButton } from "./GuidedTour";
+import { IoDocumentTextOutline } from "react-icons/io5";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Small render pieces shared by every report tab in AdminReports.jsx —
 // kept in one place so each report looks and behaves identically.
@@ -19,29 +22,37 @@ import { useRef } from "react";
 // true for the section's own title, or a title / { title, subtitle, figures }.
 export function ReportSection({ title, subtitle, children, footer, tip, report }) {
   const ref = useRef(null);
+  // The title row's slot for the table's Lock and Full screen buttons.
+  const [toolsHost, setToolsHost] = useState(null);
   return (
-    <div ref={ref} data-report-section data-report-title={typeof title === "string" ? title : undefined} className="bg-(--card) rounded-xl border border-(--accent-2) overflow-hidden w-full">
-      <div className="px-6 py-5 border-b border-(--accent-2) flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <div ref={ref} data-report-section data-report-title={typeof title === "string" ? title : undefined} data-help-scope="section" className={`${table.card} relative`}>
+      {/* A thin band of the brand's colour along the top of every report
+          (2026-12-04 revamp), so each report reads as one sheet. */}
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--emphasis),color-mix(in_srgb,var(--emphasis)_35%,transparent))]" />
+      <div className="px-7 pt-7 pb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-[24rem]">
           <h2 className={page.sectionTitle}>{title}{tip && <Tip id={tip} />}</h2>
-          {subtitle && <p className="text-xl text-[color:var(--text-color)]/68 mt-1">{subtitle}</p>}
+          {subtitle && <p className="text-xl text-(--text-color)/62 mt-1.5 max-w-[80ch]">{subtitle}</p>}
         </div>
-        {report && <ReportExportButton target={ref} title={typeof title === "string" ? title : undefined} subtitle={typeof subtitle === "string" ? subtitle : undefined} {...(report === true ? {} : reportProps(report))} />}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <HelpButton kind="section" />
+          <span ref={setToolsHost} className="contents" />
+          {report && <ReportExportButton target={ref} title={typeof title === "string" ? title : undefined} subtitle={typeof subtitle === "string" ? subtitle : undefined} {...(report === true ? {} : reportProps(report))} />}
+        </div>
       </div>
-      <div data-report-body className={table.scroll}>{children}</div>
+      <TableScroll data-report-body toolsHost={toolsHost}>{children}</TableScroll>
       {footer}
     </div>
   );
 }
 
-// `rightAlign` lists the column labels whose VALUES are right-aligned —
-// money and counts, where the digits need to line up. Without it the header
-// sat hard-left over right-aligned figures, so an "Amount" column read as
-// two unrelated columns. Matched by label rather than index so inserting a
-// column can't silently shift the alignment onto the wrong one.
+// Every column is centred, set once for every table (ui.js table.th/td and
+// globals.css; owner, 2026-12-04: "when you change the alignment in one
+// place, it synchronizes everywhere"). `rightAlign` is still accepted from
+// older callers and does nothing.
 // `tips` maps a column label to its (i) - every report's Action column
 // shares one.
-export function TableHead({ cells, rightAlign = [], tips = {} }) {
+export function TableHead({ cells, rightAlign, tips = {} }) {
   return (
     <thead>
       <tr className={table.headRow}>
@@ -50,7 +61,7 @@ export function TableHead({ cells, rightAlign = [], tips = {} }) {
             key={i}
             // The first column - whatever names the row - stays pinned while
             // a wide report scrolls sideways (every row's first cell too).
-            className={`px-6 py-3 ${rightAlign.includes(c) ? "text-right" : "text-left"} text-xl font-semibold text-[color:var(--text-color)]/76 uppercase tracking-wide ${i === 0 ? table.stickyTh : ""}`}
+            className={`${table.th} ${i === 0 ? table.stickyTh : ""}`}
           >
             {c}
             {(tips[c] || (c === "Action" && "reports.col.action")) && <Tip id={tips[c] || "reports.col.action"} />}
@@ -88,21 +99,40 @@ export function MoneyKindTag({ row }) {
 }
 
 export function EmptyRow() {
-  return <p className="text-2xl text-[color:var(--text-color)]/68 px-6 py-8">No data for this period.</p>;
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <span aria-hidden="true" className="flex h-[4.8rem] w-[4.8rem] items-center justify-center rounded-full bg-(--emphasis)/10 text-(--emphasis)">
+        <IoDocumentTextOutline size={24} />
+      </span>
+      <p className="text-2xl text-(--text-color)/62">No data for this period.</p>
+    </div>
+  );
 }
 
+// A headline figure (2026-12-04 revamp): a tile with its name small and
+// quiet, the figure large. `accent` - the one figure a report is about - is
+// the brand's colour; `warn` is money or
+// work still owed, marked with an amber edge.
 export function SummaryCard({ label, value, sub, accent, warn, tip }) {
   return (
-    <div data-report-figure className={`rounded-xl border p-6 ${accent ? "bg-[color:var(--emphasis)] border-transparent text-white" : warn ? "bg-(--card) border-orange-200" : "bg-(--card) border-(--accent-2)"}`}>
-      <p data-figure-part="label" className={`text-xl font-semibold uppercase tracking-wide mb-2 ${accent ? "text-white/70" : "text-[color:var(--text-color)]/68"}`}>
+    <div
+      data-report-figure
+      className={`relative overflow-hidden rounded-2xl p-6 ${
+        accent
+          ? "bg-(--emphasis) text-white shadow-(--shadow-soft)"
+          : "bg-(--card) ring-1 ring-(--accent-2) shadow-(--shadow-soft)"
+      }`}
+    >
+      {warn && !accent && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-orange-400" />}
+      <p data-figure-part="label" className={`relative text-lg font-bold uppercase tracking-[0.12em] mb-3 ${accent ? "text-white/75" : "text-(--text-color)/55"}`}>
         {label}
         {tip && <Tip id={tip} light={accent} />}
       </p>
-      <p data-figure-part="value" className={`text-4xl font-bold ${accent ? "text-white" : warn ? "text-orange-600" : "text-[color:var(--black)]"}`}>
+      <p data-figure-part="value" className={`relative text-4xl font-bold tracking-tight tabular-nums ${accent ? "text-white" : warn ? "text-orange-600" : "text-(--black)"}`}>
         {value}
       </p>
       {sub && (
-        <p data-figure-part="sub" className={`text-xl mt-1 ${accent ? "text-white/60" : "text-[color:var(--text-color)]/60"}`}>{sub}</p>
+        <p data-figure-part="sub" className={`relative text-xl mt-2 ${accent ? "text-white/70" : "text-(--text-color)/58"}`}>{sub}</p>
       )}
     </div>
   );
@@ -110,9 +140,9 @@ export function SummaryCard({ label, value, sub, accent, warn, tip }) {
 
 export function OccupancyBadge({ value }) {
   const v = Number(value || 0);
-  const color = v >= 80 ? "bg-green-100 text-green-700" : v >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-gray-100 text-gray-600";
+  const color = v >= 80 ? "bg-green-50 text-green-700 ring-green-600/20" : v >= 50 ? "bg-amber-50 text-amber-700 ring-amber-600/25" : "bg-slate-50 text-slate-600 ring-slate-500/20";
   return (
-    <span className={`inline-block px-3 py-1 rounded-full text-xl font-bold ${color}`}>
+    <span className={`inline-block px-3 py-1 rounded-full text-xl font-bold ring-1 ring-inset tabular-nums ${color}`}>
       {pct(v)}
     </span>
   );
@@ -209,7 +239,7 @@ export function StaffActivitySection({ activity, money }) {
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className={table.row}>
-                      {dated && <td className={`px-6 py-4 text-[color:var(--text-color)]/84 ${table.stickyTd}`}>{r.date}</td>}
+                      {dated && <td className={`px-6 py-4 whitespace-nowrap! text-[color:var(--text-color)]/84 ${table.stickyTd}`}>{r.date}</td>}
                       <td className={`px-6 py-4 font-medium text-[color:var(--black)] ${dated ? "" : table.stickyTd}`}>{r.staff_name}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.count}</td>
                       {g.amount && (

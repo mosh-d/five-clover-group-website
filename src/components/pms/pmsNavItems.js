@@ -91,79 +91,107 @@ export const PMS_NAV_ITEMS = [
   { slug: "alerts", label: "ALERTS", icon: IoNotificationsOutline, roles: [...OVERSIGHT, "accountant"], badge: "alerts", noLanding: true },
   // Head Office, in the order its sidebar lists them; Critical is where
   // signing in lands (owner, 2026-10-01).
-  { slug: "critical", label: "CRITICAL", icon: IoWarningOutline, hq: HEAD_OFFICE },
-  { slug: "signed-reports", label: "SIGNED REPORTS", icon: IoDocumentTextOutline, hq: AUDIT },
-  { slug: "decision-support", label: "DECISION SUPPORT", icon: IoBulbOutline, hq: HEAD_OFFICE },
-  { slug: "metrics", label: "METRICS", icon: IoStatsChartOutline, hq: HEAD_OFFICE },
-  { slug: "staff-accounts", label: "STAFF ACCOUNTS", icon: IoPeopleOutline, hq: HEAD_OFFICE },
+  { slug: "critical", group: "hq", label: "CRITICAL", icon: IoWarningOutline, hq: HEAD_OFFICE },
+  { slug: "signed-reports", group: "hq", label: "SIGNED REPORTS", icon: IoDocumentTextOutline, hq: AUDIT },
+  { slug: "decision-support", group: "hq", label: "DECISION SUPPORT", icon: IoBulbOutline, hq: HEAD_OFFICE },
+  { slug: "metrics", group: "hq", label: "METRICS", icon: IoStatsChartOutline, hq: HEAD_OFFICE },
+  { slug: "staff-accounts", group: "hq", label: "STAFF ACCOUNTS", icon: IoPeopleOutline, hq: HEAD_OFFICE },
   // Every branch's website bookings, with the guests - where the Head Digital
   // Marketer lands (owner, 2026-11-10).
-  { slug: "web-analytics", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: MARKETING },
+  { slug: "web-analytics", group: "hq", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: MARKETING },
   // Marketing (backend phase-108): the Loyalty Program, Email Marketing, Affiliates.
   // The developer only, for now (owner, 2026-12-02): MARKETING_PAGE is empty,
   // and a developer sees every page. The backend's MARKETING_ROLES matches.
-  { slug: "marketing", label: "MARKETING", icon: IoMegaphoneOutline, hq: MARKETING_PAGE },
+  { slug: "marketing", group: "hq", label: "MARKETING", icon: IoMegaphoneOutline, hq: MARKETING_PAGE },
   // Branches not yet on the PMS tick their website bookings, and who missed
   // which (owner, 2026-11-11; backend phase-98): the developer's, and Head
   // HR's and HR's (2026-11-12) - switching a branch on stays the developer's.
-  { slug: "booking-attendance", label: "BOOKING ATTENDANCE", icon: IoCheckmarkDoneOutline, hq: HEAD_OFFICE },
+  { slug: "booking-attendance", group: "hq", label: "BOOKING ATTENDANCE", icon: IoCheckmarkDoneOutline, hq: HEAD_OFFICE },
   // Every branch's daily checklists (owner, 2026-11-19; backend phase-102).
-  { slug: "checklists", label: "DAILY CHECKLISTS", icon: IoCheckboxOutline, hq: HEAD_OFFICE },
+  { slug: "checklists", group: "hq", label: "DAILY CHECKLISTS", icon: IoCheckboxOutline, hq: HEAD_OFFICE },
   // Every branch's front desk log book, for HR (owner, 2026-11-26).
-  { slug: "receptionist-logs", label: "RECEPTIONIST LOGS", icon: IoBookOutline, hq: HEAD_OFFICE },
+  { slug: "receptionist-logs", group: "hq", label: "RECEPTIONIST LOGS", icon: IoBookOutline, hq: HEAD_OFFICE },
   // A branch.
-  { slug: "overview", label: "OVERVIEW", icon: IoGridOutline, roles: OVERSIGHT },
+  { slug: "overview", group: "desk", label: "OVERVIEW", icon: IoGridOutline, roles: OVERSIGHT },
   // The accountant's own page, and where an accountant lands (docs/ACCOUNTING-PLAN.md, 2026-10-08).
-  { slug: "accounting", label: "ACCOUNTING", icon: IoCalculatorOutline, roles: ["accountant"] },
-  { slug: "rooms", label: "ROOMS", icon: IoBedOutline, roles: OVERSIGHT },
+  { slug: "accounting", group: "money", label: "ACCOUNTING", icon: IoCalculatorOutline, roles: ["accountant"] },
+  { slug: "rooms", group: "desk", label: "ROOMS", icon: IoBedOutline, roles: OVERSIGHT },
   // Housekeeping's own page, where they land; the manager's too once the
   // developer has switched housekeeping on for the branch (onlyWhenOn).
-  { slug: "housekeeping", label: "HOUSEKEEPING", icon: IoSparklesOutline, roles: [...HOUSEKEEPING, "manager"], onlyWhenOn: ["manager"], badge: "housekeeping" },
+  { slug: "housekeeping", group: "upkeep", label: "HOUSEKEEPING", icon: IoSparklesOutline, roles: [...HOUSEKEEPING, "manager"], onlyWhenOn: ["manager"], badge: "housekeeping" },
   // Rooms set out of order, with the reason, are maintenance's work: their
   // own page, where they land, and the manager's (owner, 2026-11-06).
-  { slug: "maintenance", label: "MAINTENANCE", icon: IoConstructOutline, roles: ["maintenance", "manager"], badge: "maintenance" },
-  { slug: "room-chart", label: "ROOM CHART", icon: IoAppsOutline, roles: FRONT_DESK },
-  { slug: "reservations", label: "RESERVATIONS", icon: IoCalendarOutline, roles: FRONT_DESK },
-  { slug: "guests", label: "GUESTS", icon: IoPeopleOutline, roles: OVERSIGHT },
+  { slug: "maintenance", group: "upkeep", label: "MAINTENANCE", icon: IoConstructOutline, roles: ["maintenance", "manager"], badge: "maintenance" },
+  { slug: "room-chart", group: "desk", label: "ROOM CHART", icon: IoAppsOutline, roles: FRONT_DESK },
+  { slug: "reservations", group: "desk", label: "RESERVATIONS", icon: IoCalendarOutline, roles: FRONT_DESK },
+  { slug: "guests", group: "desk", label: "GUESTS", icon: IoPeopleOutline, roles: OVERSIGHT },
   // The accountant reads folios and refunds credit (docs/ACCOUNTING-PLAN.md, Step 4).
-  { slug: "folios", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"] },
-  { slug: "fnb-sales", label: "F&B SALES", icon: IoFastFoodOutline, roles: ["waitron"] },
-  { slug: "laundry-sales", label: "LAUNDRY SALES", icon: IoShirtOutline, roles: FRONT_DESK },
-  { slug: "check-ins", label: "CHECK-INS", icon: IoLogInOutline, roles: FRONT_DESK },
-  { slug: "check-outs", label: "CHECK-OUTS", icon: IoLogOutOutline, roles: FRONT_DESK },
-  { slug: "in-house", label: "IN-HOUSE", icon: IoHomeOutline, roles: OVERSIGHT },
-  { slug: "reports", label: "REPORTS", icon: IoBarChartOutline, roles: REPORT_ROLES },
-  { slug: "night-audit", label: "NIGHT AUDIT", icon: IoMoonOutline, roles: FRONT_DESK },
+  { slug: "folios", group: "desk", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"] },
+  { slug: "fnb-sales", group: "sales", label: "F&B SALES", icon: IoFastFoodOutline, roles: ["waitron"] },
+  { slug: "laundry-sales", group: "sales", label: "LAUNDRY SALES", icon: IoShirtOutline, roles: FRONT_DESK },
+  { slug: "check-ins", group: "desk", label: "CHECK-INS", icon: IoLogInOutline, roles: FRONT_DESK },
+  { slug: "check-outs", group: "desk", label: "CHECK-OUTS", icon: IoLogOutOutline, roles: FRONT_DESK },
+  { slug: "in-house", group: "desk", label: "IN-HOUSE", icon: IoHomeOutline, roles: OVERSIGHT },
+  { slug: "reports", group: "money", label: "REPORTS", icon: IoBarChartOutline, roles: REPORT_ROLES },
+  { slug: "night-audit", group: "desk", label: "NIGHT AUDIT", icon: IoMoonOutline, roles: FRONT_DESK },
   // Notes for the next shift (owner, 2026-11-18; backend phase-99); its
   // badge counts the ones someone else left that no one has read.
-  { slug: "log-book", label: "LOG BOOK", icon: IoBookOutline, roles: OVERSIGHT, badge: "logBook" },
+  { slug: "log-book", group: "records", label: "LOG BOOK", icon: IoBookOutline, roles: OVERSIGHT, badge: "logBook" },
   // The front desk's and the porters' daily checklists (owner, 2026-11-19;
   // backend phase-102). Porters fill theirs in on the front desk computer.
-  { slug: "daily-checklist", label: "DAILY CHECKLIST", icon: IoCheckboxOutline, roles: OVERSIGHT },
+  { slug: "daily-checklist", group: "records", label: "DAILY CHECKLIST", icon: IoCheckboxOutline, roles: OVERSIGHT },
   // Whoever holds a drawer counts it (docs/ACCOUNTING-PLAN.md, Step 2).
-  { slug: "cash-up", label: "CASH-UP", icon: IoWalletOutline, roles: ["receptionist", "waitron"], badge: "cashUp" },
+  { slug: "cash-up", group: "money", label: "CASH-UP", icon: IoWalletOutline, roles: ["receptionist", "waitron"], badge: "cashUp" },
   // The accountant marks an OTA's money received, with its commission
   // (Accounting, Step 11; owner, 2026-10-08).
-  { slug: "ota-payments", label: "OTA PAYMENTS", icon: IoBusinessOutline, roles: ["receptionist", "accountant"], badge: "ota" },
+  { slug: "ota-payments", group: "money", label: "OTA PAYMENTS", icon: IoBusinessOutline, roles: ["receptionist", "accountant"], badge: "ota" },
   // Both: a branch's own trail, or - at Head Office - any branch's.
   // Every account, at a branch and at Head Office (owner, 2026-12-02: no one
   // can change it, so reading it is no risk). The backend's AUDIT_TRAIL_ROLES
   // and HQ_AUDIT_TRAIL_ROLES match.
-  { slug: "audit-trail", label: "AUDIT TRAIL", icon: IoDocumentTextOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
-  { slug: "menu", label: "MENU", icon: IoRestaurantOutline, roles: ["storekeeper"] },
+  { slug: "audit-trail", group: "records", label: "AUDIT TRAIL", icon: IoDocumentTextOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
+  { slug: "menu", group: "sales", label: "MENU", icon: IoRestaurantOutline, roles: ["storekeeper"] },
   // The store's stock (docs/INVENTORY-PLAN.md): the store keeper's; the
   // manager and the accountant read it (owner, 2026-11-05).
-  { slug: "inventory", label: "INVENTORY", icon: IoCubeOutline, roles: ["storekeeper", "manager", "accountant"], badge: "inventory" },
+  { slug: "inventory", group: "sales", label: "INVENTORY", icon: IoCubeOutline, roles: ["storekeeper", "manager", "accountant"], badge: "inventory" },
   // Asking the store for stock (Inventory, Step 4): the waitron (Bar,
   // Kitchen), the front desk (Front office, Laundry), the housekeeping
   // supervisor and housekeepers (Housekeeping, Laundry), maintenance
   // (Maintenance) and the manager (any department).
-  { slug: "store-requests", label: "STORE REQUESTS", icon: IoBasketOutline, roles: ["waitron", "receptionist", "housekeeping_supervisor", "housekeeper", "maintenance", "manager"] },
+  { slug: "store-requests", group: "sales", label: "STORE REQUESTS", icon: IoBasketOutline, roles: ["waitron", "receptionist", "housekeeping_supervisor", "housekeeper", "maintenance", "manager"] },
   // The Auditor's too (owner, 2026-11-26: it was missing) - their password
   // and this device's notifications.
-  { slug: "account", label: "ACCOUNT", icon: IoKeyOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
-  { slug: "help", label: "HELP", icon: IoHelpCircleOutline, roles: EVERY_ROLE },
+  { slug: "account", group: "you", label: "ACCOUNT", icon: IoKeyOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
+  { slug: "help", group: "you", label: "HELP", icon: IoHelpCircleOutline, roles: EVERY_ROLE },
 ].map((item) => ({ ...item, href: `/pms/${item.slug}` }));
+
+// The sidebar's sections (2026-12-04 revamp, for ease of use: a role's pages
+// sorted by the work they are for, not one long list). Display only: where
+// signing in lands still follows PMS_NAV_ITEMS' own order (landingPath). The
+// PMS Rules and Alerts have no group and stay first; "you" sits at the foot.
+export const NAV_GROUPS = [
+  { key: "hq", label: "Head Office" },
+  { key: "desk", label: "Front Desk" },
+  { key: "upkeep", label: "Rooms Upkeep" },
+  { key: "sales", label: "Sales & Stock" },
+  { key: "money", label: "Money" },
+  { key: "records", label: "Records" },
+  { key: "you", label: "You" },
+];
+
+/** A role's sidebar: [{ key, label, items }], the ungrouped first (label null). */
+export const groupedNavItems = (role, scope = "branch", branch = null) => {
+  const items = visibleNavItems(role, scope, branch);
+  const sections = [{ key: "top", label: null, items: items.filter((item) => !item.group) }];
+  for (const group of NAV_GROUPS) {
+    const inGroup = items.filter((item) => item.group === group.key);
+    if (inGroup.length) sections.push({ ...group, items: inGroup });
+  }
+  return sections.filter((section) => section.items.length);
+};
+
+/** The sidebar section a page sits in ("Front Desk"), or null. */
+export const navGroupLabel = (item) => NAV_GROUPS.find((group) => group.key === item?.group)?.label || null;
 
 export const navItemFor = (slug) => PMS_NAV_ITEMS.find((item) => item.slug === slug) || null;
 

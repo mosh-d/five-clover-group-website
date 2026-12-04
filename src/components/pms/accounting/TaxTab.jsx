@@ -33,7 +33,7 @@ const shortDay = (iso) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
 const signed = (v) => (v < 0 ? `-${money(-v)}` : money(v));
 // The By Day table's money columns, a little narrower so all eight fit a laptop.
-const num = "text-right! px-4!";
+const num = " px-4!";
 const cell = (v) => (v ? signed(v) : "-");
 
 function downloadCsv(view) {
@@ -213,8 +213,8 @@ export default function TaxTab() {
                           <th className={`${table.th} ${table.stickyTh}`}>Day<Tip id="accounting.tax.lines.col.when" /></th>
                           <th className={table.th}>Folio<Tip id="accounting.tax.lines.col.folio" /></th>
                           <th className={table.th}>Charge<Tip id="accounting.tax.lines.col.charge" /></th>
-                          <th className={`${table.th} text-right!`}>Charged<Tip id="accounting.tax.lines.col.charged" /></th>
-                          <th className={`${table.th} text-right!`}>Tax<Tip id="accounting.tax.lines.col.tax" /></th>
+                          <th className={`${table.th}`}>Charged<Tip id="accounting.tax.lines.col.charged" /></th>
+                          <th className={`${table.th}`}>Tax<Tip id="accounting.tax.lines.col.tax" /></th>
                           <th className={`${table.th} hidden md:table-cell`}>Posted By<Tip id="accounting.tax.lines.col.by" /></th>
                           <th className={table.th}>Actions<Tip id="accounting.tax.lines.col.actions" /></th>
                         </tr>
@@ -231,8 +231,8 @@ export default function TaxTab() {
                               <div className="font-semibold">{t.type}</div>
                               <div className={`text-lg ${page.muted}`}>{t.description}</div>
                             </td>
-                            <td className={`${table.td} text-right!`}>{signed(t.amount)}</td>
-                            <td className={`${table.td} text-right! font-bold text-orange-700`}>{signed(t.tax)}</td>
+                            <td className={`${table.td}`}>{signed(t.amount)}</td>
+                            <td className={`${table.td} font-bold text-orange-700`}>{signed(t.tax)}</td>
                             <td className={`${table.td} hidden md:table-cell`}>{t.posted_by || "-"}</td>
                             <td className={table.td}>
                               <div className={table.actions}>

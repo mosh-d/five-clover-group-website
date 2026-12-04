@@ -7,6 +7,7 @@ import Modal from "@/components/pms/Modal";
 import { btn, field } from "@/components/pms/ui";
 import { money, formatPaymentMethod, PAYMENT_METHODS } from "@/lib/pms/format";
 import { Tip } from "@/components/pms/Tip";
+import Select from "@/components/pms/Select";
 
 // Paying a guest's credit back out - confirmed, and recorded with how the
 // money left (2026-09-28). The payout method is what lets the payment
@@ -49,12 +50,12 @@ export default function RefundCreditModal({ credit, reference, guestName, busy, 
       )}
       <div className="flex flex-col gap-2">
         <label className={field.label}>Paid out by *<Tip id="refundCredit.paidOutBy" /></label>
-        <select value={method} onChange={(e) => setMethod(e.target.value)} disabled={busy} className={field.select}>
+        <Select value={method} onChange={(e) => setMethod(e.target.value)} disabled={busy} className={field.select}>
           <option value="">Select how the money left</option>
           {PAYMENT_METHODS.map((m) => (
             <option key={m} value={m}>{formatPaymentMethod(m)}</option>
           ))}
-        </select>
+        </Select>
       </div>
     </Modal>
   );

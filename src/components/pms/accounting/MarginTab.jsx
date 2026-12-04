@@ -137,12 +137,12 @@ export default function MarginTab() {
                     <thead>
                       <tr className={table.headRow}>
                         <th className={`${table.th} ${table.stickyTh}`}>Item<Tip id="accounting.margin.col.item" /></th>
-                        <th className={`${table.th} text-right!`}>Sold<Tip id="accounting.margin.col.sold" /></th>
-                        <th className={`${table.th} text-right! hidden md:table-cell`}>Free<Tip id="accounting.margin.col.free" /></th>
-                        <th className={`${table.th} text-right!`}>Sales<Tip id="accounting.margin.col.sales" /></th>
-                        <th className={`${table.th} text-right!`}>Cost<Tip id="accounting.margin.col.cost" /></th>
-                        <th className={`${table.th} text-right!`}>Margin<Tip id="accounting.margin.col.margin" /></th>
-                        <th className={`${table.th} text-right! hidden md:table-cell`}>Margin %<Tip id="accounting.margin.col.marginPct" /></th>
+                        <th className={`${table.th}`}>Sold<Tip id="accounting.margin.col.sold" /></th>
+                        <th className={`${table.th} hidden md:table-cell`}>Free<Tip id="accounting.margin.col.free" /></th>
+                        <th className={`${table.th}`}>Sales<Tip id="accounting.margin.col.sales" /></th>
+                        <th className={`${table.th}`}>Cost<Tip id="accounting.margin.col.cost" /></th>
+                        <th className={`${table.th}`}>Margin<Tip id="accounting.margin.col.margin" /></th>
+                        <th className={`${table.th} hidden md:table-cell`}>Margin %<Tip id="accounting.margin.col.marginPct" /></th>
                         <th className={table.th}>Action<Tip id="accounting.col.viewLog" /></th>
                       </tr>
                     </thead>
@@ -156,16 +156,16 @@ export default function MarginTab() {
                               {i.item_id ? "" : " · typed in, not from the menu"}
                             </div>
                           </td>
-                          <td className={`${table.td} text-right!`}>{i.sold}</td>
-                          <td className={`${table.td} text-right! hidden md:table-cell`}>{i.free || "-"}</td>
-                          <td className={`${table.td} text-right!`}>{money(i.sales)}</td>
-                          <td className={`${table.td} text-right!`}>
+                          <td className={`${table.td}`}>{i.sold}</td>
+                          <td className={`${table.td} hidden md:table-cell`}>{i.free || "-"}</td>
+                          <td className={`${table.td}`}>{money(i.sales)}</td>
+                          <td className={`${table.td}`}>
                             {i.cost === null ? <span className="text-lg text-orange-700">No cost</span> : money(i.cost)}
                           </td>
-                          <td className={`${table.td} text-right! font-bold ${i.margin !== null && i.margin < 0 ? "text-red-600" : ""}`}>
+                          <td className={`${table.td} font-bold ${i.margin !== null && i.margin < 0 ? "text-red-600" : ""}`}>
                             {i.margin === null ? "-" : signed(i.margin)}
                           </td>
-                          <td className={`${table.td} text-right! hidden md:table-cell`}>{i.margin_pct === null ? "-" : pct(i.margin_pct)}</td>
+                          <td className={`${table.td} hidden md:table-cell`}>{i.margin_pct === null ? "-" : pct(i.margin_pct)}</td>
                           <td className={table.td}>
                             <AuditLink audit={auditFor({ search: i.name, from: shown.from, to: shown.to })} />
                           </td>

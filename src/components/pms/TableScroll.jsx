@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { IoClose, IoExpandOutline } from "react-icons/io5";
+import { useTablesLocked } from "./tableLock";
+import { headingNear } from "@/lib/pms/reportSheet";
+import { setShowAllRows } from "./usePagedRows";
+import { btn, table } from "./ui";
+
+// Every PMS table's box (ui.js table.scroll), with its Full screen button
+// (owner, 2026-12-04: "Can we use a button which opens the tables in full
+// screen mode?"), in the title row of the card the table is in (owner,
+// 2026-12-04: "Put the full view toggle in this row/top bar"): `toolsHost`
+// is that row's slot (ReportSection, TableCard). A table with no title row
+// gets a slim row of its own above it. Locked tables (tableLock.js, the
+// navigation row's Lock tables) never scroll for themselves.
+//
+// Full screen, the table fills the screen and scrolls both ways, its heading
+// row and name column pinned, with a paged list's every row showing. The
+// close button, Escape, or the phone's Back closes it. While it is open the
+// table is drawn there and not in the page, so there is only ever one of it.
+//
+// Extra props (data-report-body...) go on the scroll box itself.
+export default function TableScroll({ children, className = "", toolsHost = null, ...rest }) {
+  const boxRef = useRef(null);
+  const [full, setFull] = useState(null);
+  const locked = useTablesLocked();
+
+  // The box's visible width, for a "nothing here" row's message to fit in
+  // on a phone (globals.css, --pms-box-w) rather than centre across the
+  // whole width of a table that runs off the screen.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (full || !box || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => box.style.setProperty("--pms-box-w", `${box.clientWidth}px`));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [full]);
+
+  const open = () => {
+    setFull({ title: headingNear(boxRef.current) || document.querySelector("main h1")?.textContent?.trim() || "Table", host: boxRef.current?.closest(".admin-root") || document.body });
+    setShowAllRows(true);
+  };
+
+  useEffect(() => {
+    if (!full) return undefined;
+    // The phone's Back closes it: a history step of its own, carrying the
+    // router's state so going back to it stays on this page.
+    window.history.pushState({ ...(window.history.state || {}), pmsTableFull: true }, "");
+    let closedByBack = false;
+    const onPop = () => {
+      closedByBack = true;
+      setFull(null);
+    };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setFull(null);
+    };
+    window.addEventListener("popstate", onPop);
+    document.addEventListener("keydown", onKey, true);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = before;
+      setShowAllRows(false);
+      if (!closedByBack && window.history.state?.pmsTableFull) window.history.back();
+    };
+  }, [full]);
+
+  const tools = (
+    <span className="inline-flex items-center gap-2 print:hidden">
+      {/* In a title row, the same size as Print Report beside it. */}
+      <button type="button" onClick={open} title="Open the table full screen" className={`${toolsHost ? btn.secondary : btn.rowSecondary} inline-flex items-center justify-center gap-2 whitespace-nowrap`}>
+        <IoExpandOutline size={toolsHost ? 20 : 17} aria-hidden="true" />
+        <span className="max-sm:sr-only">Full screen</span>
+      </button>
+    </span>
+  );
+
+  return (
+    <div className="relative" data-table-box>
+      {!full && (toolsHost ? createPortal(tools, toolsHost) : <div className="flex justify-end border-b border-(--accent-2) px-3 py-2.5 print:hidden">{tools}</div>)}
+      {full ? (
+        <div ref={boxRef} className="px-6 py-10 text-center text-xl text-(--text-color)/60">Showing full screen.</div>
+      ) : (
+        <div ref={boxRef} {...rest} className={`${table.scroll} ${locked ? "pms-table-locked" : ""} ${className}`}>
+          {children}
+        </div>
+      )}
+      {full &&
+        createPortal(
+          <div role="dialog" aria-modal="true" aria-label={full.title} className="pms-overlay fixed inset-0 z-[2700] flex flex-col bg-(--background-color)">
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-(--accent-2) bg-(--card) px-5 py-3">
+              <h2 className="min-w-0 truncate text-2xl font-bold text-(--black)">{full.title}</h2>
+              <button
+                type="button"
+                onClick={() => setFull(null)}
+                aria-label="Close full screen"
+                autoFocus
+                className="flex shrink-0 items-center gap-2 rounded-xl bg-(--text-color)/6 px-4 py-2.5 text-lg font-semibold cursor-pointer hover:bg-(--text-color)/12"
+              >
+                <IoClose size={20} aria-hidden="true" />
+                Close
+              </button>
+            </div>
+            {/* The card hugs its table (owner, 2026-12-04: "should hug it's
+                contents so we dont see empty spaces"): as tall and as wide
+                as the table, up to the screen, then it scrolls. */}
+            <div className="flex min-h-0 flex-1 flex-col items-center p-3 sm:p-5">
+              <div className={`${table.card} flex min-h-0 max-w-full w-fit! flex-col`}>
+                <div {...rest} className={`${table.scroll} pms-table-full min-h-0 ${className}`}>
+                  {children}
+                </div>
+              </div>
+            </div>
+          </div>,
+          full.host,
+        )}
+    </div>
+  );
+}

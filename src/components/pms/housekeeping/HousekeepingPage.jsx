@@ -34,6 +34,7 @@ import {
   markRoomClean,
 } from "@/lib/pms/api/housekeeping-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import Select from "@/components/pms/Select";
 
 // Housekeeping (backend docs/HOUSEKEEPING-PLAN.md) - the housekeeping
 // supervisor's and housekeepers' page, and the manager's, who can do
@@ -402,14 +403,14 @@ function ActionDialog({ action, board, onClose, onDone }) {
               <label htmlFor="hk-give-to" className={field.label}>
                 Give To<Tip id="housekeeping.giveTo" />
               </label>
-              <select id="hk-give-to" value={staffId} onChange={(e) => setStaffId(e.target.value)} className={`${field.select} w-full`} disabled={busy}>
+              <Select id="hk-give-to" value={staffId} onChange={(e) => setStaffId(e.target.value)} className={`${field.select} w-full`} disabled={busy}>
                 <option value="">No one</option>
                 {board.housekeepers.map((h) => (
                   <option key={h.id} value={String(h.id)}>
                     {h.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           ))}
         {spec.noteLabel && (

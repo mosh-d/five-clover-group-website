@@ -39,6 +39,8 @@ import {
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
+import Select from "@/components/pms/Select";
+import TableScroll from "@/components/pms/TableScroll";
 
 // bill_no lives at the order level now (one receipt number covers the whole
 // order), not per row — see emptyNewFolioForm below. The single-item "Add a
@@ -571,7 +573,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
       </div>
 
       <div className={table.card}>
-        <div className={table.scroll}>
+        <TableScroll>
           <table className={table.el}>
             <thead>
               <tr className={table.headRow}>
@@ -619,7 +621,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </div>
 
       {/* Right under the sales it pages (2026-09-28) - it used to sit below
@@ -738,21 +740,21 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
                     <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Kind<Tip id="nonGuestSales.kind" /></label>
-                        <select
+                        <Select
                           value={itemForm.item_kind}
                           onChange={(e) => setItemForm({ ...itemForm, item_kind: e.target.value, reference_id: "", is_complementary: false, is_manager: false })}
                           className={field.select}
                         >
                           <option value="food">Food</option>
                           <option value="drink">Drink</option>
-                        </select>
+                        </Select>
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Item<Tip id="nonGuestSales.item" /></label>
-                        <select value={itemForm.reference_id} onChange={(e) => setItemForm({ ...itemForm, reference_id: e.target.value })} className={field.select}>
+                        <Select value={itemForm.reference_id} onChange={(e) => setItemForm({ ...itemForm, reference_id: e.target.value })} className={field.select}>
                           <option value="">Select an item</option>
                           {menuFor(itemForm.item_kind).map((i) => <option key={i.id} value={i.id}>{i.name} — {money(i.price)}</option>)}
-                        </select>
+                        </Select>
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Quantity<Tip id="nonGuestSales.quantity" /></label>

@@ -19,6 +19,7 @@ import { formatDate, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
+import TableScroll from "@/components/pms/TableScroll";
 
 // Whether this stay's scheduled checkout has actually come due (noon Lagos
 // on check_out) - the date can be browsed forward, so a listed stay isn't
@@ -154,7 +155,7 @@ export default function PmsCheckOutsPage() {
         </PageHeader>
 
         <div className={table.card}>
-          <div className={table.scroll}>
+          <TableScroll>
             <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
@@ -189,7 +190,7 @@ export default function PmsCheckOutsPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       </div>
 

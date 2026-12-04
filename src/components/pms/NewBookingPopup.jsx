@@ -62,7 +62,7 @@ export default function NewBookingPopup({ enabled }) {
     <AnimatePresence>
       {count > 0 && (
         <motion.div
-          className="fixed top-4 right-4 sm:top-6 sm:right-6 z-[2600]"
+          className="fixed top-12 right-4 sm:top-14 sm:right-6 z-[2600]"
           initial={{ opacity: 0, x: 80, scale: 0.9 }}
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={{ opacity: 0, x: 80, transition: { duration: 0.2 } }}

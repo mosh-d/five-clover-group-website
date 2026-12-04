@@ -85,6 +85,11 @@ export function saveDraft(key, value) {
   writeDraft(fullKey(key), value, undefined);
 }
 
+/** The signed-in person's saved draft for this key, or undefined. */
+export function loadDraft(key) {
+  return readDraft(fullKey(key));
+}
+
 /** Forget one draft now (e.g. a form's own Cancel button). */
 export function discardDraft(key) {
   const store = storage();

@@ -19,6 +19,7 @@ import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import FilterBar, { DateRangeFields, FilterField } from "@/components/pms/FilterBar";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
+import { discardDraft, loadDraft, saveDraft } from "@/lib/pms/drafts";
 // Maps a Phase-2 rich entry's entity_type to the deep link that opens it.
 // Two different existing conventions get reused here, each already built
 // for a different page: AdminFolios.jsx/AdminReservations.jsx read ?id=
@@ -95,6 +96,15 @@ const formatWhen = (d) =>
 
 const PAGE_SIZE = 20;
 
+// The filters last used here (owner, 2026-12-04: "If I navigate away from
+// the audit trail and back, I should still see the filters I used before"),
+// kept as a draft (lib/pms/drafts.js): per person and branch, for a day,
+// gone at sign-out. A link that carries filters (a report's Action column)
+// wins over them. One entry picked by its id is never kept.
+const FILTERS_DRAFT = "audit-trail:filters";
+const URL_FILTERS = ["staff_id", "action", "from", "to", "search", "entry"];
+const hasUrlFilters = (params) => URL_FILTERS.some((k) => params.get(k));
+
 export default function AdminAuditTrail() {
   // Manager and accountant both get full read access here — an accountant
   // reviewing the books needs the same trace-back-to-who-did-what visibility
@@ -106,9 +116,25 @@ export default function AdminAuditTrail() {
 
   // At Head Office: which branch's trail (or HEAD_OFFICE's own). Read by
   // load() through a ref, so a reload always asks about the branch on screen.
+  const [searchParams] = useSearchParams();
+  // Where the filters start: the link's, else the ones used last time.
+  const [start] = useState(() => {
+    if (hasUrlFilters(searchParams)) {
+      return {
+        staffId: searchParams.get("staff_id") || "", role: "", action: searchParams.get("action") || "",
+        from: searchParams.get("from") || "", to: searchParams.get("to") || "", search: searchParams.get("search") || "",
+        entry: searchParams.get("entry") || "", place: "",
+      };
+    }
+    const saved = loadDraft(FILTERS_DRAFT) || {};
+    return {
+      staffId: saved.staffId || "", role: saved.role || "", action: saved.action || "",
+      from: saved.from || "", to: saved.to || "", search: saved.search || "", entry: "", place: saved.place || "",
+    };
+  });
   const [branches, setBranches] = useState([]);
-  const [place, setPlace] = useState("");
-  const placeRef = useRef("");
+  const [place, setPlace] = useState(() => (isHeadOffice ? start.place : ""));
+  const placeRef = useRef(isHeadOffice ? start.place : "");
   useEffect(() => {
     if (!isHeadOffice) return;
     fetchBranches().then((list) => setBranches(list || [])).catch(() => {});
@@ -128,16 +154,22 @@ export default function AdminAuditTrail() {
   // very first render, so every effect below sees them from the start —
   // seeding them later, from an effect, let effects that had already captured
   // the empty values fire unfiltered loads over the filtered one.
-  const [searchParams] = useSearchParams();
-  const [filterStaffId, setFilterStaffId] = useState(() => searchParams.get("staff_id") || "");
-  const [filterRole, setFilterRole] = useState("");
-  const [filterAction, setFilterAction] = useState(() => searchParams.get("action") || "");
-  const [filterFrom, setFilterFrom] = useState(() => searchParams.get("from") || "");
-  const [filterTo, setFilterTo] = useState(() => searchParams.get("to") || "");
-  const [filterSearch, setFilterSearch] = useState(() => searchParams.get("search") || "");
+  const [filterStaffId, setFilterStaffId] = useState(start.staffId);
+  const [filterRole, setFilterRole] = useState(start.role);
+  const [filterAction, setFilterAction] = useState(start.action);
+  const [filterFrom, setFilterFrom] = useState(start.from);
+  const [filterTo, setFilterTo] = useState(start.to);
+  const [filterSearch, setFilterSearch] = useState(start.search);
   // One entry by its id: a folio line opened from Guest Folios (2026-10-09).
   // Any other filter change lets go of it.
-  const [filterEntry, setFilterEntry] = useState(() => searchParams.get("entry") || "");
+  const [filterEntry, setFilterEntry] = useState(start.entry);
+
+  // Kept as they change, for the next visit (FILTERS_DRAFT).
+  useEffect(() => {
+    const kept = { staffId: filterStaffId, role: filterRole, action: filterAction, from: filterFrom, to: filterTo, search: filterSearch, place };
+    if (Object.values(kept).some(Boolean)) saveDraft(FILTERS_DRAFT, kept);
+    else discardDraft(FILTERS_DRAFT);
+  }, [filterStaffId, filterRole, filterAction, filterFrom, filterTo, filterSearch, place]);
   const hasFilters = filterStaffId || filterRole || filterAction || filterFrom || filterTo || filterSearch || filterEntry;
 
   // Only the newest request may write the list. Several loads can be in
@@ -201,24 +233,31 @@ export default function AdminAuditTrail() {
   const urlKey = searchParams.toString();
   useEffect(() => {
     if (!canView) return;
-    const fromUrl = {
-      staffId: searchParams.get("staff_id") || "",
-      role: "",
-      action: searchParams.get("action") || "",
-      from: searchParams.get("from") || "",
-      to: searchParams.get("to") || "",
-      search: searchParams.get("search") || "",
-      entry: searchParams.get("entry") || "",
-    };
-    setFilterEntry(fromUrl.entry);
-    setFilterStaffId(fromUrl.staffId);
-    setFilterAction(fromUrl.action);
-    setFilterFrom(fromUrl.from);
-    setFilterTo(fromUrl.to);
-    setFilterSearch(fromUrl.search);
-    load(1, fromUrl);
+    if (hasUrlFilters(searchParams)) {
+      const fromUrl = {
+        staffId: searchParams.get("staff_id") || "",
+        role: "",
+        action: searchParams.get("action") || "",
+        from: searchParams.get("from") || "",
+        to: searchParams.get("to") || "",
+        search: searchParams.get("search") || "",
+        entry: searchParams.get("entry") || "",
+      };
+      setFilterEntry(fromUrl.entry);
+      setFilterStaffId(fromUrl.staffId);
+      setFilterRole("");
+      setFilterAction(fromUrl.action);
+      setFilterFrom(fromUrl.from);
+      setFilterTo(fromUrl.to);
+      setFilterSearch(fromUrl.search);
+      load(1, fromUrl);
+    } else {
+      // No link: the filters kept from last time.
+      load(1, { staffId: filterStaffId, role: filterRole, action: filterAction, from: filterFrom, to: filterTo, search: filterSearch, entry: filterEntry });
+    }
     if (isHeadOffice) {
       if (!placeRef.current) setLoading(false);
+      else fetchHqAuditStaffOptions(placeRef.current).then(setStaffOptions).catch(() => {});
       fetchHqAuditActionLabels().then(setActionLabels).catch(() => {});
     } else {
       fetchAuditStaffOptions().then(setStaffOptions).catch(() => {});

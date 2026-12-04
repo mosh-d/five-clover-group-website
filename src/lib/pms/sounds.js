@@ -14,7 +14,8 @@
 // ALERT - the bright two-note chime (the one first made for a room sent for
 //   review). Plays when something arrives that needs this person, not because
 //   of anything they did: rooms to clean or review, a store request waiting,
-//   a new website booking, new alerts.
+//   a new website booking, new alerts. The New Website Reservation popup
+//   repeats it every few seconds until it is closed (owner, 2026-12-04).
 //
 // Never: on page loads, navigation, opening or closing a dialog, typing,
 // filters, tabs, or refreshes - a sound always means something happened.

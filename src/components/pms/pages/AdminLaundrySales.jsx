@@ -11,11 +11,12 @@ import Modal from "@/components/pms/Modal";
 import StatusBadge from "@/components/pms/StatusBadge";
 import PhoneInput from "@/components/pms/PhoneInput";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
-import PrintReceiptModal from "@/components/pms/PrintReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
+import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
+import Notice from "@/components/pms/Notice";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { btn, field, sectionTitle, table } from "@/components/pms/ui";
-import { formatDateTime, money } from "@/lib/pms/format";
+import { formatDateTime, formatPaymentMethod, money } from "@/lib/pms/format";
 import { settlementByCharge } from "@/components/pms/folioCharges";
 import NonGuestCreditsPanel from "@/components/pms/NonGuestCreditsPanel";
 import { creditsForFolio } from "@/components/pms/nonGuestCredits";
@@ -69,6 +70,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
   const [newFolio, setNewFolio] = useState(emptyNewFolio);
   const [submitting, setSubmitting] = useState(false);
   const [printReceipt, setPrintReceipt] = useState(null);
+  const [postedNotice, setPostedNotice] = useState(null);
 
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -143,16 +145,25 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
             quantity: Number(r.quantity),
           })),
       });
-      setPrintReceipt({
-        billNo: result.items?.[0]?.bill_no,
-        who: { guest_name: result.guest_name },
-        items: (result.items || []).map((i) => ({
-          description: i.description,
-          quantity: i.quantity,
-          line_total: Number(i.amount) + Number(i.service_charge || 0),
-        })),
-        total: result.total_amount,
-      });
+      // A receipt now only when there is nothing to pay; otherwise when it
+      // is paid (owner, 2026-12-04).
+      const note = orderReceiptNote({ total: result.total_amount });
+      if (note) {
+        setPostedNotice(null);
+        setPrintReceipt({
+          billNo: result.items?.[0]?.bill_no,
+          note,
+          who: { guest_name: result.guest_name },
+          items: (result.items || []).map((i) => ({
+            description: i.description,
+            quantity: i.quantity,
+            line_total: Number(i.amount) + Number(i.service_charge || 0),
+          })),
+          total: result.total_amount,
+        });
+      } else {
+        setPostedNotice(`Laundry sale recorded (bill no. ${result.items?.[0]?.bill_no}). Its receipt prints when it is paid.`);
+      }
       setNewFolio(emptyNewFolio);
       await loadFolios();
     } catch (err) {
@@ -203,6 +214,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
       </p>
 
       {error && <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xl w-full">{error}</div>}
+      <Notice message={postedNotice} onDismiss={() => setPostedNotice(null)} />
 
       {/* ── New sale ── */}
       <div className="w-full bg-(--card) rounded-xl border border-(--accent-2) p-8 flex flex-col gap-6">
@@ -353,6 +365,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
           who={printReceipt.who}
           items={printReceipt.items}
           total={printReceipt.total}
+          note={printReceipt.note}
           onClose={() => setPrintReceipt(null)}
         />
       )}
@@ -467,6 +480,32 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
               )}
             </section>
 
+            {/* Each payment, with its receipt to print again (owner, 2026-12-04). */}
+            {detail.payments?.length > 0 && (
+              <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
+                <h3 className={sectionTitle}>Payments<Tip id="laundrySales.payments" /></h3>
+                <div className="flex flex-col gap-2">
+                  {detail.payments.map((p) => (
+                    <div key={p.id} className="flex justify-between items-center gap-4 bg-[color:var(--text-color)]/3 rounded-lg px-5 py-3 text-xl">
+                      <span className="min-w-0">
+                        <span className="font-medium">Payment · {formatPaymentMethod(p.payment_method)}</span>
+                        <span className="block text-base text-[color:var(--text-color)]/60">
+                          <span className="font-mono">{p.payment_reference}</span>
+                          {p.receipt_number && <> · Receipt #{p.receipt_number}</>} · {formatDateTime(p.payment_date)}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-3 shrink-0">
+                        <span className="font-bold whitespace-nowrap text-green-700">{money(p.amount)}</span>
+                        <button type="button" onClick={() => setReceipt({ ids: [p.id] })} className={btn.rowSecondary}>
+                          Print Receipt
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
               <h3 className={sectionTitle}>Customer<Tip id="laundrySales.customer" /></h3>
               <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
@@ -547,14 +586,7 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
                         ? `Payment recorded \u2014 ${money(result.overpaid)} over the balance is kept on file as credit, and can be applied back to this bill.`
                         : "",
                     );
-                    setReceipt({
-                      title: "Payment Recorded",
-                      items: (result.payments || []).map((p) => ({
-                        reference: p.payment_reference,
-                        amount: money(p.amount),
-                        method: p.payment_method,
-                      })),
-                    });
+                    setReceipt({ ids: (result.payments || []).map((p) => p.id) });
                   })}>
                   {busy ? "Recording..." : "Record Payment"}
                 </button>
@@ -565,7 +597,7 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
       </Modal>
 
       {receipt && (
-        <TransactionReceiptModal title={receipt.title} items={receipt.items} onClose={() => setReceipt(null)} />
+        <ReceiptModal kind="non_guest" ids={receipt.ids} onClose={() => setReceipt(null)} />
       )}
     </>
   );

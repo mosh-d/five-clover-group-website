@@ -17,7 +17,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { btn, field, filter, page as pageUi, sectionTitle, table } from "@/components/pms/ui";
 import LoyaltyPanel from "@/components/pms/LoyaltyPanel";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
 import CopyIconButton from "@/components/pms/CopyIconButton";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
@@ -561,10 +561,7 @@ export default function AdminFoliosPage() {
           : "Payment recorded.",
       );
       setTimeout(() => setSuccessMessage(""), 6000);
-      setTransactionReceipt({
-        title: "Payment Recorded",
-        items: result.payments.map((p) => ({ reference: p.payment_reference, amount: money(p.amount), method: p.payment_method })),
-      });
+      setTransactionReceipt({ kind: "payment", ids: result.payments.map((p) => p.id) });
     } catch (err) {
       setPaymentError(err.response?.data?.message || "Failed to record payment.");
     } finally {
@@ -642,6 +639,7 @@ export default function AdminFoliosPage() {
       loadFolios();
       setSuccessMessage(`Refunded ${money(result.refunded_amount ?? credit.available)} to the guest by ${formatPaymentMethod(refundMethod)}.`);
       setTimeout(() => setSuccessMessage(""), 5000);
+      setTransactionReceipt({ kind: "deposit", ids: [credit.id], refund: true });
     } catch (err) {
       setRefundError(err.response?.data?.message || "Failed to refund the credit.");
       setRefundCreditTarget(null);
@@ -669,11 +667,7 @@ export default function AdminFoliosPage() {
       loadFolios();
       setSuccessMessage("Refund recorded.");
       setTimeout(() => setSuccessMessage(""), 5000);
-      setTransactionReceipt({
-        title: "Refund Recorded",
-        reference: result.refund.payment_reference,
-        amount: money(result.refund.amount),
-      });
+      setTransactionReceipt({ kind: "payment", ids: [result.refund.id] });
     } catch (err) {
       setRefundError(err.response?.data?.message || "Failed to record refund.");
     } finally {
@@ -1299,10 +1293,21 @@ export default function AdminFoliosPage() {
                               </span>
                             ) : null}
                           </span>
-                          <span className="flex items-center gap-3">
+                          <span className="flex items-center gap-3 flex-wrap">
                             <span className={`font-bold whitespace-nowrap ${Number(c.available) > 0 ? "" : "text-green-700/50 line-through"}`}>
                               {money(Number(c.available) > 0 ? c.available : c.amount)}
                             </span>
+                            {/* An overpayment's leftover is receipted with its payment. */}
+                            {!c.from_overpayment && (
+                              <button type="button" onClick={() => setTransactionReceipt({ kind: "deposit", ids: [c.id] })} className={btn.rowSecondary}>
+                                Print Receipt
+                              </button>
+                            )}
+                            {refunded && (
+                              <button type="button" onClick={() => setTransactionReceipt({ kind: "deposit", ids: [c.id], refund: true })} className={btn.rowSecondary}>
+                                Print Refund
+                              </button>
+                            )}
                             {Number(c.available) > 0 && canRefund() && (
                               <>
                                 {canTransferCredit() && (
@@ -1570,6 +1575,10 @@ export default function AdminFoliosPage() {
                             <span className={`font-bold whitespace-nowrap ${isRefund ? "text-red-600" : "text-green-700"}`}>
                               {isRefund ? "−" : ""}{money(p.amount)}
                             </span>
+                            {/* Any payment's receipt, again, any time (owner, 2026-12-04). */}
+                            <button type="button" onClick={() => setTransactionReceipt({ kind: "payment", ids: [p.id] })} className={btn.rowSecondary}>
+                              Print Receipt
+                            </button>
                             {trailButton("payment", p.id)}
                           </span>
                         </div>
@@ -1766,11 +1775,10 @@ export default function AdminFoliosPage() {
       )}
 
       {transactionReceipt && (
-        <TransactionReceiptModal
-          title={transactionReceipt.title}
-          reference={transactionReceipt.reference}
-          amount={transactionReceipt.amount}
-          items={transactionReceipt.items}
+        <ReceiptModal
+          kind={transactionReceipt.kind}
+          ids={transactionReceipt.ids}
+          refund={transactionReceipt.refund}
           onClose={() => setTransactionReceipt(null)}
         />
       )}

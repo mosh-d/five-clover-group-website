@@ -18,7 +18,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import RoomAssignmentPicker from "@/components/pms/RoomAssignmentPicker";
 import { NotCleanWarning, roomOptionText } from "@/components/pms/CleaningTag";
 import ContactRow from "@/components/pms/ContactRow";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
@@ -521,10 +521,7 @@ export default function AdminReservationsPage() {
       setDeposits(Array.isArray(deps) ? deps : []);
       setReservationFolio((folioResult.data && folioResult.data[0]) || null);
       setDepositForm(EMPTY_DEPOSIT_FORM);
-      setTransactionReceipt({
-        title: "Reservation (Credit) Recorded",
-        items: result.deposits.map((d) => ({ reference: d.deposit_reference, amount: money(d.amount), method: d.payment_method })),
-      });
+      setTransactionReceipt({ kind: "deposit", ids: result.deposits.map((d) => d.id) });
     } catch (err) {
       setDepositError(err.response?.data?.message || "Failed to record deposit.");
     } finally {
@@ -623,6 +620,7 @@ export default function AdminReservationsPage() {
       setRefundDepositTarget(null);
       const deps = await fetchDeposits({ reservation_id: selectedReservation.id });
       setDeposits(Array.isArray(deps) ? deps : []);
+      setTransactionReceipt({ kind: "deposit", ids: [depositId], refund: true });
     } catch (err) {
       setDepositError(err.response?.data?.message || "Failed to refund deposit.");
       setRefundDepositTarget(null);
@@ -1567,8 +1565,20 @@ export default function AdminReservationsPage() {
                               {dep.notes && <span className="text-[color:var(--text-color)]/68 ml-2">— {dep.notes}</span>}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 flex-nowrap">
+                          <div className="flex items-center gap-2 flex-wrap justify-end">
                             <StatusBadge status={dep.status} />
+                            {/* Its receipt again, any time (owner, 2026-12-04). An
+                                overpayment's leftover is receipted with its payment. */}
+                            {!dep.source_folio_id && (
+                              <button type="button" onClick={() => setTransactionReceipt({ kind: "deposit", ids: [dep.id] })} className={btn.rowSecondary}>
+                                Print Receipt
+                              </button>
+                            )}
+                            {dep.status === "refunded" && (
+                              <button type="button" onClick={() => setTransactionReceipt({ kind: "deposit", ids: [dep.id], refund: true })} className={btn.rowSecondary}>
+                                Print Refund
+                              </button>
+                            )}
                             {dep.status === "pending" && (
                               <>
                                 <button
@@ -1963,11 +1973,10 @@ export default function AdminReservationsPage() {
       )}
 
       {transactionReceipt && (
-        <TransactionReceiptModal
-          title={transactionReceipt.title}
-          reference={transactionReceipt.reference}
-          amount={transactionReceipt.amount}
-          items={transactionReceipt.items}
+        <ReceiptModal
+          kind={transactionReceipt.kind}
+          ids={transactionReceipt.ids}
+          refund={transactionReceipt.refund}
           onClose={() => setTransactionReceipt(null)}
         />
       )}

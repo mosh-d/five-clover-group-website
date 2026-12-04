@@ -15,8 +15,8 @@ import { creditsForFolio } from "@/components/pms/nonGuestCredits";
 import { settlementByCharge } from "@/components/pms/folioCharges";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
-import PrintReceiptModal from "@/components/pms/PrintReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
+import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import PhoneInput from "@/components/pms/PhoneInput";
 import OrderItemRows from "@/components/pms/OrderItemRows";
@@ -155,16 +155,22 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
       });
       setNewFolio(emptyNewFolioForm);
       setNameCredits([]);
-      setSuccessMessage("Non-guest folio opened.");
-      setTimeout(() => setSuccessMessage(""), 5000);
       loadFolios();
-      setPrintReceipt({
-        billNo: result.items[0]?.bill_no,
-        who: { guest_name: result.guest_name },
-        items: result.items.map((i) => ({ description: i.description, quantity: i.quantity, line_total: Number(i.amount) + Number(i.service_charge) })),
-        serviceCharge: result.items.reduce((s, i) => s + Number(i.service_charge || 0), 0),
-        total: result.total_amount,
-      });
+      // A receipt now only when there is nothing to pay; otherwise when it
+      // is paid (owner, 2026-12-04).
+      const note = orderReceiptNote({ total: result.total_amount });
+      setSuccessMessage(note ? "Non-guest folio opened." : `Non-guest folio opened (bill no. ${result.items[0]?.bill_no}). Its receipt prints when it is paid.`);
+      setTimeout(() => setSuccessMessage(""), 8000);
+      if (note) {
+        setPrintReceipt({
+          billNo: result.items[0]?.bill_no,
+          note,
+          who: { guest_name: result.guest_name },
+          items: result.items.map((i) => ({ description: i.description, quantity: i.quantity, line_total: Number(i.amount) + Number(i.service_charge) })),
+          serviceCharge: result.items.reduce((s, i) => s + Number(i.service_charge || 0), 0),
+          total: result.total_amount,
+        });
+      }
     } catch (err) {
       setCreateError(err.response?.data?.message || "Failed to open non-guest folio.");
     } finally {
@@ -332,13 +338,20 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
       setItemForm({ ...emptyItemForm });
       await refreshSelectedFolio();
       loadFolios();
-      setPrintReceipt({
-        billNo: result.bill_no,
-        who: { guest_name: selectedFolio.guest_name },
-        items: [{ description: result.description, quantity: itemForm.quantity, line_total: result.total }],
-        serviceCharge: result.service_charge,
-        total: result.total,
-      });
+      const note = orderReceiptNote({ total: result.total });
+      if (note) {
+        setPrintReceipt({
+          billNo: result.bill_no,
+          note,
+          who: { guest_name: selectedFolio.guest_name },
+          items: [{ description: result.description, quantity: itemForm.quantity, line_total: result.total }],
+          serviceCharge: result.service_charge,
+          total: result.total,
+        });
+      } else {
+        setSuccessMessage(`Added to the bill (bill no. ${result.bill_no}). Its receipt prints when it is paid.`);
+        setTimeout(() => setSuccessMessage(""), 8000);
+      }
     } catch (err) {
       setItemError(err.response?.data?.message || "Failed to add charge.");
     } finally {
@@ -369,10 +382,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
           : "Payment recorded.",
       );
       setTimeout(() => setSuccessMessage(""), 6000);
-      setTransactionReceipt({
-        title: "Payment Recorded",
-        items: result.payments.map((p) => ({ reference: p.payment_reference, amount: money(p.amount), method: p.payment_method })),
-      });
+      setTransactionReceipt({ ids: result.payments.map((p) => p.id) });
     } catch (err) {
       setPaymentError(err.response?.data?.message || "Failed to record payment.");
     } finally {
@@ -809,7 +819,13 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
                             {p.receipt_number && <> · Receipt #{p.receipt_number}</>} · {formatDateTime(p.payment_date)}
                           </span>
                         </div>
-                        <span className="font-bold whitespace-nowrap text-green-700">{money(p.amount)}</span>
+                        <span className="flex items-center gap-3 shrink-0">
+                          <span className="font-bold whitespace-nowrap text-green-700">{money(p.amount)}</span>
+                          {/* Any payment's receipt, again, any time (owner, 2026-12-04). */}
+                          <button type="button" onClick={() => setTransactionReceipt({ ids: [p.id] })} className={btn.rowSecondary}>
+                            Print Receipt
+                          </button>
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -877,13 +893,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
         </Modal>
       )}
 
-      {transactionReceipt && (
-        <TransactionReceiptModal
-          title={transactionReceipt.title}
-          items={transactionReceipt.items}
-          onClose={() => setTransactionReceipt(null)}
-        />
-      )}
+      {transactionReceipt && <ReceiptModal kind="non_guest" ids={transactionReceipt.ids} onClose={() => setTransactionReceipt(null)} />}
 
       {printReceipt && (
         <PrintReceiptModal
@@ -892,6 +902,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
           items={printReceipt.items}
           serviceCharge={printReceipt.serviceCharge}
           total={printReceipt.total}
+          note={printReceipt.note}
           onClose={() => setPrintReceipt(null)}
         />
       )}

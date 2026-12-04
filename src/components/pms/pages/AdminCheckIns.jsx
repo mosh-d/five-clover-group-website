@@ -22,7 +22,7 @@ import RoomAssignmentPicker from "@/components/pms/RoomAssignmentPicker";
 import { NotCleanWarning, roomOptionText } from "@/components/pms/CleaningTag";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import PhoneInput from "@/components/pms/PhoneInput";
 import { formatPhone, parsePhone } from "@/lib/pms/phone-format";
@@ -631,10 +631,7 @@ export default function AdminCheckInsPage() {
             receipt_number: walkIn.paymentReceiptNumber || undefined,
             notes: walkIn.paymentNotes || undefined,
           });
-          setWalkInReceipt({
-            title: "Payment Recorded",
-            items: result.payments.map((p) => ({ reference: p.payment_reference, amount: fmtCurrency(p.amount), method: p.payment_method })),
-          });
+          setWalkInReceipt({ ids: result.payments.map((p) => p.id) });
           overpaymentDeposit = result.overpayment_deposit;
         } catch (payErr) {
           setWalkInPaymentWarning(
@@ -1569,11 +1566,7 @@ export default function AdminCheckInsPage() {
       </div>
 
       {walkInReceipt && (
-        <TransactionReceiptModal
-          title={walkInReceipt.title}
-          items={walkInReceipt.items}
-          onClose={() => setWalkInReceipt(null)}
-        />
+        <ReceiptModal kind="payment" ids={walkInReceipt.ids} onClose={() => setWalkInReceipt(null)} />
       )}
 
       {/* ==== Check-in modal for expected arrivals ==== */}

@@ -8,8 +8,9 @@ import { IoShirtOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import StatusBadge from "@/components/pms/StatusBadge";
-import PrintReceiptModal from "@/components/pms/PrintReceiptModal";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
+import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
+import Notice from "@/components/pms/Notice";
 import FolioBalanceModal from "@/components/pms/FolioBalanceModal";
 import { LAUNDRY_SERVICE_TYPES } from "@/components/pms/laundryServices";
 import { btn, field, table } from "@/components/pms/ui";
@@ -152,6 +153,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
   const [recordingPayment, setRecordingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState(null);
   const [transactionReceipt, setTransactionReceipt] = useState(null);
+  const [postedNotice, setPostedNotice] = useState(null);
 
   const folioId = selectedFolioMeta?.folioId ?? null;
 
@@ -196,16 +198,25 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
       });
       const roomNumber = selectedGuest.room_assignments?.[0]?.room_number;
       setOrder({ ...emptyOrder, reservation_id: order.reservation_id }); // keep the guest selected for a follow-up
-      setPrintReceipt({
-        billNo: result.bill_no,
-        who: { room_number: roomNumber, guest_name: selectedGuest.guest_name },
-        items: result.items.map((i) => ({
-          description: i.description,
-          quantity: i.quantity,
-          line_total: Number(i.amount) + Number(i.service_charge || 0),
-        })),
-        total: result.total,
-      });
+      // The receipt prints now only when nothing is left to pay; otherwise
+      // when the guest pays (owner, 2026-12-04).
+      const note = orderReceiptNote({ total: result.total, paidInFull: result.paid_in_full });
+      if (note) {
+        setPostedNotice(null);
+        setPrintReceipt({
+          billNo: result.bill_no,
+          note,
+          who: { room_number: roomNumber, guest_name: selectedGuest.guest_name },
+          items: result.items.map((i) => ({
+            description: i.description,
+            quantity: i.quantity,
+            line_total: Number(i.amount) + Number(i.service_charge || 0),
+          })),
+          total: result.total,
+        });
+      } else {
+        setPostedNotice(`Laundry posted to ${selectedGuest.guest_name}'s folio (bill no. ${result.bill_no}). Its receipt prints when it is paid.`);
+      }
       // The list's own balances are now stale for this guest, and so is the
       // open folio panel if it happens to be this same folio.
       await loadGuests();
@@ -238,10 +249,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
       setPaymentForm(emptyPaymentForm);
       await loadFolioDetail(folioDetail.id);
       await loadGuests();
-      setTransactionReceipt({
-        title: "Payment Recorded",
-        items: result.payments.map((p) => ({ reference: p.payment_reference, amount: money(p.amount), method: p.payment_method })),
-      });
+      setTransactionReceipt({ ids: result.payments.map((p) => p.id) });
     } catch (err) {
       setPaymentError(err.response?.data?.message || "Failed to record payment.");
     } finally {
@@ -266,6 +274,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
       </p>
 
       {error && <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3 w-full">{error}</p>}
+      <Notice message={postedNotice} onDismiss={() => setPostedNotice(null)} />
 
       <div className="w-full flex flex-col gap-4 bg-(--card) rounded-xl border border-(--accent-2) p-6">
         <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68">New Guest Laundry<Tip id="laundryGuest.new" /></p>
@@ -515,17 +524,12 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
           who={printReceipt.who}
           items={printReceipt.items}
           total={printReceipt.total}
+          note={printReceipt.note}
           onClose={() => setPrintReceipt(null)}
         />
       )}
 
-      {transactionReceipt && (
-        <TransactionReceiptModal
-          title={transactionReceipt.title}
-          items={transactionReceipt.items}
-          onClose={() => setTransactionReceipt(null)}
-        />
-      )}
+      {transactionReceipt && <ReceiptModal kind="payment" ids={transactionReceipt.ids} onClose={() => setTransactionReceipt(null)} />}
       {confirmDialog}
     </PageOrSection>
   );

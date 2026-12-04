@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
 import { Tip } from "@/components/pms/Tip";
 import { AuditLink } from "@/components/pms/reportUi";
 import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportExport";
@@ -128,6 +129,8 @@ export default function DepositsTab() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [refundTarget, setRefundTarget] = useState(null);
+  // The refund just made, whose receipt opens (owner, 2026-12-04).
+  const [refundedId, setRefundedId] = useState(null);
   const [refunding, setRefunding] = useState(false);
   const [refundError, setRefundError] = useState(null);
 
@@ -166,6 +169,7 @@ export default function DepositsTab() {
       await refundDeposit(c.id, method);
       setRefundTarget(null);
       setNotice(`Refunded ${money(c.available)} (${c.deposit_reference}) to ${c.guest_name || "the guest"} by ${formatPaymentMethod(method)}.`);
+      setRefundedId(c.id);
       load();
     } catch (err) {
       setRefundTarget(null);
@@ -225,6 +229,7 @@ export default function DepositsTab() {
           onClose={() => setRefundTarget(null)}
         />
       )}
+      {refundedId ? <ReceiptModal kind="deposit" ids={[refundedId]} refund onClose={() => setRefundedId(null)} /> : null}
     </section>
   );
 }

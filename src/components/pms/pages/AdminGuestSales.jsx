@@ -10,9 +10,10 @@ import { IoFastFoodOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import StatusBadge from "@/components/pms/StatusBadge";
-import PrintReceiptModal from "@/components/pms/PrintReceiptModal";
+import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
 import FolioBalanceModal from "@/components/pms/FolioBalanceModal";
-import TransactionReceiptModal from "@/components/pms/TransactionReceiptModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
+import Notice from "@/components/pms/Notice";
 import OrderItemRows from "@/components/pms/OrderItemRows";
 import { btn, field, table } from "@/components/pms/ui";
 import { formatDateTime, money, formatDate } from "@/lib/pms/format";
@@ -197,6 +198,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
   const [recordingPayment, setRecordingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState(null);
   const [transactionReceipt, setTransactionReceipt] = useState(null);
+  const [postedNotice, setPostedNotice] = useState(null);
 
   const folioId = selectedFolioMeta?.folioId ?? null;
 
@@ -244,13 +246,22 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
       });
       const roomNumber = selectedGuest.room_assignments?.[0]?.room_number;
       setOrder({ ...emptyOrder, reservation_id: order.reservation_id }); // keep the same guest selected for a follow-up order
-      setPrintReceipt({
-        billNo: result.bill_no,
-        who: { room_number: roomNumber, guest_name: selectedGuest.guest_name },
-        items: result.items.map((i) => ({ description: i.description, quantity: i.quantity, line_total: Number(i.amount) + Number(i.service_charge) })),
-        serviceCharge: result.items.reduce((s, i) => s + Number(i.service_charge || 0), 0),
-        total: result.total,
-      });
+      // The receipt prints now only when nothing is left to pay; otherwise
+      // when the guest pays (owner, 2026-12-04).
+      const note = orderReceiptNote({ chargedToRoom: order.charge_to_room, total: result.total, paidInFull: result.paid_in_full });
+      if (note) {
+        setPostedNotice(null);
+        setPrintReceipt({
+          billNo: result.bill_no,
+          note,
+          who: { room_number: roomNumber, guest_name: selectedGuest.guest_name },
+          items: result.items.map((i) => ({ description: i.description, quantity: i.quantity, line_total: Number(i.amount) + Number(i.service_charge) })),
+          serviceCharge: result.items.reduce((s, i) => s + Number(i.service_charge || 0), 0),
+          total: result.total,
+        });
+      } else {
+        setPostedNotice(`Order posted to ${selectedGuest.guest_name}'s folio (bill no. ${result.bill_no}). Its receipt prints when it is paid.`);
+      }
       // Only refresh the balance here if this same guest's folio is the one
       // currently open in the modal (selectedFolioMeta can point at a
       // different folio, picked from either list, than the one this order
@@ -286,10 +297,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
       setPaymentForm(emptyPaymentForm);
       await loadFolioDetail(folioDetail.id);
       await loadGuests();
-      setTransactionReceipt({
-        title: "Payment Recorded",
-        items: result.payments.map((p) => ({ reference: p.payment_reference, amount: money(p.amount), method: p.payment_method })),
-      });
+      setTransactionReceipt({ ids: result.payments.map((p) => p.id) });
     } catch (err) {
       setPaymentError(err.response?.data?.message || "Failed to record payment.");
     } finally {
@@ -310,10 +318,11 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
   return (
     <PageOrSection asSection={asSection} hideTitle={hideTitle} icon={IoFastFoodOutline} title="Guest Sales" tipId="guestSales.page" dataComponent="AdminGuestSales">
       <p className="text-xl text-[color:var(--text-color)]/76">
-        Post a food/drink order to an in-house guest's room folio and print the receipt.
+        Post a food/drink order to an in-house guest's room folio. Its receipt prints when it is paid, or straight away when it goes on the room bill or the guest's credit pays it.
       </p>
 
       {error && <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3 w-full">{error}</p>}
+      <Notice message={postedNotice} onDismiss={() => setPostedNotice(null)} />
 
       <div className="w-full flex flex-col gap-4 bg-(--card) rounded-xl border border-(--accent-2) p-6">
         <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68">New Guest Order<Tip id="guestSales.newOrder" /></p>
@@ -547,17 +556,12 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
           items={printReceipt.items}
           serviceCharge={printReceipt.serviceCharge}
           total={printReceipt.total}
+          note={printReceipt.note}
           onClose={() => setPrintReceipt(null)}
         />
       )}
 
-      {transactionReceipt && (
-        <TransactionReceiptModal
-          title={transactionReceipt.title}
-          items={transactionReceipt.items}
-          onClose={() => setTransactionReceipt(null)}
-        />
-      )}
+      {transactionReceipt && <ReceiptModal kind="payment" ids={transactionReceipt.ids} onClose={() => setTransactionReceipt(null)} />}
       {confirmDialog}
     </PageOrSection>
   );

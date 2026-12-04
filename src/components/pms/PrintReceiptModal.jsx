@@ -11,8 +11,11 @@ import { printElement } from "@/lib/pms/print";
 const formatDateTime = (d) =>
   new Date(d).toLocaleString("en-US", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" });
 
-// Shown the moment an order (guest or non-guest) is submitted — this is the
-// system-printed receipt replacing the paper docket/bill book. `items` is
+// An order's receipt. Since 2026-12-04 (owner; backend
+// docs/PAYMENT-RECEIPTS-PLAN.md) it opens when an order is posted only if
+// nothing is left to pay: `note` says why ("Paid by room bill", "Paid from
+// the guest's credit", "Complimentary"). Any other order is receipted when
+// it is paid (ReceiptModal). `items` is
 // [{ description, quantity, line_total }]; `who` is either
 // { room_number, guest_name } for a guest folio or { guest_name } (possibly
 // null — non-guest orders don't require a name) for a non-guest one. Branch
@@ -20,7 +23,16 @@ const formatDateTime = (d) =>
 //
 // Print prints the receipt alone (printElement): it goes into a hidden frame
 // with the page's own styles, so nothing else on the screen is printed.
-export default function PrintReceiptModal({ billNo, who, items, serviceCharge, total, onClose }) {
+// Why an order needs nothing more paid as it is posted - its receipt prints
+// then - or null when it is to be paid later (and receipted then).
+export function orderReceiptNote({ chargedToRoom = false, total = 0, paidInFull = false } = {}) {
+  if (chargedToRoom) return "Paid by room bill";
+  if (Number(total) <= 0) return "Complimentary";
+  if (paidInFull) return "Paid from the guest's credit";
+  return null;
+}
+
+export default function PrintReceiptModal({ billNo, who, items, serviceCharge, total, note, onClose }) {
   const branch = getStoredBranch();
   const staffName = getStoredStaffUsername();
   const now = new Date();
@@ -32,11 +44,12 @@ export default function PrintReceiptModal({ billNo, who, items, serviceCharge, t
         <button onClick={() => printElement(document.getElementById("print-receipt"), `Receipt ${billNo || ""}`.trim())} className={btn.primary}>Print</button>
       </>
     }>
-      <div id="print-receipt" className="flex flex-col gap-4 text-xl">
+      <div id="print-receipt" className="w-full max-w-[30rem] mx-auto flex flex-col gap-4 text-xl">
         <div className="text-center flex flex-col gap-1 pb-4 border-b border-dashed border-[color:var(--text-color)]/25">
           <p className="text-2xl font-bold text-[color:var(--black)]">{branch?.name || "Receipt"}</p>
           <p className="text-lg text-[color:var(--text-color)]/68">{formatDateTime(now)}</p>
           <p className="text-lg font-mono text-[color:var(--text-color)]/68">Bill No. {billNo}</p>
+          {note && <p className="mt-2 text-xl font-bold uppercase tracking-wide text-[color:var(--black)]">{note}</p>}
         </div>
 
         <div className="flex flex-col gap-1">

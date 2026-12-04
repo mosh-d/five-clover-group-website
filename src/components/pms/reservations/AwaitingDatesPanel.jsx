@@ -6,6 +6,7 @@ import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
+import ReceiptModal from "@/components/pms/ReceiptModal";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { TableCard } from "@/components/pms/ReportExport";
 import { Tip } from "@/components/pms/Tip";
@@ -56,8 +57,9 @@ function NewDialog({ roomTypes, onClose, onDone }) {
         rooms_booked: Number(form.rooms) || 1,
         note: form.note.trim() || undefined,
       });
+      let taken;
       try {
-        await recordDeposit({
+        taken = await recordDeposit({
           reservation_id: booking.id,
           payments: splits.map((x) => ({ amount: Number(x.amount), payment_method: x.payment_method })),
           receipt_number: form.receipt.trim() || undefined,
@@ -70,7 +72,9 @@ function NewDialog({ roomTypes, onClose, onDone }) {
       }
       discardDraft("no-date-booking");
       discardDraft("no-date-booking:money");
-      onDone(`${name}'s booking (ref ${booking.booking_reference}) is kept with ${money(splitsTotal(splits))} paid. Set its dates when the guest is sure.`);
+      onDone(`${name}'s booking (ref ${booking.booking_reference}) is kept with ${money(splitsTotal(splits))} paid. Set its dates when the guest is sure.`, {
+        ids: (taken?.deposits || []).map((d) => d.id),
+      });
     } catch (err) {
       setError(err.message || "That didn't go through.");
       setBusy(false);
@@ -160,8 +164,8 @@ function PaymentDialog({ booking, onClose, onDone }) {
     try {
       setBusy(true);
       setError(null);
-      await recordDeposit({ reservation_id: booking.id, payments: splits.map((x) => ({ amount: Number(x.amount), payment_method: x.payment_method })), receipt_number: receipt.trim() || undefined });
-      onDone(`${money(splitsTotal(splits))} more is held for ${booking.guest_name}.`);
+      const taken = await recordDeposit({ reservation_id: booking.id, payments: splits.map((x) => ({ amount: Number(x.amount), payment_method: x.payment_method })), receipt_number: receipt.trim() || undefined });
+      onDone(`${money(splitsTotal(splits))} more is held for ${booking.guest_name}.`, { ids: (taken?.deposits || []).map((d) => d.id) });
     } catch (err) {
       setError(err.message || "That didn't go through.");
       setBusy(false);
@@ -211,7 +215,7 @@ function RefundDialog({ booking, onClose, onDone }) {
       setBusy(true);
       setError(null);
       const r = await refundDeposit(target.id, method);
-      onDone(`${money(r?.refunded_amount ?? target.amount)} paid back to ${booking.guest_name}.`);
+      onDone(`${money(r?.refunded_amount ?? target.amount)} paid back to ${booking.guest_name}.`, { ids: [target.id], refund: true });
     } catch (err) {
       setError(err.message || "That didn't go through.");
       setTarget(null);
@@ -345,9 +349,13 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
     fetchRoomDetails().then((d) => setRoomTypes(d?.room_types || []), () => {});
   }, []);
 
-  const done = (message) => {
+  // `printed`: the deposit (or its refund) just recorded, whose receipt
+  // opens (owner, 2026-12-04).
+  const [printed, setPrinted] = useState(null);
+  const done = (message, receipt) => {
     setDialog(null);
     onMessage?.(message);
+    if (receipt?.ids?.length) setPrinted(receipt);
     reload();
   };
 
@@ -355,6 +363,7 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
   // reads a dialog's fields before checking one is open, which crashed
   // the Campaigns tab (2026-12-03), even with ?. in the source.
   const openDialog = dialog || {};
+  const openPrinted = printed || {};
   return (
     <div className="w-full flex flex-col gap-6">
       {error && <p className={field.error}>{error}</p>}
@@ -429,6 +438,7 @@ export default function AwaitingDatesPanel({ onCount, onMessage }) {
       {openDialog.kind === "refund" && <RefundDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
       {openDialog.kind === "cancel" && <CancelDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
       {openDialog.kind === "dates" && <SetDatesDialog booking={openDialog.booking} onClose={() => setDialog(null)} onDone={done} />}
+      {openPrinted.ids && <ReceiptModal kind="deposit" ids={openPrinted.ids} refund={Boolean(openPrinted.refund)} onClose={() => setPrinted(null)} />}
     </div>
   );
 }

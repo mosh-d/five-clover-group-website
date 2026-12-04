@@ -17,11 +17,18 @@ import { playSound } from "./sounds";
 const READS = ["/api/rooms/details", "/api/branches/contact", "/api/branches/maintenance-mode", "/api/reservations/availability"];
 const isChange = (method, url) => method !== "GET" && !READS.includes(url);
 
+// Fired after any change this device makes goes through - so what depends
+// on this person's own work (the Cash-Up badge) recounts then, instead of
+// asking the server every minute (owner, 2026-12-04).
+export const PMS_CHANGED_EVENT = "pms:changed";
+
 const call = (method, url, body, config = {}) => {
-  const heard = isChange(method, url) && !config.silent;
+  const change = isChange(method, url);
+  const heard = change && !config.silent;
   return pmsRequest(url, { method, body, query: config.params }).then(
     (data) => {
       if (heard) playSound("success");
+      if (change && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PMS_CHANGED_EVENT, { detail: { method, url } }));
       return { data };
     },
     (err) => {

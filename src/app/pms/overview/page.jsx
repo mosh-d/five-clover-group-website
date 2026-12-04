@@ -36,14 +36,15 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import { isNotClean } from "@/components/pms/CleaningTag";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
+import useAtLagosHours from "@/components/pms/live/useAtLagosHours";
 
 // The branch's day at a glance - the branch PMS's Overview
 // (hotel-frontends admin_pages/AdminOverview.jsx), moved here.
 //
 // Refreshed the moment rooms, bookings or alerts change (the live socket),
-// and on a slow clock besides - "Arrivals Today" rolls over at midnight with
-// no change on the server to announce it.
-const REFRESH_MS = 60000;
+// and at midnight and 6am - "Arrivals Today" rolls over with the calendar day
+// and the business day with no change on the server to announce it. It used
+// to reload every minute as well (owner, 2026-12-04: push, never poll).
 
 export default function PmsOverviewPage() {
   const router = useRouter();
@@ -108,12 +109,16 @@ export default function PmsOverviewPage() {
     }
   }, []);
 
+  // Coming back to the page (another tab, the PC waking) brings it up to
+  // date too - a payment changes the takings with no event of its own.
   useEffect(() => {
     load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
+    const onShow = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
   }, [load]);
   useLiveRefresh(load, ["rooms", "reservations", "alerts", "housekeeping"]);
+  useAtLagosHours(load, [0, 6]);
 
   // Occupied/held counts only real guests - never out-of-order or reserved
   // rooms, which are a maintenance/admin block (RoomsService.getHouseStatusSummary).

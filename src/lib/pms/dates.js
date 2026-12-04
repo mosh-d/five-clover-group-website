@@ -29,6 +29,19 @@ const lagosCalendar = (daysFromToday = 0) =>
 const isoOf = (d) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 
+// Milliseconds from now (server clock) to the next time Lagos reaches one of
+// `hours` o'clock - for a refresh at a known moment (midnight's new
+// calendar day, 6am's new business day) instead of asking every minute.
+export function msUntilLagosHour(hours, now = serverNow()) {
+  const lagos = new Date(now.getTime() + LAGOS_OFFSET_MINUTES * 60000);
+  const next = hours.map((h) => {
+    let at = Date.UTC(lagos.getUTCFullYear(), lagos.getUTCMonth(), lagos.getUTCDate(), h) - LAGOS_OFFSET_MINUTES * 60000;
+    if (at <= now.getTime()) at += 86400000;
+    return at - now.getTime();
+  });
+  return Math.min(...next);
+}
+
 export const todayISO = () => isoOf(lagosCalendar(0));
 export const yesterdayISO = () => isoOf(lagosCalendar(-1));
 export const monthStartISO = () => `${todayISO().slice(0, 8)}01`;

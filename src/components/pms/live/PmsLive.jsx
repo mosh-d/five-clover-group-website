@@ -11,6 +11,8 @@ import { fetchInventoryCounts } from "@/lib/pms/api/inventory-api";
 import { fetchMaintenanceCounts } from "@/lib/pms/api/maintenance-api";
 import { fetchLogBookCounts } from "@/lib/pms/api/log-book-api";
 import { playSound } from "@/lib/pms/sounds";
+import { PMS_CHANGED_EVENT } from "@/lib/pms/http";
+import useAtLagosHours from "./useAtLagosHours";
 
 // The PMS's live connection to the backend (Socket.IO) - the branch PMS's
 // WebSocketContext, for whichever branch is signed in. Pages subscribe to
@@ -34,11 +36,15 @@ const DISCONNECTED_FALLBACK_MS = 30000;
 // room assigned, confirmed, checked in); pages refetch once, not four times.
 const RESERVATION_REFRESH_DEBOUNCE_MS = 250;
 
-// OTA payments still to arrive - the OTA Payments badge. The server sends no
-// event for them, so the count is refetched when bookings or rooms change (a
-// check-in may add one), when this PC changes one (OTA_CHANGED_EVENT), and
-// once a minute for changes made on another PC.
-const OTA_COUNT_REFRESH_MS = 60000;
+// OTA payments still to arrive - the OTA Payments badge. Refetched when one
+// is recorded, corrected or paid on any PC (the server's ota_updated), when
+// bookings or rooms change (a check-in may add one), when this PC changes one
+// (OTA_CHANGED_EVENT) and on reconnecting. It used to ask every minute on
+// every PC as well (owner, 2026-12-04: push, never poll).
+
+// After this PC's own changes, the Cash-Up badge waits this long, so a burst
+// of changes (a walk-in is four) is one recount.
+const CASH_UP_RECOUNT_DEBOUNCE_MS = 1500;
 
 // Something arriving that needs this person - a room to clean or review, a
 // store request, a new alert - plays the alert sound (lib/pms/sounds.js) as
@@ -55,7 +61,7 @@ const chime = () => playSound("alert");
 // canSeeMaintenance: a role with the Maintenance page. chimeOnMaintenance:
 // the maintenance staff, told by sound and notification of a new job.
 export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, canCashUp, canHousekeep, chimeOnHousekeeping, canSeeInventory, storeKeeper, canSeeMaintenance, chimeOnMaintenance, canSeeLogBook, children }) {
-  const listenersRef = useRef({ rooms: new Set(), reservations: new Set(), new_reservation: new Set(), alerts: new Set(), housekeeping: new Set(), inventory: new Set(), maintenance: new Set(), logbook: new Set(), checklist: new Set() });
+  const listenersRef = useRef({ rooms: new Set(), reservations: new Set(), new_reservation: new Set(), alerts: new Set(), housekeeping: new Set(), inventory: new Set(), maintenance: new Set(), logbook: new Set(), checklist: new Set(), ota: new Set() });
   const reservationTimerRef = useRef(null);
   const [isConnected, setIsConnected] = useState(false);
   // Ticks every DISCONNECTED_FALLBACK_MS only while disconnected - pages
@@ -101,22 +107,25 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   useEffect(() => {
     if (!canSeeOtaPayments) return undefined;
     refreshOtaCount();
-    const timer = setInterval(refreshOtaCount, OTA_COUNT_REFRESH_MS);
     window.addEventListener(OTA_CHANGED_EVENT, refreshOtaCount);
+    const offOta = subscribe(refreshOtaCount, "ota");
     const offReservations = subscribe(refreshOtaCount, "reservations");
     const offRooms = subscribe(refreshOtaCount, "rooms");
     return () => {
-      clearInterval(timer);
       window.removeEventListener(OTA_CHANGED_EVENT, refreshOtaCount);
+      offOta();
       offReservations();
       offRooms();
     };
   }, [canSeeOtaPayments, refreshOtaCount, subscribe]);
 
   // Cash counts this person still owes - the Cash-Up badge (owner,
-  // 2026-10-12: a count is expected of anyone who took cash). Refetched when
-  // money may have moved (bookings change), when they submit one, and once a
-  // minute.
+  // 2026-10-12: a count is expected of anyone who took cash). Only their own
+  // cash makes one due, so it is refetched after their own changes go
+  // through on this PC (PMS_CHANGED_EVENT), when they submit a count, at 6am
+  // (yesterday's becomes overdue, today's starts) and on reconnecting. It
+  // used to ask every minute on every PC, which was the heaviest thing the
+  // database did all day (owner, 2026-12-04: push, never poll).
   const [cashUpDueCount, setCashUpDueCount] = useState(0);
   const refreshCashUpDue = useCallback(() => {
     if (!canCashUp) return;
@@ -128,15 +137,22 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   useEffect(() => {
     if (!canCashUp) return undefined;
     refreshCashUpDue();
-    const timer = setInterval(refreshCashUpDue, OTA_COUNT_REFRESH_MS);
-    window.addEventListener(CASH_UP_CHANGED_EVENT, refreshCashUpDue);
-    const offReservations = subscribe(refreshCashUpDue, "reservations");
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener(CASH_UP_CHANGED_EVENT, refreshCashUpDue);
-      offReservations();
+    let timer = null;
+    const afterOwnChange = (e) => {
+      // Its own submit already recounts (CASH_UP_CHANGED_EVENT).
+      if (String(e.detail?.url || "").startsWith("/api/cash-up/mine")) return;
+      clearTimeout(timer);
+      timer = setTimeout(refreshCashUpDue, CASH_UP_RECOUNT_DEBOUNCE_MS);
     };
-  }, [canCashUp, refreshCashUpDue, subscribe]);
+    window.addEventListener(CASH_UP_CHANGED_EVENT, refreshCashUpDue);
+    window.addEventListener(PMS_CHANGED_EVENT, afterOwnChange);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(CASH_UP_CHANGED_EVENT, refreshCashUpDue);
+      window.removeEventListener(PMS_CHANGED_EVENT, afterOwnChange);
+    };
+  }, [canCashUp, refreshCashUpDue]);
+  useAtLagosHours(refreshCashUpDue, [6]);
 
   // Rooms waiting on this person - the Housekeeping badge: a housekeeper's
   // rooms to clean; the supervisor's and manager's rooms to review (and, in
@@ -276,8 +292,10 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       refreshInventoryCount();
       refreshMaintenanceCount();
       refreshLogBookCount();
+      refreshOtaCount();
+      refreshCashUpDue();
     }
-  }, [isConnected, disconnectedRefreshTick, refreshHousekeepingCount, refreshInventoryCount, refreshMaintenanceCount, refreshLogBookCount]);
+  }, [isConnected, disconnectedRefreshTick, refreshHousekeepingCount, refreshInventoryCount, refreshMaintenanceCount, refreshLogBookCount, refreshOtaCount, refreshCashUpDue]);
 
   useEffect(() => {
     if (!branchId) return undefined;
@@ -325,6 +343,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
     socket.on("maintenance_updated", (data) => forThisBranch(data) && notify("maintenance", data));
     socket.on("logbook_updated", (data) => forThisBranch(data) && notify("logbook", data));
     socket.on("checklist_updated", (data) => forThisBranch(data) && notify("checklist", data));
+    socket.on("ota_updated", (data) => forThisBranch(data) && notify("ota", data));
 
     socket.on("alerts_updated", (data) => {
       if (!forThisBranch(data)) return;

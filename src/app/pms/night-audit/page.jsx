@@ -156,7 +156,9 @@ export default function PmsNightAuditPage() {
 
       <div className="w-full flex flex-col gap-4">
         <h2 className={page.sectionTitle}>Audit History<Tip id="nightAudit.history" /></h2>
-        {historyLoading ? (
+        {/* Only before the first rows: turning a page keeps the table (and
+            its full screen) up while the next page loads. */}
+        {historyLoading && history.length === 0 ? (
           <div className="flex justify-center py-10"><LoadingSpinner size="lg" /></div>
         ) : historyError ? (
           <p className={field.error}>{historyError}</p>

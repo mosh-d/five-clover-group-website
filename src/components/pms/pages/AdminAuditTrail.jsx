@@ -445,7 +445,9 @@ export default function AdminAuditTrail() {
             </button>
           </div>
         )}
-        {loading ? (
+        {/* Only before the first rows: turning a page keeps the table (and
+            its full screen) up while the next page loads. */}
+        {loading && entries.length === 0 ? (
           <div className="flex justify-center py-10"><LoadingSpinner size="lg" /></div>
         ) : error ? (
           <p className="text-red-600 text-xl">{error}</p>

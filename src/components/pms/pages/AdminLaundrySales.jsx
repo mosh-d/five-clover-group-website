@@ -292,7 +292,9 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
       {/* ── Existing folios ── */}
       <div className="w-full flex flex-col gap-4">
         <h2 className={sectionTitle}>Laundry Folios<Tip id="laundrySales.folios" /></h2>
-        {loading ? (
+        {/* Only before the first rows: turning a page keeps the table (and
+            its full screen) up while the next page loads. */}
+        {loading && folios.length === 0 ? (
           <LoadingSpinner size="lg" />
         ) : (
           <div className={table.card}>

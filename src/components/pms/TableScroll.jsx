@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { IoClose, IoExpandOutline, IoPhoneLandscapeOutline, IoPhonePortraitOutline } from "react-icons/io5";
 import { useTablesLocked } from "./tableLock";
 import { headingNear } from "@/lib/pms/reportSheet";
-import { setShowAllRows } from "./usePagedRows";
+import { setFullScreenPager } from "./fullScreenPager";
 import { btn, table } from "./ui";
 
 // Every PMS table's box (ui.js table.scroll), with its Full screen button
@@ -17,7 +17,9 @@ import { btn, table } from "./ui";
 // navigation row's Lock tables) never scroll for themselves.
 //
 // Full screen, the table fills the screen and scrolls both ways, its heading
-// row and name column pinned, with a paged list's every row showing. The
+// row and name column pinned. A paged table keeps its pages, with its pager
+// under it (owner, 2026-12-05: "the pagination should also work in full
+// screen mode"; Pagination.jsx draws it into the slot below). The
 // close button, Escape, or the phone's Back closes it. While it is open the
 // table is drawn there and not in the page, so there is only ever one of it.
 //
@@ -33,6 +35,14 @@ import { btn, table } from "./ui";
 // Extra props (data-report-body...) go on the scroll box itself.
 export default function TableScroll({ children, className = "", toolsHost = null, ...rest }) {
   const boxRef = useRef(null);
+  const outerRef = useRef(null);
+  // The slot under the full-screen table where its pager is drawn.
+  const [pagerSlot, setPagerSlot] = useState(null);
+  useEffect(() => {
+    if (!pagerSlot) return undefined;
+    setFullScreenPager({ box: outerRef.current, slot: pagerSlot });
+    return () => setFullScreenPager(null);
+  }, [pagerSlot]);
   const [full, setFull] = useState(null);
   // Its own state, not part of `full`: the effect below runs again whenever
   // `full` changes, and its cleanup steps the history back (closing it).
@@ -86,7 +96,6 @@ export default function TableScroll({ children, className = "", toolsHost = null
   const open = () => {
     setTurned(false);
     setFull({ title: headingNear(boxRef.current) || document.querySelector("main h1")?.textContent?.trim() || "Table", host: boxRef.current?.closest(".admin-root") || document.body });
-    setShowAllRows(true);
   };
 
   useEffect(() => {
@@ -112,7 +121,6 @@ export default function TableScroll({ children, className = "", toolsHost = null
       window.removeEventListener("popstate", onPop);
       document.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = before;
-      setShowAllRows(false);
       if (!closedByBack && window.history.state?.pmsTableFull) window.history.back();
     };
   }, [full]);
@@ -128,7 +136,7 @@ export default function TableScroll({ children, className = "", toolsHost = null
   );
 
   return (
-    <div className="relative" data-table-box>
+    <div ref={outerRef} className="relative" data-table-box>
       {!full && (toolsHost ? createPortal(tools, toolsHost) : <div className="flex justify-end border-b border-(--accent-2) px-3 py-2.5 print:hidden">{tools}</div>)}
       {full ? (
         <div ref={boxRef} className="px-6 py-10 text-center text-xl text-(--text-color)/60">Showing full screen.</div>
@@ -175,6 +183,7 @@ export default function TableScroll({ children, className = "", toolsHost = null
                   {children}
                 </div>
               </div>
+              <div ref={setPagerSlot} className="w-full shrink-0" />
             </div>
             </div>
           </div>,

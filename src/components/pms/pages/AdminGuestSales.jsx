@@ -506,7 +506,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                       const guestName = f.guest ? `${f.guest.first_name} ${f.guest.last_name}` : (f.reservation?.guest_name || "N/A");
                       return (
                         <tr key={f.id} className={`${table.row} ${isSelected ? "bg-[color:var(--emphasis)]/5" : ""}`}>
-                          <td className={table.td}><GuestName name={guestName} tags={f.guest_tags || f.reservation?.guest_tags} /></td>
+                          <td className={`${table.td} ${table.stickyTd}`}><GuestName name={guestName} tags={f.guest_tags || f.reservation?.guest_tags} /></td>
                           <td className={table.td}>{f.folio_number}</td>
                           <td className={table.td}>{formatDate(f.reservation?.actual_check_out)}</td>
                           <td className={`${table.td} font-bold ${fnbDue(f) > 0 ? "text-red-500" : ""}`}>{money(Math.max(fnbDue(f), 0))}</td>

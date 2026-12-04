@@ -30,13 +30,47 @@ const ownText = (el) => {
 const tipOf = (el) => clean(el?.querySelector("[data-info-tip]")?.getAttribute("aria-label"));
 const MAX_STEPS = 18;
 
+// A heading or label lit up with what it is about (owner, 2026-12-05:
+// "instead of just highlighting the heading text, it should highlight the
+// heading and the related content"): from the label, out through the boxes
+// around it while each still holds only this one (i) - a field's card, a
+// figure with its value - and no taller than most of the screen. A heading
+// that already reaches its section's edge takes the part right under it as
+// well (its table, its list), returned as `extra`.
+function withContent(start, scope) {
+  const roomy = () => window.innerHeight * 0.7;
+  let el = start;
+  while (el.parentElement && el.parentElement !== scope && scope.contains(el.parentElement)) {
+    const up = el.parentElement;
+    if (up.querySelectorAll("[data-info-tip]").length > 1 || up.querySelector("[data-help-scope]")) break;
+    if (up.getBoundingClientRect().height > roomy()) break;
+    el = up;
+  }
+  let extra = null;
+  if (el.textContent.trim() === start.textContent.trim()) {
+    const next = el.nextElementSibling;
+    if (next && shown(next) && next.getBoundingClientRect().height <= roomy()) extra = next;
+  }
+  return { element: el, extra };
+}
+
 function stepsFor(scope, kind) {
   const steps = [];
   const used = new Set();
-  const add = (element, title, body, bullets = null) => {
+  const add = (element, title, body, bullets = null, extra = null) => {
     if (!element || used.has(element) || !shown(element) || !title) return;
+    // The same heading reached twice (as the title, then through its (i)
+    // with its content): one step, around the larger of the two.
+    const twin = steps.find((s) => s.title === title && (s.element.contains(element) || element.contains(s.element)));
+    if (twin) {
+      if (element.contains(twin.element)) twin.element = element;
+      twin.extra = twin.extra || extra;
+      if (clean(body).length > clean(twin.body).length) twin.body = body;
+      used.add(element);
+      return;
+    }
     used.add(element);
-    steps.push({ element, title, body: body || "", bullets });
+    steps.push({ element, extra, title, body: body || "", bullets });
   };
 
   // 1. What this is: its title and the line under it.
@@ -72,8 +106,15 @@ function stepsFor(scope, kind) {
       const field = id ? document.getElementById(id) : null;
       if (field && holder.parentElement?.contains(field)) target = holder.parentElement;
     }
-    const title = ownText(holder);
-    if (title && title.length < 80) found.push([target, title, clean(tip.getAttribute("aria-label"))]);
+    // The words right beside the (i), without a figure that shares the box
+    // ("Credit Due to Guest: ₦5,000.00" is "Credit Due to Guest").
+    let near = tip.parentElement;
+    while (near && near !== holder && !ownText(near)) near = near.parentElement;
+    const title = (ownText(near) || ownText(holder)).split(":")[0].trim();
+    if (title && title.length < 80) {
+      const lit = withContent(target, scope);
+      found.push([lit.element, title, clean(tip.getAttribute("aria-label")), null, lit.extra]);
+    }
   }
   // 4. Each table: one bullet per column (owner, 2026-12-04: "use bullet
   // points for each column so it's easier to read"), then how to use it.
@@ -105,7 +146,7 @@ function stepsFor(scope, kind) {
   found
     .filter(([el]) => shown(el))
     .sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-    .forEach(([el, title, body, bullets]) => add(el, title, body, bullets));
+    .forEach(([el, title, body, bullets, extra]) => add(el, title, body, bullets, extra));
 
   // 6. On a page: where everything else is.
   if (kind === "page") {
@@ -187,15 +228,24 @@ function Tour({ steps, onClose }) {
   // Bring the step into view and follow it as the page moves.
   useLayoutEffect(() => {
     const el = step.element;
+    const parts = [el, step.extra].filter(Boolean);
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     let frame = 0;
+    // One box around the part (and the content under a heading).
     const measure = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setBox(el.getBoundingClientRect()));
+      frame = requestAnimationFrame(() => {
+        const rects = parts.map((p) => p.getBoundingClientRect());
+        const top = Math.min(...rects.map((r) => r.top));
+        const left = Math.min(...rects.map((r) => r.left));
+        const right = Math.max(...rects.map((r) => r.right));
+        const bottom = Math.max(...rects.map((r) => r.bottom));
+        setBox({ top, left, right, bottom, width: right - left, height: bottom - top });
+      });
     };
     measure();
     const resized = new ResizeObserver(measure);
-    resized.observe(el);
+    parts.forEach((p) => resized.observe(p));
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     return () => {

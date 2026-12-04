@@ -234,7 +234,6 @@ export default function Carousel({ brand, className }) {
                   sizes="(max-width: 640px) 80vw, (max-width: 1024px) 60vw, 40vw"
                   className="object-cover"
                   priority={position === "main" && imgIndex === 0}
-                  quality={90}
                 />
               </motion.div>
             );

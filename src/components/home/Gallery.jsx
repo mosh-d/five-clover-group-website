@@ -167,7 +167,6 @@ export default function Gallery() {
                 sizes="(max-width: 640px) 22rem, 30rem"
                 className="object-cover"
                 loading="lazy"
-                quality={85}
               />
             </div>
           ))}

@@ -34,7 +34,6 @@ export default function Hero() {
         alt="Five Clover Hotels Group - Luxury hotel experience in Lagos, Nigeria"
         fill
         priority
-        quality={90}
         sizes="100vw"
         className="object-cover -z-10"
         placeholder="blur"

@@ -102,7 +102,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -131,7 +130,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -160,7 +158,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -188,7 +185,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -217,7 +213,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -246,7 +241,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -274,7 +268,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -303,7 +296,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -332,7 +324,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -361,7 +352,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -390,7 +380,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">
@@ -418,7 +407,6 @@ export default function Explore() {
                     sizes="(max-width: 640px) 20rem, (max-width: 1024px) 20rem, 30rem"
                     className="object-cover"
                     loading="lazy"
-                    quality={85}
                   />
                 </div>
                 <div className="flex flex-col gap-[1.8rem]">

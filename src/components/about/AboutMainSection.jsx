@@ -39,7 +39,6 @@ export default function AboutMainSection() {
                 sizes="(max-width: 640px) 100vw, 40rem"
                 className="object-cover object-center"
                 priority
-                quality={90}
               />
             </div>
             <div
@@ -94,7 +93,6 @@ export default function AboutMainSection() {
                 fill
                 sizes="(max-width: 640px) 100vw, 40rem"
                 className="object-cover object-center"
-                quality={90}
               />
             </div>
           </div>

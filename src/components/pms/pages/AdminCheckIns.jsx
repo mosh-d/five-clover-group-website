@@ -36,7 +36,7 @@ import {
   updateRoomStatus,
 } from "@/lib/pms/api/reservations-pms-api";
 import { createOtaSettlement, previewOtaAmount } from "@/lib/pms/api/ota-api";
-import { fetchFolios, fetchGuestCredit, recordPayment, addFolioItem } from "@/lib/pms/api/folios-api";
+import { fetchFolios, fetchGuestCredit, recordPayment, addFolioItem, recordDeposit } from "@/lib/pms/api/folios-api";
 
 import DateInput from "@/components/pms/DateInput";
 import FilterBar, { DateField } from "@/components/pms/FilterBar";
@@ -797,7 +797,7 @@ export default function AdminCheckInsPage() {
           title="Check-Ins"
           description={
             tab === "arrivals"
-              ? "Confirmed (paid) reservations expected to check in on the selected date. Check-in opens on each guest's arrival day — to let someone in early, change their check-in date to today in Reservations first."
+              ? "Confirmed (paid) reservations expected to check in on the selected date. Check-in opens on each guest's arrival day — to let someone in early, change their check-in date to today in Bookings first."
               : tab === "walkin"
               ? "Register a guest who arrives without an existing reservation."
               : "Book a later stay for a guest at the desk."
@@ -808,9 +808,12 @@ export default function AdminCheckInsPage() {
             tabs={[
               { key: "arrivals", label: "Expected Arrivals" },
               { key: "walkin", label: "Walk-In" },
-              // A walk-in who wants a LATER date, not a room tonight — see
-              // FutureBookingForm for why this can't reuse the Walk-In form.
-              { key: "future", label: "Future Booking" },
+              // A guest who arrives LATER - later today or another day - not
+              // one taking a room now (owner, 2026-12-04: "Change "future
+              // booking" to "reservation" and allow reservations for the
+              // current day"). See FutureBookingForm for why this can't reuse
+              // the Walk-In form.
+              { key: "future", label: "Reservation" },
             ]}
             active={tab}
             onChange={setTab}
@@ -870,7 +873,7 @@ export default function AdminCheckInsPage() {
                                   r.status === "hold"
                                     ? "Awaiting payment — confirm reservation first"
                                     : arrivesLater(r)
-                                      ? `Booked to arrive ${formatDate(r.check_in)} — to check in early, change the check-in date to today in Reservations first`
+                                      ? `Booked to arrive ${formatDate(r.check_in)} — to check in early, change the check-in date to today in Bookings first`
                                       : ""
                                 }
                                 className={btn.rowPrimary}
@@ -1643,7 +1646,12 @@ const EMPTY_FUTURE_BOOKING = {
   checkIn: "", checkOut: "", roomTypeId: "", roomsBooked: 1, roomNumbers: [],
   // An affiliate's referral code (backend phase-110): the server applies its discount.
   affiliateCode: "",
+  // Money paid now, before arrival (owner, 2026-12-04): empty = none. Held
+  // on the booking as Reservation (Credit) through the deposits route.
+  advance: [], advanceReceipt: "",
 };
+const advanceTotal = (splits) => (splits || []).reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+const advanceOk = (splits) => (splits || []).every((x) => Number(x.amount) > 0 && x.payment_method);
 
 /**
  * A walk-in guest booking a LATER date, rather than taking a room now.
@@ -1781,11 +1789,11 @@ function OtaNightsFields({ value, onChange, minDate, maxDate }) {
 // `afterBooked(hold)` run once the booking is confirmed - it moves the money
 // across - inside the same try, so a failure shows on this form. `inDialog`
 // drops the card frame and the heading, which the dialog gives.
-// `fromToday` lets check-in be today's business date: Set Dates on a booking
-// awaiting dates, where the guest who paid ahead may turn up today (owner,
-// 2026-11-21: "I should be able to register the same day as a check in
-// date"). The Future Booking tab itself starts tomorrow - today is a Walk-In.
-export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog = false, fromToday = false } = {}) {
+// Check-in can be today's business date (owner, 2026-11-21 for Set Dates,
+// 2026-12-04 for the Reservation tab: a guest reserving a room for later
+// today). One not checked in by the end of that business day shows on
+// Alerts under Missed Check-Ins.
+export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog = false } = {}) {
   // Every change asked twice (owner, 2026-12-02).
   const [confirm, confirmDialog] = useConfirm();
   // A draft only on the Check-Ins page's own tab - not in a dialog that
@@ -1802,16 +1810,15 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   const [futureOta, setFutureOta] = useState({ start: "", end: "", breakfast: false, amount: "" });
   const [guestMatches, setGuestMatches] = useState([]);
   const [activeGuestField, setActiveGuestField] = useState(null);
+  const [advanceReceipt, setAdvanceReceipt] = useState(null);
 
-  const minCheckIn = fromToday ? walkInCheckInISO() : minWalkInCheckOutISO(); // tomorrow — today's walk-ins use the tab above
+  const minCheckIn = walkInCheckInISO();
   // Kept the way the guest booking sites keep them (owner, 2026-10-02):
   // check-in from tomorrow, check-out at least the night after, and moving
   // check-in onto or past check-out moves check-out along with it.
   const minCheckOut = addDaysISO(form.checkIn && form.checkIn >= minCheckIn ? form.checkIn : minCheckIn, 1);
   const datesProblem = form.checkIn && form.checkIn < minCheckIn
-    ? fromToday
-      ? `Check-in has to be ${formatDate(minCheckIn)} (today) or later.`
-      : `Check-in has to be ${formatDate(minCheckIn)} or later — a guest arriving today is a Walk-In.`
+    ? `Check-in has to be ${formatDate(minCheckIn)} (today) or later.`
     : form.checkIn && form.checkOut && form.checkOut <= form.checkIn
       ? "Check-out has to be at least one night after check-in."
       : "";
@@ -1988,9 +1995,15 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         : !form.guestFirstName.trim() || !form.phone.trim()
           ? "Enter the guest's first name and phone number."
           : "";
+  // Paid in advance: only on a new booking (Set Dates moves money already held).
+  const takesAdvance = !afterBooked;
+  const advance = takesAdvance ? form.advance || [] : [];
+  const advanceProblem = advance.length > 0 && !advanceOk(advance)
+    ? "Enter an amount and a method for each advance payment, or remove it."
+    : "";
   const canSubmit =
     !guestProblem && form.roomTypeId && bothDates && !roomsProblem && allRoomsChosen
-    && !otaRangeProblem(futureOta) && !submitting;
+    && !otaRangeProblem(futureOta) && !advanceProblem && !submitting;
   // Never leave a disabled button unexplained.
   const submitBlockReason = guestProblem
     || datesProblem || roomsProblem || (!bothDates
@@ -1999,12 +2012,20 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         ? "Choose a room type."
         : !allRoomsChosen
           ? `Choose a different room number for each of the ${form.roomsBooked} room${Number(form.roomsBooked) === 1 ? "" : "s"}.`
-          : otaRangeProblem(futureOta));
+          : otaRangeProblem(futureOta) || advanceProblem);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canSubmit) return;
-    if (!(await confirm({ question: "Create this reservation?", details: ["It holds the room numbers chosen for those dates."], confirmLabel: "Yes, create it" }))) return;
+    const paidNow = advanceTotal(advance);
+    if (!(await confirm({
+      question: "Create this reservation?",
+      details: [
+        "It holds the room numbers chosen for those dates.",
+        ...(paidNow > 0 ? [`${fmtCurrency(paidNow)} paid now is held on it as Reservation (Credit), shows on today's Manifest report, and is used as Paid Before (PB) when the guest checks in.`] : []),
+      ],
+      confirmLabel: "Yes, create it",
+    }))) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -2047,8 +2068,27 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         }
       }
 
-      setCreated({ reference: hold.reservation_id, checkIn: form.checkIn, code: hold.affiliate_code, discount: hold.affiliate_discount, total: hold.total_rate });
-      if (otaWarning) setError(`Reservation created, but ${otaWarning}. Add it from the guest folio.`);
+      // The advance payment, once the booking exists. A failure here must
+      // not read as a failed booking either: the desk records it on Bookings.
+      let advanceWarning = null;
+      let paid = null;
+      if (paidNow > 0) {
+        try {
+          const taken = await recordDeposit({
+            reservation_id: hold.internal_id,
+            payments: advance.map((x) => ({ amount: Number(x.amount), payment_method: x.payment_method })),
+            receipt_number: (form.advanceReceipt || "").trim() || undefined,
+          });
+          paid = { amount: paidNow, ids: (taken?.deposits || []).map((d) => d.id) };
+        } catch (err) {
+          advanceWarning = err.response?.data?.message || "the advance payment could not be saved";
+        }
+      }
+
+      setCreated({ reference: hold.reservation_id, checkIn: form.checkIn, code: hold.affiliate_code, discount: hold.affiliate_discount, total: hold.total_rate, paid: paid?.amount || 0 });
+      if (paid?.ids.length) setAdvanceReceipt(paid.ids);
+      const warnings = [otaWarning && `${otaWarning}. Add it from the guest folio`, advanceWarning && `${advanceWarning}. Record it on the Bookings page`].filter(Boolean);
+      if (warnings.length) setError(`Reservation created, but ${warnings.join("; and ")}.`);
       setFutureOta({ start: "", end: "", breakfast: false, amount: "" });
       setForm(EMPTY_FUTURE_BOOKING);
       setAvailability(null);
@@ -2063,10 +2103,10 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   return (
     <div className={inDialog ? "w-full flex flex-col gap-6" : "w-full bg-(--card) rounded-xl border border-(--accent-2) p-8 flex flex-col gap-6"}>
       <div className={inDialog ? "hidden" : ""}>
-        <h2 className={page.sectionTitle}>Future Booking<Tip id="checkIns.future.heading" /></h2>
+        <h2 className={page.sectionTitle}>Reservation<Tip id="checkIns.future.heading" /></h2>
         <p className={`${page.sectionIntro} mt-1`}>
-          For a guest booking a later date in person. A room number is required — it holds a real room for those
-          dates, and can be reassigned any time before the guest arrives.
+          For a guest who will arrive later - later today or another day. A room number is required - it holds a real
+          room for those dates, and can be reassigned any time before the guest arrives.
         </p>
       </div>
 
@@ -2074,6 +2114,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-xl text-xl">
           Reservation <strong>{created.reference}</strong> confirmed for <strong>{created.checkIn}</strong>. It will appear
           under Expected Arrivals on that date, where a room can be assigned.
+          {created.paid > 0 && <span className="block mt-1">{fmtCurrency(created.paid)} paid in advance is held on it.</span>}
           {created.code && (
             <span className="block mt-1">
               Referral code {created.code}{Number(created.discount) > 0 ? `: ${fmtCurrency(created.discount)} off the room, ${fmtCurrency(created.total)} for the stay` : ""}.
@@ -2349,6 +2390,33 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           </div>
         )}
 
+        {/* Paid in advance (owner, 2026-12-04: "Sometimes they want to pay in advance"). */}
+        {takesAdvance && (
+          <div className="flex flex-col gap-3">
+            <span className={field.label}>Paid in Advance<Tip id="checkIns.future.advance" /></span>
+            {advance.length === 0 ? (
+              <button type="button" onClick={() => setForm((p) => ({ ...p, advance: [{ amount: "", payment_method: "transfer" }] }))} className={`${btn.secondary} self-start`}>
+                Add Advance Payment
+              </button>
+            ) : (
+              <>
+                <PaymentSplitRows splits={advance} setSplits={(splits) => setForm((p) => ({ ...p, advance: splits }))} />
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="flex flex-col gap-2 flex-1 min-w-48 max-w-xl">
+                    <label htmlFor="future-advance-receipt" className={field.label}>Receipt Number<Tip id="reservations.receiptNumber" /></label>
+                    <input id="future-advance-receipt" type="text" placeholder="e.g. from the receipt book" value={form.advanceReceipt || ""} className={field.input}
+                      onChange={(e) => setForm((p) => ({ ...p, advanceReceipt: e.target.value }))} />
+                  </div>
+                  <button type="button" onClick={() => setForm((p) => ({ ...p, advance: [], advanceReceipt: "" }))} className={btn.secondary}>
+                    Remove Advance Payment
+                  </button>
+                </div>
+                {advanceTotal(advance) > 0 && <p className="text-xl font-semibold text-(--black)">Total paid now: {fmtCurrency(advanceTotal(advance))}</p>}
+              </>
+            )}
+          </div>
+        )}
+
         <button type="submit" disabled={!canSubmit} className={`${btn.primary} self-start px-12! py-4!`}>
           {submitting ? "Creating..." : "Create Reservation"}
         </button>
@@ -2357,6 +2425,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         )}
       </form>
       {confirmDialog}
+      {advanceReceipt && <ReceiptModal kind="deposit" ids={advanceReceipt} onClose={() => setAdvanceReceipt(null)} />}
     </div>
   );
 }

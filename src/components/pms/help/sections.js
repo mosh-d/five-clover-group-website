@@ -93,7 +93,7 @@ export const HELP_SECTIONS = [
   {
     id: "reservations",
     icon: IoCalendarOutline,
-    label: "Reservations",
+    label: "Bookings",
     summary: "The full booking list and lifecycle for every reservation, from first hold through checkout.",
     workflow: [
       "Lifecycle: Hold (created, awaiting payment) → Confirmed (paid) → Active (checked in) → Completed (checked out). A Hold can also be Cancelled, or become a No-Show if the guest never arrives.",
@@ -115,7 +115,7 @@ export const HELP_SECTIONS = [
       "A profile is created automatically the first time a reservation under that phone number is confirmed — there's no separate \"add guest\" step.",
       "Total Stays and Total Revenue update automatically on every completed checkout; they're a read-only running history, not something to edit by hand.",
       "Notes here are a list of independent, addable/deletable items about the guest as a person — e.g. \"VIP\", \"Fish allergy\" — and follow the guest across every stay. Compare to In-House's Notes, which are about one specific stay only.",
-      "Status: tick VIP for a guest who gets special attention, and a manager can also mark a guest Blacklisted, with a reason. How a booking came in (website, walk-in, OTA) is the reservation's own source, not a guest tag. Every tag shows beside the guest's name on every staff screen — Reservations, Check-Ins, In-House, Guest Folios, the Room Chart, Reports — so staff can recognise them anywhere. Tags don't block a booking or a check-in, and never appear on anything the guest sees.",
+      "Status: tick VIP for a guest who gets special attention, and a manager can also mark a guest Blacklisted, with a reason. How a booking came in (website, walk-in, OTA) is the reservation's own source, not a guest tag. Every tag shows beside the guest's name on every staff screen — Bookings, Check-Ins, In-House, Guest Folios, the Room Chart, Reports — so staff can recognise them anywhere. Tags don't block a booking or a check-in, and never appear on anything the guest sees.",
     ],
   },
   {
@@ -181,10 +181,10 @@ export const HELP_SECTIONS = [
     label: "Check-Ins",
     summary: "Expected Arrivals for a chosen date, plus a Walk-In flow for a guest with no existing reservation.",
     workflow: [
-      "A reservation must already be Confirmed (paid) before it can be checked in — a Hold has to be confirmed first (do that from Reservations).",
+      "A reservation must already be Confirmed (paid) before it can be checked in — a Hold has to be confirmed first (do that from Bookings).",
       "Confirming check-in and assigning room number(s) happens together in one step — supports multiple rooms for a multi-room booking.",
       "Walk-In creates a brand-new reservation and checks it in immediately, for a guest who shows up without booking ahead.",
-      "Room Rate starts at the room's price. A lower rate - typed in, or made with Discount - is shown against the price, and needs a reason before the guest can be checked in. The reason is kept with the booking, in the Audit Trail and in the accountant's Exceptions; the folio shows it beside the stay's original cost. The same applies to lowering a booking's rate on Reservations.",
+      "Room Rate starts at the room's price. A lower rate - typed in, or made with Discount - is shown against the price, and needs a reason before the guest can be checked in. The reason is kept with the booking, in the Audit Trail and in the accountant's Exceptions; the folio shows it beside the stay's original cost. The same applies to lowering a booking's rate on Bookings.",
       "The hotel day starts at 6am. A walk-in before 6am counts from the night before, so check-out can be that same day — a guest arriving at 1am can be checked out by noon. From 6am, the earliest check-out is tomorrow.",
     ],
   },
@@ -204,8 +204,8 @@ export const HELP_SECTIONS = [
     summary: "Everyone currently checked in, live — room number(s), status tags, checked-in date, and expected checkout.",
     workflow: [
       "An \"Overdue\" flag appears once a guest is past noon on their scheduled checkout date — the same cutoff rule used everywhere else in the app.",
-      "Room assignments can be changed here without going back to Reservations.",
-      "Notes here are a list of independent, addable/deletable items about this one stay (e.g. \"Arriving late\") — separate from the Reservations page's single \"Special Requests\" field and from the guest's own Notes list.",
+      "Room assignments can be changed here without going back to Bookings.",
+      "Notes here are a list of independent, addable/deletable items about this one stay (e.g. \"Arriving late\") — separate from the Bookings page's single \"Special Requests\" field and from the guest's own Notes list.",
     ],
   },
   {
@@ -258,7 +258,8 @@ export const HELP_SECTIONS = [
     label: "Alerts",
     summary: "Everything that needs front-desk attention, in one place: Missed Check-Ins, Unconfirmed holds, Overdue Checkouts, and Overdue Balances.",
     workflow: [
-      "Missed Check-Ins and Overdue Checkouts only fire from noon on the scheduled date onward — a same-day reservation isn't \"missed\"/\"overdue\" until the hotel's actual noon check-in/checkout time has passed.",
+      "A reservation shows under Missed Check-Ins once its check-in day's business day has ended (6am the next morning) without a check-in - a guest who reserved for later today has all evening to arrive.",
+      "Overdue Checkouts fire from noon on the check-out date - the hotel's check-out time.",
       "Unconfirmed holds show a live countdown to when they'll auto-cancel if nobody confirms payment in time.",
       "The sidebar's alert badge count matches this page's total, and both update live over the websocket connection.",
       "A manager also sees Flagged by Accountant: the exceptions the accountant has asked them to look at, with the accountant's note. Each stays there until the accountant marks it OK.",
@@ -281,7 +282,7 @@ export const HELP_SECTIONS = [
       "Reservation (Credit) applied — credit converted into a real payment once the guest's folio exists (at confirmation, check-in, or automatically when a later night's charge posts). No new money changes hands — it's reclassifying money already collected.",
       "Reservation (Credit) refunded — credit given back to the guest instead of being applied. Only the portion not already spent on a charge can be refunded.",
       "Room price updated / Room status changed — a room type's price, or a specific room's status (Out of Order, Complementary, Reserved, Available), was changed.",
-      "Reservation confirmed / cancelled / extended — the reservation lifecycle actions taken from the Reservations or Bookings pages.",
+      "Reservation confirmed / cancelled / extended — the reservation lifecycle actions taken from the Bookings page.",
       "Check-in / Check-out — a guest was checked into or out of their room.",
       "Folio closed — a folio was closed out once fully settled.",
     ],
@@ -327,7 +328,7 @@ export const HELP_SECTIONS = [
       "The supervisor can mark a clean room for cleaning, saying why, and give a room someone started to someone else (a housekeeper who went home mid-room).",
       "The Housekeeping item in the sidebar shows how many rooms are waiting for you. A housekeeper's or supervisor's phone with the PMS open chimes and shows a notification when one arrives - allow notifications when the browser asks.",
       "Every step is in the Audit Trail: who started, submitted, approved or sent back which room, and when.",
-      "The front desk sees whether each room is clean wherever it picks or shows one - the room pickers on Check-Ins, In-House and Reservations, Rooms, the Room Chart, and the Overview. Picking a room that isn't clean warns but doesn't stop: the guest can still be checked in or moved, and the Audit Trail notes it.",
+      "The front desk sees whether each room is clean wherever it picks or shows one - the room pickers on Check-Ins, In-House and Bookings, Rooms, the Room Chart, and the Overview. Picking a room that isn't clean warns but doesn't stop: the guest can still be checked in or moved, and the Audit Trail notes it.",
       "For the edge cases, the receptionist or the manager can make a room ready for a guest without review from Rooms (Make ready), saying why. It becomes Clean at once, leaves the housekeepers' list, and the reason goes in the Audit Trail.",
       "The supervisor (or the manager) can set a room out of order from Housekeeping, saying why; the manager and the front desk still can from Rooms, also saying why. Maintenance gets the room to fix (see Maintenance), and Head Office sees the reason on Critical and Decision Support. A room out of order is off the housekeepers' lists.",
       "Back in service - from Housekeeping or Rooms - a room becomes Dirty and goes on the housekeepers' list, so it is cleaned and approved before a guest gets it.",

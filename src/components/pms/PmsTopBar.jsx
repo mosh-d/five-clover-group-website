@@ -94,7 +94,10 @@ export default function PmsTopBar({ shifts = [], onOpenMenu, sidebarPinned = fal
 
       {/* One row on every phone, down to the narrowest (320px): the logo a
           size down, the place's name cut short with "..." if it must be. */}
-      <Link href={landingPath(role, scope)} className="flex flex-1 items-center gap-4 max-sm:gap-2.5 min-w-0 max-md:pl-4 max-sm:pl-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-white">
+      {/* The outer box takes the spare width; the link inside hugs the logo
+          and name, so a press on empty bar goes nowhere (owner, 2026-12-04). */}
+      <div className="flex flex-1 min-w-0 items-center max-md:pl-4 max-sm:pl-2.5">
+      <Link href={landingPath(role, scope)} className="flex min-w-0 max-w-full items-center gap-4 max-sm:gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-white">
         <div className="relative h-[4.8rem] w-[8.4rem] sm:w-[9.6rem] max-sm:h-[4rem] max-sm:w-[6.4rem] shrink-0">
           <Image src={logoForBranch(branch)} alt={branch?.name || "Five Clover Hotels"} fill sizes="9.6rem" className="object-contain object-left" priority />
         </div>
@@ -104,6 +107,7 @@ export default function PmsTopBar({ shifts = [], onOpenMenu, sidebarPinned = fal
           <span className="truncate text-xl sm:text-2xl font-bold text-white">{branch ? branchLocationName(branch.name) : "Head Office"}</span>
         </span>
       </Link>
+      </div>
 
       <div className="flex shrink-0 items-center justify-end gap-4 sm:gap-5 max-sm:gap-2">
         {/* Whose shift the business day is (the 6am prompt, ShiftGate) - only

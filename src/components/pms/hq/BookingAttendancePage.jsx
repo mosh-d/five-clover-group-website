@@ -150,7 +150,7 @@ export default function BookingAttendancePage() {
               </h2>
               <p className={page.sectionIntro}>
                 {canSwitch
-                  ? "Switch on the branches not yet on the PMS. Their receptionists then see an Attended tick on Reservations."
+                  ? "Switch on the branches not yet on the PMS. Their receptionists then see an Attended tick on Bookings."
                   : "The branches whose receptionists tick their website bookings. The developer switches them."}
               </p>
               <div className={`${card.surface} p-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4`}>
@@ -339,7 +339,7 @@ export default function BookingAttendancePage() {
             details={
               switching.attendance_ticks
                 ? ["Its receptionists no longer see the Attended tick.", "Ticks already made are kept, and stay in the report."]
-                : ["Its receptionists see an Attended tick on each website booking, on Reservations.", "From now on, a booking they don't tick shows as missed here."]
+                : ["Its receptionists see an Attended tick on each website booking, on Bookings.", "From now on, a booking they don't tick shows as missed here."]
             }
             confirmLabel="Yes, switch it"
             busyLabel="Saving..."

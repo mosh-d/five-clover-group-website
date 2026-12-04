@@ -28,7 +28,7 @@ const emptyLine = () => ({ item_id: "", quantity: "", note: "", find: "" });
 // One item of the request, as a card that collapses to a one-line summary -
 // as F&B Sales does its order lines (owner, 2026-11-10). A card still missing
 // its item says so in orange, open or closed.
-function LineCard({ index, line, items, open, onToggle, onChange, onRemove, canRemove, busy }) {
+function LineCard({ index, line, items, emptyText = "No item matches", open, onToggle, onChange, onRemove, canRemove, busy }) {
   const item = items.find((i) => String(i.id) === line.item_id);
   const shown = items.filter((i) => String(i.id) === line.item_id || matchesSearch(line.find, i.name));
   const set = (k) => (e) => onChange({ [k]: e.target.value });
@@ -71,7 +71,7 @@ function LineCard({ index, line, items, open, onToggle, onChange, onRemove, canR
               Item<Tip id="storeRequests.ask.item" />
             </label>
             <Select id={`ask-item-${index}`} value={line.item_id} onChange={set("item_id")} className={`${field.select} w-full`} disabled={busy}>
-              <option value="">{shown.length ? `Pick an item (${shown.length})` : "No item matches"}</option>
+              <option value="">{shown.length ? `Pick an item (${shown.length})` : items.length ? "No item matches" : emptyText}</option>
               {shown.map((i) => (
                 <option key={i.id} value={String(i.id)}>
                   {i.name} ({i.unit})
@@ -110,7 +110,11 @@ function AskDialog({ data, onClose, onDone }) {
   const [openLines, setOpenLines] = useState(() => new Set([0]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const itemOf = (line) => data.items.find((i) => String(i.id) === line.item_id);
+  // Only the items the picked department may ask for (owner, 2026-12-04:
+  // maintenance was offered drinks); the server refuses any other.
+  const fits = (dept, item) => (data.department_categories?.[dept] || []).includes(item.category);
+  const items = department ? data.items.filter((i) => fits(department, i)) : [];
+  const itemOf = (line) => items.find((i) => String(i.id) === line.item_id);
 
   const change = (index, patch) => {
     setError(null);
@@ -184,7 +188,13 @@ function AskDialog({ data, onClose, onDone }) {
             value={department}
             onChange={(e) => {
               setError(null);
-              setDepartment(e.target.value);
+              const next = e.target.value;
+              setDepartment(next);
+              // An item the new department can't have comes off its card.
+              setLines((all) => all.map((l) => {
+                const item = data.items.find((i) => String(i.id) === l.item_id);
+                return item && !fits(next, item) ? { ...l, item_id: "" } : l;
+              }));
             }}
             className={`${field.select} w-full`}
             disabled={busy}
@@ -203,7 +213,8 @@ function AskDialog({ data, onClose, onDone }) {
               key={index}
               index={index}
               line={line}
-              items={data.items}
+              items={items}
+              emptyText={department ? "The store has no items for this department" : "Pick the department first"}
               open={openLines.has(index)}
               onToggle={() => toggle(index)}
               onChange={(patch) => change(index, patch)}

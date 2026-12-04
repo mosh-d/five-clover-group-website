@@ -996,7 +996,7 @@ export default function AdminReservationsPage() {
         <PageHeader
           icon={IoCalendarOutline}
           tipId="reservations.page"
-          title="Reservations"
+          title="Bookings"
           actions={
             tab === "awaiting" ? null : (
             <>
@@ -1912,7 +1912,7 @@ export default function AdminReservationsPage() {
       {isExportOpen && (
         <Modal
           onClose={() => setIsExportOpen(false)}
-          title="Export Reservations"
+          title="Export Bookings"
           subtitle="Download a CSV of reservations in the selected window."
           size="sm"
           zIndex={1100}

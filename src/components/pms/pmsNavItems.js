@@ -123,7 +123,7 @@ export const PMS_NAV_ITEMS = [
   // own page, where they land, and the manager's (owner, 2026-11-06).
   { slug: "maintenance", group: "upkeep", label: "MAINTENANCE", icon: IoConstructOutline, roles: ["maintenance", "manager"], badge: "maintenance" },
   { slug: "room-chart", group: "desk", label: "ROOM CHART", icon: IoAppsOutline, roles: FRONT_DESK },
-  { slug: "reservations", group: "desk", label: "RESERVATIONS", icon: IoCalendarOutline, roles: FRONT_DESK },
+  { slug: "reservations", group: "desk", label: "BOOKINGS", icon: IoCalendarOutline, roles: FRONT_DESK },
   { slug: "guests", group: "desk", label: "GUESTS", icon: IoPeopleOutline, roles: OVERSIGHT },
   // The accountant reads folios and refunds credit (docs/ACCOUNTING-PLAN.md, Step 4).
   { slug: "folios", group: "desk", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"] },

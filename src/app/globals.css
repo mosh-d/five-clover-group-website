@@ -427,6 +427,17 @@ select:focus {
   .admin-root table :is(th, td) {
     text-align: center !important;
   }
+  /* Every cell's padding, set here once the same way (owner, 2026-12-04:
+     "reduce the padding on the columns of our tables to make room for more
+     content"): tighter on a phone. Outranks each cell's own px-/py-. */
+  .admin-root .pms-table-scroll table :is(th, td) {
+    padding: 0.9rem 1.2rem !important;
+  }
+  @media (max-width: 48em) {
+    .admin-root .pms-table-scroll table :is(th, td) {
+      padding: 0.7rem 0.8rem !important;
+    }
+  }
 }
 .admin-root table :is(th, td) > :is(.flex, .inline-flex):not(.flex-col) {
   justify-content: center;
@@ -445,6 +456,9 @@ select:focus {
    name column, pinned too, moves over to sit beside it. */
 .pms-table-scroll table:not([data-no-sn]) {
   --pms-sn-w: 4.4rem;
+  @media (max-width: 48em) {
+    --pms-sn-w: 3.6rem;
+  }
   counter-reset: pms-sn var(--pms-sn-start, 0);
 }
 .pms-table-scroll table:not([data-no-sn]) > :is(thead, tbody, tfoot) > tr::before {
@@ -455,7 +469,7 @@ select:focus {
   z-index: 11;
   width: var(--pms-sn-w);
   min-width: var(--pms-sn-w);
-  padding: 0 0.6rem;
+  padding: 0 0.4rem;
   text-align: center;
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
@@ -776,4 +790,19 @@ button:disabled,
 .admin-root[data-mode="dark"] input::placeholder,
 .admin-root[data-mode="dark"] textarea::placeholder {
   color: color-mix(in srgb, var(--text-color) 40%, transparent);
+}
+
+/* Turn sideways (TableScroll.jsx, owner 2026-12-04): the full-screen table
+   drawn a quarter turn clockwise, filling the screen, while the phone is
+   held upright. In landscape it is drawn as is. */
+@media (orientation: portrait) {
+  .pms-overlay.pms-turned {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translateX(100dvw) rotate(90deg);
+    transform-origin: top left;
+  }
 }

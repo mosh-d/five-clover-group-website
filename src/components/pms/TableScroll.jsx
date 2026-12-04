@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IoClose, IoExpandOutline } from "react-icons/io5";
+import { IoClose, IoExpandOutline, IoPhoneLandscapeOutline, IoPhonePortraitOutline } from "react-icons/io5";
 import { useTablesLocked } from "./tableLock";
 import { headingNear } from "@/lib/pms/reportSheet";
 import { setShowAllRows } from "./usePagedRows";
@@ -21,10 +21,19 @@ import { btn, table } from "./ui";
 // close button, Escape, or the phone's Back closes it. While it is open the
 // table is drawn there and not in the page, so there is only ever one of it.
 //
+// On a phone held upright, Turn sideways draws the full-screen table turned a
+// quarter (owner, 2026-12-04: "a button that rotates the tables in full screen
+// mode (so we can get landscape view on our phones)"), without the phone's
+// own rotation lock having to change. globals.css .pms-turned does the
+// turning, only while the screen is portrait; the button hides in landscape.
+//
 // Extra props (data-report-body...) go on the scroll box itself.
 export default function TableScroll({ children, className = "", toolsHost = null, ...rest }) {
   const boxRef = useRef(null);
   const [full, setFull] = useState(null);
+  // Its own state, not part of `full`: the effect below runs again whenever
+  // `full` changes, and its cleanup steps the history back (closing it).
+  const [turned, setTurned] = useState(false);
   const locked = useTablesLocked();
 
   // The box's visible width, for a "nothing here" row's message to fit in
@@ -39,6 +48,7 @@ export default function TableScroll({ children, className = "", toolsHost = null
   }, [full]);
 
   const open = () => {
+    setTurned(false);
     setFull({ title: headingNear(boxRef.current) || document.querySelector("main h1")?.textContent?.trim() || "Table", host: boxRef.current?.closest(".admin-root") || document.body });
     setShowAllRows(true);
   };
@@ -93,9 +103,20 @@ export default function TableScroll({ children, className = "", toolsHost = null
       )}
       {full &&
         createPortal(
-          <div role="dialog" aria-modal="true" aria-label={full.title} className="pms-overlay fixed inset-0 z-[2700] flex flex-col bg-(--background-color)">
+          <div role="dialog" aria-modal="true" aria-label={full.title} className={`pms-overlay fixed inset-0 z-[2700] flex flex-col bg-(--background-color) ${turned ? "pms-turned" : ""}`}>
             <div className="flex shrink-0 items-center justify-between gap-4 border-b border-(--accent-2) bg-(--card) px-5 py-3">
               <h2 className="min-w-0 truncate text-2xl font-bold text-(--black)">{full.title}</h2>
+              <span className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTurned((t) => !t)}
+                aria-pressed={turned}
+                title={turned ? "Turn the table back upright" : "Turn the table sideways, to read it in landscape"}
+                className="flex shrink-0 items-center gap-2 rounded-xl bg-(--text-color)/6 px-4 py-2.5 text-lg font-semibold cursor-pointer hover:bg-(--text-color)/12 landscape:hidden"
+              >
+                {turned ? <IoPhonePortraitOutline size={20} aria-hidden="true" /> : <IoPhoneLandscapeOutline size={20} aria-hidden="true" />}
+                <span className={turned ? "" : "max-[359px]:sr-only"}>{turned ? "Upright" : "Turn sideways"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setFull(null)}
@@ -106,6 +127,7 @@ export default function TableScroll({ children, className = "", toolsHost = null
                 <IoClose size={20} aria-hidden="true" />
                 Close
               </button>
+              </span>
             </div>
             {/* The card hugs its table (owner, 2026-12-04: "should hug it's
                 contents so we dont see empty spaces"): as tall and as wide

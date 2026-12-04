@@ -125,12 +125,16 @@ function stepsFor(scope, kind) {
 const GAP = 14;
 const EDGE = 12;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-function placeCard(box, w, h, W, H) {
+// `safe` keeps it out from under a phone's status bar and home bar (an
+// installed app on an iPhone draws under both).
+function placeCard(box, w, h, W, H, safe = { top: 0, bottom: 0 }) {
+  const T = EDGE + safe.top;
+  const Bm = EDGE + safe.bottom;
   const x = clamp(box.left, EDGE, W - w - EDGE);
-  const y = clamp(box.top, EDGE, H - h - EDGE);
+  const y = clamp(box.top, T, H - h - Bm);
   const room = {
-    below: H - box.bottom - GAP - EDGE,
-    above: box.top - GAP - EDGE,
+    below: H - box.bottom - GAP - Bm,
+    above: box.top - GAP - T,
     right: W - box.right - GAP - EDGE,
     left: box.left - GAP - EDGE,
   };
@@ -146,8 +150,8 @@ function placeCard(box, w, h, W, H) {
   // Nothing fits whole: dock against the roomiest edge.
   const share = { below: room.below / h, above: room.above / h, right: room.right / w, left: room.left / w };
   const best = Object.keys(share).sort((a, b) => share[b] - share[a])[0];
-  if (best === "below") return { top: H - h - EDGE, left: x };
-  if (best === "above") return { top: EDGE, left: x };
+  if (best === "below") return { top: Math.max(T, H - h - Bm), left: x };
+  if (best === "above") return { top: T, left: x };
   if (best === "right") return { top: y, left: W - w - EDGE };
   return { top: y, left: EDGE };
 }
@@ -156,6 +160,16 @@ function Tour({ steps, onClose }) {
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState(null);
   const [cardH, setCardH] = useState(260);
+  // The phone's status bar and home bar, measured once (globals.css vars).
+  const [safe] = useState(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;top:0;height:var(--pms-safe-top,0px);width:1px;padding-bottom:var(--pms-safe-bottom,0px)";
+    (document.querySelector(".admin-root") || document.body).appendChild(probe);
+    const top = probe.offsetHeight - (parseFloat(getComputedStyle(probe).paddingBottom) || 0);
+    const bottom = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    probe.remove();
+    return { top: Math.max(0, top), bottom: Math.max(0, bottom) };
+  });
   const [card, setCard] = useState(null);
   const step = steps[index];
 
@@ -209,12 +223,14 @@ function Tour({ steps, onClose }) {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const cardW = Math.min(380, W - 24);
-  const { top: cardTop, left: cardLeft } = placeCard(box, cardW, cardH, W, H);
+  const { top: cardTop, left: cardLeft } = placeCard(box, cardW, cardH, W, H, safe);
   const top = Math.max(0, box.top - pad);
   const left = Math.max(0, box.left - pad);
   const bottom = Math.min(H, box.bottom + pad);
   const right = Math.min(W, box.right + pad);
-  const pane = "pointer-events-none fixed bg-[rgb(10_8_6/0.6)] backdrop-blur-[2px] transition-all duration-200";
+  // A plain dim, no backdrop blur: on an iPhone the blur was drawn over the
+  // card itself where the card sat over a pane (owner, 2026-12-04).
+  const pane = "pointer-events-none fixed bg-[rgb(10_8_6/0.66)] transition-all duration-200";
 
   return (
     <div className="fixed inset-0 z-[3500]" role="dialog" aria-modal="true" aria-label="Guide">

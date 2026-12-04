@@ -133,10 +133,10 @@ export const table = {
   // divider is a box-shadow, never a border, because a collapsed border is
   // drawn from the un-scrolled table and comes loose from a sticky cell.
   // It hugs its contents (w-[1%]), leaving the width to the other columns
-  // (owner, 2026-11-06: it took half a phone). Below lg it may wrap, inside a
+  // (owner, 2026-11-06: it took half a phone; 2026-12-04: tighter still). Below lg it may wrap, inside a
   // small minimum width, so a long name takes two lines instead.
   stickyTh:
     "sticky left-0 z-10 bg-[color-mix(in_srgb,var(--background-color)_70%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
   stickyTd:
-    "sticky left-0 z-10 w-[1%] max-lg:whitespace-normal! max-lg:min-w-[12rem] bg-(--card) group-hover:bg-[color-mix(in_srgb,var(--tint-ink)_4.5%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
+    "sticky left-0 z-10 w-[1%] max-lg:whitespace-normal! max-lg:min-w-[8rem] bg-(--card) group-hover:bg-[color-mix(in_srgb,var(--tint-ink)_4.5%,var(--card))] [box-shadow:inset_-1px_0_0_var(--accent-2)]",
 };

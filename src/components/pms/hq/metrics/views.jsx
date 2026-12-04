@@ -6,6 +6,7 @@ import { formatPaymentMethod } from "@/lib/pms/format";
 import { GuestTagPills } from "@/components/pms/GuestName";
 import { DataTable, HeatGrid, StatRow, StatTile, SectionTitle, StateChip, Remark, Choice } from "./parts";
 import { AbbrLabel, ABBREVIATIONS } from "@/components/pms/InfoTip";
+import { useDraft } from "@/lib/pms/drafts";
 import {
   DASH,
   naira,
@@ -732,7 +733,7 @@ function CreditHeldView({ data }) {
 
 function ExceptionsView({ data, branchOptions }) {
   const t = data.total;
-  const [branch, setBranch] = useState("");
+  const [branch, setBranch] = useDraft("filters:metrics:exceptions:branch", "");
   const people = branch ? data.rows.filter((r) => String(r.branch_id) === branch) : data.rows;
   const cell = (key, label, amountKey = "amount", extra = {}) => ({
     key,
@@ -920,7 +921,7 @@ function FnbSalesView({ data }) {
 const TOP_ITEMS_SHOWN = 30;
 
 function TopItemsView({ data }) {
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useDraft("filters:metrics:top-items:kind", "");
   const items = kind ? data.rows.filter((r) => r.kind === kind) : data.rows;
   return (
     <>
@@ -1002,7 +1003,7 @@ function FnbCompView({ data }) {
 
 function BarStockView({ data, branchOptions }) {
   const t = data.total;
-  const [branch, setBranch] = useState("");
+  const [branch, setBranch] = useDraft("filters:metrics:bar-stock:branch", "");
   const list = branch ? data.attention.filter((s) => String(s.branch_id) === branch) : data.attention;
   return (
     <>
@@ -1090,7 +1091,7 @@ function NightAuditsView({ data }) {
 }
 
 function StaffActivityView({ data, branchOptions }) {
-  const [branch, setBranch] = useState("");
+  const [branch, setBranch] = useDraft("filters:metrics:staff-activity:branch", "");
   const rows = branch ? data.rows.filter((r) => String(r.branch_id) === branch) : data.rows;
   const busy = rows.filter((r) => r.check_ins + r.check_outs + r.payments + r.fnb_orders + r.shifts > 0);
   return (

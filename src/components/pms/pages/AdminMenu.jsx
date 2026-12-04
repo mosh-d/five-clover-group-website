@@ -34,6 +34,7 @@ import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import Notice from "@/components/pms/Notice";
 import SearchField, { matchesSearch } from "@/components/pms/SearchField";
 import SectionHeading from "@/components/pms/SectionHeading";
+import { useDraft } from "@/lib/pms/drafts";
 
 const EMPTY_LAUNDRY_FORM = { name: "", wash_and_iron_price: "", ironing_only_price: "" };
 
@@ -135,8 +136,8 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [showInactive, setShowInactive] = useState(false);
-  const [search, setSearch] = useState("");
+  const [showInactive, setShowInactive] = useDraft("filters:menu:food:show-inactive", false);
+  const [search, setSearch] = useDraft("filters:menu:food:search", "");
   const shown = items.filter((i) => matchesSearch(search, i.name));
 
   const [addForm, setAddForm] = useState(EMPTY_MENU_FORM);
@@ -741,8 +742,8 @@ function LaundrySection({ canEdit }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [showInactive, setShowInactive] = useState(false);
-  const [search, setSearch] = useState("");
+  const [showInactive, setShowInactive] = useDraft("filters:menu:laundry:show-inactive", false);
+  const [search, setSearch] = useDraft("filters:menu:laundry:search", "");
   const shown = items.filter((i) => matchesSearch(search, i.name));
   const [editItem, setEditItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);

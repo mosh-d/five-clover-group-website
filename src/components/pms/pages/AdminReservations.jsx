@@ -91,12 +91,12 @@ export default function AdminReservationsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const limit = 10;
 
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [sourceFilter, setSourceFilter] = useState("");
-  const [channelFilter, setChannelFilter] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [noShowOnly, setNoShowOnly] = useState(false);
+  const [statusFilter, setStatusFilter] = useDraft("filters:reservations:status", "all");
+  const [sourceFilter, setSourceFilter] = useDraft("filters:reservations:source", "");
+  const [channelFilter, setChannelFilter] = useDraft("filters:reservations:channel", "");
+  const [startDate, setStartDate] = useDraft("filters:reservations:from", "");
+  const [endDate, setEndDate] = useDraft("filters:reservations:to", "");
+  const [noShowOnly, setNoShowOnly] = useDraft("filters:reservations:no-show", false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterDropdownRef = useRef(null);
 

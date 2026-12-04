@@ -15,6 +15,7 @@ import { btn, field, page } from "@/components/pms/ui";
 import { createStoreRequests, fetchRequestable, withdrawStoreRequest } from "@/lib/pms/api/inventory-api";
 import SearchField, { matchesSearch } from "@/components/pms/SearchField";
 import { num, RequestsTable } from "./storeRequestUi";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Store Requests (Inventory, Step 4): a department asks the store for stock -
 // the waitron for the Bar and the Kitchen, the front desk for Front office and
@@ -276,7 +277,7 @@ export default function StoreRequestsPage() {
   const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useDraft("filters:store-requests:search", "");
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   useLiveRefresh(reload, ["inventory"]);
 

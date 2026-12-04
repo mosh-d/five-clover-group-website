@@ -120,7 +120,7 @@ export default function AdminCheckInsPage() {
   // --- Arrivals tab ---
   // The business day: before 6am, last night's late arrivals are the ones
   // that can still check in (today's can't until 6am).
-  const [date, setDate] = useState(currentBusinessDateISO);
+  const [date, setDate] = useDraft("filters:check-ins:date", currentBusinessDateISO);
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

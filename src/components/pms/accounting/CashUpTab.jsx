@@ -17,6 +17,7 @@ import { btn, card, field, filter, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchCashUpDay, verifyCashUp } from "@/lib/pms/api/cash-up-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Cash-Up (Accounting, Step 2): per person, the cash the system expects in
 // their drawer for a business day - cash they took and reservation credit,
@@ -216,7 +217,7 @@ function PersonCard({ person, date, onVerify }) {
 
 export default function CashUpTab() {
   const today = businessDateISO();
-  const [date, setDate] = useState(() => addDaysISO(businessDateISO(), -1));
+  const [date, setDate] = useDraft("filters:accounting:cash-up:date", () => addDaysISO(businessDateISO(), -1));
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);

@@ -26,6 +26,11 @@ import { DRAFT_PREFIX, currentBranchId, readPmsSession } from "./session";
 // never a photo or file (an ID scan), a password or a card number. A form
 // holding one keeps it in its own useState beside the draft.
 //
+// Every page's filters are kept the same way, under "filters:<page>:<name>"
+// keys (owner, 2026-12-04: "all filters should be stored so if I navigate
+// away and back, I don't have to set them again"). A new filter, date range
+// or search box on any page is a useDraft, never a plain useState.
+//
 // `key` names the form ("walk-in", "fnb-order"); one that edits a particular
 // thing adds its id ("folio-charge:123"). A null key turns it into plain
 // useState. `initial` is the form's empty state, or a function returning it.

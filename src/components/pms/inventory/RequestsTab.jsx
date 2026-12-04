@@ -11,6 +11,7 @@ import { useLiveRefresh } from "@/components/pms/live/PmsLive";
 import { btn, field, page } from "@/components/pms/ui";
 import { declineStoreRequest, fetchStoreRequests, issueStoreRequest } from "@/lib/pms/api/inventory-api";
 import { num, RequestsTable } from "./storeRequestUi";
+import { useDraft } from "@/lib/pms/drafts";
 
 // The store keeper's Requests tab (Inventory, Step 4): what the departments
 // have asked for. Issue (all of it, or less when the store is short) or
@@ -119,7 +120,7 @@ export default function RequestsTab({ canEdit, onDone }) {
   const [error, setError] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useDraft("filters:inventory:requests:search", "");
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   useLiveRefresh(reload, ["inventory"]);
 

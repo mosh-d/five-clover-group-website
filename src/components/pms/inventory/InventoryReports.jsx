@@ -11,6 +11,7 @@ import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { money } from "@/lib/pms/format";
 import { fetchInventoryReport } from "@/lib/pms/api/inventory-api";
 import { num } from "./storeRequestUi";
+import { useDraft } from "@/lib/pms/drafts";
 
 // The store's reports (Inventory, Step 3): over a range of business days,
 // each item's opening and closing stock and what moved in between; received
@@ -107,10 +108,10 @@ function downloadCsv(report) {
 
 export default function InventoryReports() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(addDaysISO(today, -6));
-  const [to, setTo] = useState(today);
+  const [from, setFrom] = useDraft("filters:inventory:reports:from", addDaysISO(today, -6));
+  const [to, setTo] = useDraft("filters:inventory:reports:to", today);
   const [report, setReport] = useState(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useDraft("filters:inventory:reports:search", "");
   const [error, setError] = useState(null);
   useEffect(() => {
     if (!from || !to || to < from) return undefined;

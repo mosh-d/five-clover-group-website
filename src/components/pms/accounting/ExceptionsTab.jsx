@@ -17,6 +17,7 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { formatDateTime, formatTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchExceptions, reviewExceptions } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Exceptions (Accounting, Step 3): every way money was given back or taken
 // off - refunds, credit refunds, adjustments, corrections, rates below the
@@ -146,9 +147,9 @@ function ReviewDialog({ status, lines, from, to, onClose, onDone }) {
 
 export default function ExceptionsTab() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => addDaysISO(businessDateISO(), -6));
-  const [to, setTo] = useState(() => businessDateISO());
-  const [show, setShow] = useState("unreviewed");
+  const [from, setFrom] = useDraft("filters:accounting:exceptions:from", () => addDaysISO(businessDateISO(), -6));
+  const [to, setTo] = useDraft("filters:accounting:exceptions:to", () => businessDateISO());
+  const [show, setShow] = useDraft("filters:accounting:exceptions:show", "unreviewed");
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);

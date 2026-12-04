@@ -38,6 +38,7 @@ import {
 } from "@/lib/pms/api/non-guest-folios-api";
 import Pagination from "@/components/pms/Pagination";
 import { Tip } from "@/components/pms/Tip";
+import { useDraft } from "@/lib/pms/drafts";
 
 // bill_no lives at the order level now (one receipt number covers the whole
 // order), not per row — see emptyNewFolioForm below. The single-item "Add a
@@ -183,9 +184,9 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
   // table. ===
   const [folios, setFolios] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useDraft("filters:non-guest-sales:status", "all");
+  const [searchInput, setSearchInput] = useDraft("filters:non-guest-sales:search-input", "");
+  const [searchTerm, setSearchTerm] = useDraft("filters:non-guest-sales:search", "");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const limit = 10;

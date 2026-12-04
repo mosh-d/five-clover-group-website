@@ -24,6 +24,7 @@ import BranchTicks from "@/components/pms/hq/BranchTicks";
 import { PmsApiError } from "@/lib/pms/client";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Staff Accounts (Head Office): every branch's staff, and Head Office's own.
 //
@@ -100,14 +101,14 @@ const TITLES = {
 
 export default function StaffAccountsPage() {
   const [branches, setBranches] = useState([]);
-  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [selectedBranchId, setSelectedBranchId] = useDraft("filters:staff-accounts:branch", "");
   const [loadingBranches, setLoadingBranches] = useState(true);
 
   const [staff, setStaff] = useState([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [showDeactivated, setShowDeactivated] = useState(false);
+  const [showDeactivated, setShowDeactivated] = useDraft("filters:staff-accounts:show-deactivated", false);
 
   // { kind: 'create' | 'rename' | 'role' | 'password' | 'branches' | 'deactivate' | 'reactivate', account?, step: 'form' | 'confirm' }
   const [dialog, setDialog] = useState(null);

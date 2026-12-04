@@ -151,10 +151,10 @@ export default function AdminFoliosPage() {
       </button>
     ) : null;
 
-  const [subTab, setSubTab] = useState("all");
-  const [statusFilter, setStatusFilter] = useState(isWaitstaffSession ? "open" : "all");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [subTab, setSubTab] = useDraft("filters:folios:tab", "all");
+  const [statusFilter, setStatusFilter] = useDraft("filters:folios:status", isWaitstaffSession ? "open" : "all");
+  const [searchInput, setSearchInput] = useDraft("filters:folios:search-input", "");
+  const [searchTerm, setSearchTerm] = useDraft("filters:folios:search", "");
   const [folios, setFolios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

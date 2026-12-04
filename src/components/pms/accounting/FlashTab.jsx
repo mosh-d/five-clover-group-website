@@ -15,6 +15,7 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { formatDateTime, money, pct } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { downloadFlashReport, fetchFlashReport } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Flash Report (Accounting, Step 7): a business day, the month to it and the
 // year to it - rooms, revenue and money in, beside the same dates last year
@@ -88,7 +89,7 @@ function Snapshot({ title, tip, rows, total, counts, tab, linkText }) {
 
 export default function FlashTab() {
   const today = businessDateISO();
-  const [day, setDay] = useState(() => addDaysISO(businessDateISO(), -1));
+  const [day, setDay] = useDraft("filters:accounting:flash:day", () => addDaysISO(businessDateISO(), -1));
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(false);

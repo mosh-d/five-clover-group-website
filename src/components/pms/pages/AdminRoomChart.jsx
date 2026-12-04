@@ -20,6 +20,7 @@ import { withGuestTags } from "@/lib/pms/guest-tags";
 import { Tip } from "@/components/pms/Tip";
 import { businessDateISO } from "@/lib/pms/dates";
 import FilterBar, { DateField } from "@/components/pms/FilterBar";
+import { useDraft } from "@/lib/pms/drafts";
 
 const DAYS_VISIBLE = 14;
 const DAY_MS = 86400000;
@@ -96,7 +97,7 @@ function packIntoLanes(bars) {
 
 export default function AdminRoomChartPage() {
   const navigate = useNavigate();
-  const [windowStart, setWindowStart] = useState(businessToday);
+  const [windowStart, setWindowStart] = useDraft("filters:room-chart:start", businessToday);
   const [chart, setChart] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

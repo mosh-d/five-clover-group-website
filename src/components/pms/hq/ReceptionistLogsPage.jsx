@@ -12,6 +12,7 @@ import { ReportScope, TableCard } from "@/components/pms/ReportExport";
 import { field, filter, page, table } from "@/components/pms/ui";
 import { formatDate, formatDateTime } from "@/lib/pms/format";
 import { http } from "@/lib/pms/http";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Receptionist Logs at Head Office (owner, 2026-11-26: "add receptionist logs
 // to the head office for the HR staff"): every branch's front desk log book -
@@ -21,9 +22,9 @@ import { http } from "@/lib/pms/http";
 const day = (iso) => formatDate(`${String(iso).slice(0, 10)}T12:00:00Z`);
 
 export default function ReceptionistLogsPage() {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [branch, setBranch] = useState("");
+  const [from, setFrom] = useDraft("filters:receptionist-logs:from", "");
+  const [to, setTo] = useDraft("filters:receptionist-logs:to", "");
+  const [branch, setBranch] = useDraft("filters:receptionist-logs:branch", "");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 

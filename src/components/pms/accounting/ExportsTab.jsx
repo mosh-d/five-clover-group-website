@@ -14,6 +14,7 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { downloadJournal, fetchAccounts, fetchJournal, saveAccounts } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Exports (Accounting, Step 10): the branch's account codes - each thing the
 // journal posts to, with its code and name in the branch's own books - and
@@ -205,8 +206,8 @@ function AccountCodes({ onSaved }) {
 
 export default function ExportsTab() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => `${businessDateISO().slice(0, 7)}-01`);
-  const [to, setTo] = useState(() => businessDateISO());
+  const [from, setFrom] = useDraft("filters:accounting:exports:from", () => `${businessDateISO().slice(0, 7)}-01`);
+  const [to, setTo] = useDraft("filters:accounting:exports:to", () => businessDateISO());
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const [openDay, setOpenDay] = useState(null);

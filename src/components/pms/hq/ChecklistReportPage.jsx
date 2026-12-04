@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/pms/format";
 import { http } from "@/lib/pms/http";
 import { ReportScope, ExportActions, TableCard } from "@/components/pms/ReportExport";
 import { ChecklistDialog, printChecklist } from "@/components/pms/checklist/DailyChecklistPage";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Daily Checklists at Head Office (owner, 2026-11-19): every branch's front
 // desk and porter checklists over a range of business days - how many each
@@ -41,10 +42,10 @@ const kindData = (data, kind) => ({ kind, tasks: data.tasks[kind], title: data.t
 
 export default function ChecklistReportPage() {
   const today = businessToday();
-  const [from, setFrom] = useState(daysBefore(today, 6));
-  const [to, setTo] = useState(today);
-  const [branch, setBranch] = useState("");
-  const [kind, setKind] = useState("");
+  const [from, setFrom] = useDraft("filters:checklists:from", daysBefore(today, 6));
+  const [to, setTo] = useDraft("filters:checklists:to", today);
+  const [branch, setBranch] = useDraft("filters:checklists:branch", "");
+  const [kind, setKind] = useDraft("filters:checklists:kind", "");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [viewing, setViewing] = useState(null);

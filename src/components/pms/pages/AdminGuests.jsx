@@ -102,9 +102,9 @@ export default function AdminGuestsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const limit = 10;
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useDraft("filters:guests:search", '');
   // One Status filter (2026-09-28): the blacklist or one guest type.
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useDraft("filters:guests:status", 'all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterDropdownRef = useRef(null);
 

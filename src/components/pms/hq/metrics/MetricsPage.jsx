@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IoStatsChartOutline, IoRefreshOutline } from "react-icons/io5";
 import PageHeader from "@/components/pms/PageHeader";
@@ -16,6 +16,7 @@ import { HowCounted, Choice } from "./parts";
 import { RANGE_PRESETS, presetRange, periodText } from "./format";
 import { Tip } from "@/components/pms/Tip";
 import { ExportActions, ReportScope } from "@/components/pms/ReportExport";
+import { loadDraft, saveDraft } from "@/lib/pms/drafts";
 
 // Metrics (Head Office, owner 2026-10-01): five tabs like a branch's Reports
 // page, and under each a sub-menu (a dropdown on smaller screens) to pick
@@ -30,9 +31,26 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 366;
 const daysBetween = (from, to) => Math.round((new Date(`${to}T00:00:00Z`) - new Date(`${from}T00:00:00Z`)) / 86400000) + 1;
 
+// The last view (tab, metric, dates, branch) comes back when the page is
+// opened again without one in the address (owner, 2026-12-04: "all filters
+// should be stored so if I navigate away and back, I don't have to set them
+// again"). Kept like a draft (lib/pms/drafts.js): per person, for a day.
+const KEPT_VIEW = "filters:metrics:view";
+
 export default function MetricsPage() {
   const router = useRouter();
-  const params = useSearchParams();
+  const urlParams = useSearchParams();
+  const [kept] = useState(() => (urlParams.toString() ? "" : loadDraft(KEPT_VIEW) || ""));
+  const params = useMemo(() => (urlParams.toString() || !kept ? urlParams : new URLSearchParams(kept)), [urlParams, kept]);
+  useEffect(() => {
+    if (!urlParams.toString() && kept) router.replace(`/pms/metrics?${kept}`, { scroll: false });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const query = urlParams.toString();
+    if (query) saveDraft(KEPT_VIEW, query);
+  }, [urlParams]);
 
   const metricParam = params.get("metric");
   const tab = findTab(params.get("tab") || tabOfMetric(metricParam));

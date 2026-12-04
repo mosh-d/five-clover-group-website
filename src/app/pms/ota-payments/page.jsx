@@ -14,6 +14,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import Notice from "@/components/pms/Notice";
 import { Tip } from "@/components/pms/Tip";
 import SectionHeading from "@/components/pms/SectionHeading";
+import { useDraft } from "@/lib/pms/drafts";
 
 // OTA Payments - the branch PMS's page (AdminOtaPayments.jsx): money owed by
 // OTAs rather than by guests. It lives on its own page because an OTA
@@ -26,7 +27,7 @@ const TABS = [
 ];
 
 export default function PmsOtaPaymentsPage() {
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useDraft("filters:ota-payments:status", "pending");
   const [settlements, setSettlements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

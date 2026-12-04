@@ -27,6 +27,7 @@ import {
   updateSupplier,
 } from "@/lib/pms/api/inventory-api";
 import SectionHeading from "@/components/pms/SectionHeading";
+import { useDraft } from "@/lib/pms/drafts";
 
 // The store's inventory (backend docs/INVENTORY-PLAN.md; owner, 2026-11-04):
 // the store keeper's page - items, receiving from suppliers, issuing to the
@@ -512,10 +513,10 @@ export default function InventoryPage() {
   const [notice, setNotice] = useState(null);
   const [tab, setTab] = useState("stock");
   const [dialog, setDialog] = useState(null);
-  const [search, setSearch] = useState("");
-  const [supplierSearch, setSupplierSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [showRetired, setShowRetired] = useState(false);
+  const [search, setSearch] = useDraft("filters:inventory:search", "");
+  const [supplierSearch, setSupplierSearch] = useDraft("filters:inventory:supplier-search", "");
+  const [category, setCategory] = useDraft("filters:inventory:category", "");
+  const [showRetired, setShowRetired] = useDraft("filters:inventory:show-retired", false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {

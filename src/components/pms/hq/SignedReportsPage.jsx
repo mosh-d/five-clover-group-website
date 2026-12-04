@@ -15,6 +15,7 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { formatDate, formatDateTime } from "@/lib/pms/format";
 import { applyCorrections, printableSheet } from "@/lib/pms/signedSheet";
 import { fetchSignedReport, fetchSignedReports } from "@/lib/pms/api/report-signoffs-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Head Office's Auditor (owner, 2026-11-26; backend phase-104): every report
 // a branch's accountant has signed off, newest first. Read only - each opens
@@ -60,10 +61,10 @@ function SignedReportDialog({ id, onClose }) {
 }
 
 export default function SignedReportsPage() {
-  const [branch, setBranch] = useState("");
-  const [reportKey, setReportKey] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [branch, setBranch] = useDraft("filters:signed-reports:branch", "");
+  const [reportKey, setReportKey] = useDraft("filters:signed-reports:report", "");
+  const [from, setFrom] = useDraft("filters:signed-reports:from", "");
+  const [to, setTo] = useDraft("filters:signed-reports:to", "");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   // A notification links straight to one (?id=).

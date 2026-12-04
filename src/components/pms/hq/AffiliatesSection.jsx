@@ -574,10 +574,10 @@ function AffiliatesList({ settings, branches, onNotice }) {
 // ------------------------------------------------------------------ report
 
 function ReportView() {
-  const [from, setFrom] = useState(() => addDaysISO(todayISO(), -29));
-  const [to, setTo] = useState(() => todayISO());
+  const [from, setFrom] = useDraft("filters:affiliates:report:from", () => addDaysISO(todayISO(), -29));
+  const [to, setTo] = useDraft("filters:affiliates:report:to", () => todayISO());
   // The last 30 days on opening; then whatever Generate is pressed for.
-  const [applied, setApplied] = useState(() => ({ from: addDaysISO(todayISO(), -29), to: todayISO() }));
+  const [applied, setApplied] = useDraft("filters:affiliates:report:applied", () => ({ from: addDaysISO(todayISO(), -29), to: todayISO() }));
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -668,7 +668,7 @@ function ReportView() {
 // ------------------------------------------------------------- commissions
 
 function CommissionsView() {
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useDraft("filters:affiliates:commissions:status", "");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {

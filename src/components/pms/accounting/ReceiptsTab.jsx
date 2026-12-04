@@ -14,6 +14,7 @@ import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchReceiptsAudit } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Receipts (Accounting, Step 6): the paper receipt numbers typed with guest
 // payments, reservation credit and non-guest payments - numbers used on more
@@ -83,8 +84,8 @@ function downloadCsv(view) {
 
 export default function ReceiptsTab() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => addDaysISO(businessDateISO(), -6));
-  const [to, setTo] = useState(() => businessDateISO());
+  const [from, setFrom] = useDraft("filters:accounting:receipts:from", () => addDaysISO(businessDateISO(), -6));
+  const [to, setTo] = useDraft("filters:accounting:receipts:to", () => businessDateISO());
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const ready = Boolean(from && to && to >= from);

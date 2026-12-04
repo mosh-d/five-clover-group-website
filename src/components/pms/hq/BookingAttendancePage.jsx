@@ -15,6 +15,7 @@ import { formatDate, formatDateTime } from "@/lib/pms/format";
 import { http } from "@/lib/pms/http";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import { ReportScope, ExportActions, TableCard } from "@/components/pms/ReportExport";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Booking Attendance (owner, 2026-11-11; backend phase-98): the developer's
 // page. Which branches tick their website bookings (those not yet on the PMS),
@@ -74,13 +75,13 @@ export default function BookingAttendancePage() {
   const { role } = usePmsSession();
   const canSwitch = role === "developer";
   const today = businessToday();
-  const [from, setFrom] = useState(daysBefore(today, 6));
-  const [to, setTo] = useState(today);
-  const [clockFrom, setClockFrom] = useState(daysBefore(today, 6));
-  const [clockTo, setClockTo] = useState(today);
+  const [from, setFrom] = useDraft("filters:booking-attendance:from", daysBefore(today, 6));
+  const [to, setTo] = useDraft("filters:booking-attendance:to", today);
+  const [clockFrom, setClockFrom] = useDraft("filters:booking-attendance:clock-from", daysBefore(today, 6));
+  const [clockTo, setClockTo] = useDraft("filters:booking-attendance:clock-to", today);
   // The Clock In Report's own day (owner, 2026-12-02): today's unless an earlier one is picked.
-  const [clockDay, setClockDay] = useState(today);
-  const [branch, setBranch] = useState("");
+  const [clockDay, setClockDay] = useDraft("filters:booking-attendance:clock-day", today);
+  const [branch, setBranch] = useDraft("filters:booking-attendance:branch", "");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);

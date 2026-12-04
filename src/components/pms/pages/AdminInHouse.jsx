@@ -69,7 +69,7 @@ export default function AdminInHousePage() {
   const [addingNote, setAddingNote] = useState(false);
   const [deletingNoteId, setDeletingNoteId] = useState(null);
   const [notesError, setNotesError] = useState("");
-  const [roomTypeFilter, setRoomTypeFilter] = useState("all");
+  const [roomTypeFilter, setRoomTypeFilter] = useDraft("filters:in-house:room-type", "all");
   const [showEarlyCheckoutConfirm, setShowEarlyCheckoutConfirm] = useState(false);
   const [earlyCheckoutError, setEarlyCheckoutError] = useState("");
 

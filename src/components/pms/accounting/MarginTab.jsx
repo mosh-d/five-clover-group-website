@@ -14,6 +14,7 @@ import { money, pct } from "@/lib/pms/format";
 import { businessDateISO } from "@/lib/pms/dates";
 import { fetchMargin } from "@/lib/pms/api/accounting-api";
 import { auditFor } from "./audit";
+import { useDraft } from "@/lib/pms/drafts";
 
 // F&B Margin (Accounting, Step 12): per item and in total, for a range of
 // business days - what was sold, what it sold for, what it cost the hotel,
@@ -39,8 +40,8 @@ function downloadCsv(view) {
 
 export default function MarginTab() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => `${businessDateISO().slice(0, 7)}-01`);
-  const [to, setTo] = useState(() => businessDateISO());
+  const [from, setFrom] = useDraft("filters:accounting:margin:from", () => `${businessDateISO().slice(0, 7)}-01`);
+  const [to, setTo] = useDraft("filters:accounting:margin:to", () => businessDateISO());
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const ready = Boolean(from && to && to >= from);

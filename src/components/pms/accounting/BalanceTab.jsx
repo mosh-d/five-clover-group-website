@@ -13,6 +13,7 @@ import { btn, field, page, table } from "@/components/pms/ui";
 import { formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { fetchBalanceCheck } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Balance Check (Accounting, Step 8): what guests owe less the credit they
 // hold, rolled forward a business day at a time from the records - at the
@@ -52,8 +53,8 @@ function downloadCsv(view) {
 export default function BalanceTab() {
   const router = useRouter();
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => addDaysISO(businessDateISO(), -6));
-  const [to, setTo] = useState(() => businessDateISO());
+  const [from, setFrom] = useDraft("filters:accounting:balance:from", () => addDaysISO(businessDateISO(), -6));
+  const [to, setTo] = useDraft("filters:accounting:balance:to", () => businessDateISO());
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const ready = Boolean(from && to && to >= from);

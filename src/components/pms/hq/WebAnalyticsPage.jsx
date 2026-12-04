@@ -13,6 +13,7 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import { fetchBranches, fetchWebBookings, fetchWebBookingsExport } from "@/lib/pms/api/hq-api";
 import { ExportActions, ReportScope, TableCard } from "@/components/pms/ReportExport";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Web Analytics (owner, 2026-11-10; backend phase-96): the Head Digital
 // Marketer's page. Its first section, Bookings, logs every booking made on the
@@ -137,11 +138,11 @@ function downloadCsv(view) {
 
 function BookingsSection() {
   const today = lagosToday();
-  const [from, setFrom] = useState(daysBefore(today, 29));
-  const [to, setTo] = useState(today);
-  const [branch, setBranch] = useState("");
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
+  const [from, setFrom] = useDraft("filters:web-analytics:from", daysBefore(today, 29));
+  const [to, setTo] = useDraft("filters:web-analytics:to", today);
+  const [branch, setBranch] = useDraft("filters:web-analytics:branch", "");
+  const [searchText, setSearchText] = useDraft("filters:web-analytics:search-text", "");
+  const [search, setSearch] = useDraft("filters:web-analytics:search", "");
   const [pageNo, setPageNo] = useState(1);
   const [branches, setBranches] = useState([]);
   const [data, setData] = useState(null);
@@ -408,7 +409,7 @@ function BookingsSection() {
 }
 
 export default function WebAnalyticsPage() {
-  const [tab, setTab] = useState("bookings");
+  const [tab, setTab] = useDraft("filters:web-analytics:tab", "bookings");
   return (
     <div className={`${page.wrap} gap-[3rem]!`}>
       <PageHeader

@@ -406,7 +406,7 @@ function PayoutsSection({ refreshKey, onNotice }) {
 }
 
 export default function AffiliateCommissionsTab() {
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useDraft("filters:accounting:commissions:status", "pending");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   // Kept, so leaving the page and coming back lands on it again (owner, 2026-12-02).

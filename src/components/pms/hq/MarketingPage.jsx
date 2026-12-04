@@ -654,10 +654,10 @@ function MemberDialog({ memberId, onClose, onChanged }) {
 }
 
 function MembersView({ tiers, onNotice }) {
-  const [search, setSearch] = useState("");
-  const [applied, setApplied] = useState({ search: "", tier: "", joined: "" });
-  const [tier, setTier] = useState("");
-  const [joined, setJoined] = useState("");
+  const [search, setSearch] = useDraft("filters:loyalty:members:search", "");
+  const [applied, setApplied] = useDraft("filters:loyalty:members:applied", { search: "", tier: "", joined: "" });
+  const [tier, setTier] = useDraft("filters:loyalty:members:tier", "");
+  const [joined, setJoined] = useDraft("filters:loyalty:members:joined", "");
   const [pageNo, setPageNo] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);

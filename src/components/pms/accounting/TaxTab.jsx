@@ -13,6 +13,7 @@ import { btn, field, page, table } from "@/components/pms/ui";
 import { money } from "@/lib/pms/format";
 import { businessDateISO } from "@/lib/pms/dates";
 import { fetchTaxAndService } from "@/lib/pms/api/accounting-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Tax & Service (Accounting, Step 9): the service charge on food and drink -
 // guests' and non-guests' - and any tax typed on a charge, by business day
@@ -57,8 +58,8 @@ function downloadCsv(view) {
 export default function TaxTab() {
   const router = useRouter();
   const today = businessDateISO();
-  const [from, setFrom] = useState(() => `${businessDateISO().slice(0, 7)}-01`);
-  const [to, setTo] = useState(() => businessDateISO());
+  const [from, setFrom] = useDraft("filters:accounting:tax:from", () => `${businessDateISO().slice(0, 7)}-01`);
+  const [to, setTo] = useDraft("filters:accounting:tax:to", () => businessDateISO());
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const ready = Boolean(from && to && to >= from);

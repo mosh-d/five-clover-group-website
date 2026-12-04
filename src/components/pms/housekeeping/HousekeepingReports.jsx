@@ -9,6 +9,7 @@ import { btn, card, field, page, table } from "@/components/pms/ui";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import { formatDateTime } from "@/lib/pms/format";
 import { fetchHousekeepingReport } from "@/lib/pms/api/housekeeping-api";
+import { useDraft } from "@/lib/pms/drafts";
 
 // The housekeeping reports and time tracking (backend docs/HOUSEKEEPING-PLAN.md
 // §5 E, Step 7) - the supervisor's and the manager's. Over any range of
@@ -110,8 +111,8 @@ function downloadCsv(report) {
 
 export default function HousekeepingReports() {
   const today = businessDateISO();
-  const [from, setFrom] = useState(addDaysISO(today, -6));
-  const [to, setTo] = useState(today);
+  const [from, setFrom] = useDraft("filters:housekeeping:reports:from", addDaysISO(today, -6));
+  const [to, setTo] = useDraft("filters:housekeeping:reports:to", today);
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   // Fetched whenever the range changes; the last good report stays on

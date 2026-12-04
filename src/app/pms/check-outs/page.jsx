@@ -18,6 +18,7 @@ import { todayISO, hasPassedNoonCutoff } from "@/lib/pms/dates";
 import { formatDate, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
+import { useDraft } from "@/lib/pms/drafts";
 
 // Whether this stay's scheduled checkout has actually come due (noon Lagos
 // on check_out) - the date can be browsed forward, so a listed stay isn't
@@ -48,7 +49,7 @@ const departsEarly = (reservation, today) => {
 // Check-Out List - the branch PMS's page (AdminCheckOuts.jsx).
 export default function PmsCheckOutsPage() {
   const router = useRouter();
-  const [date, setDate] = useState(todayISO);
+  const [date, setDate] = useDraft("filters:check-outs:date", todayISO);
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

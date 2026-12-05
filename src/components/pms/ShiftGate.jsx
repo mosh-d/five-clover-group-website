@@ -6,6 +6,7 @@ import { btn, field } from "./ui";
 import { selectCurrentShift } from "@/lib/pms/api/shifts-api";
 import { fetchStaffAccounts } from "@/lib/pms/api/staff-accounts-api";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
+import useConfirm from "@/components/pms/useConfirm";
 import { Tip } from "@/components/pms/Tip";
 import Select from "@/components/pms/Select";
 
@@ -64,6 +65,21 @@ export default function ShiftGate({ role, businessDate, currentName, onSelected,
       setSaving(false);
       setConfirming(false);
     }
+  };
+
+  // Asked twice like every other change (owner, 2026-12-05: "Add double opt
+  // in for signing out"), above this picker.
+  const [confirm, confirmDialog] = useConfirm();
+  const askSignOut = async () => {
+    if (signingOut) return;
+    const yes = await confirm({
+      title: "Sign out",
+      question: "Sign out of the PMS?",
+      details: ["You'll need your username and password to sign in again.", "Unsaved forms on this device are cleared."],
+      confirmLabel: "Yes, sign out",
+      zIndex: 3100,
+    });
+    if (yes) onSignOut();
   };
 
   return (
@@ -129,7 +145,7 @@ export default function ShiftGate({ role, businessDate, currentName, onSelected,
                 <button onClick={onStopViewingAs} className={btn.secondary}>Back to developer view</button>
               )}
               {!onCancel && onSignOut && (
-                <button onClick={onSignOut} disabled={signingOut} aria-busy={signingOut} className={btn.secondary}>
+                <button onClick={askSignOut} disabled={signingOut} aria-busy={signingOut} className={btn.secondary}>
                   {signingOut && <LoadingSpinner size="sm" />}
                   Sign out
                 </button>
@@ -138,6 +154,7 @@ export default function ShiftGate({ role, businessDate, currentName, onSelected,
           )}
         </div>
       </MotionDiv>
+      {confirmDialog}
     </div>
   );
 }

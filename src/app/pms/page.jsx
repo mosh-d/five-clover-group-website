@@ -13,6 +13,7 @@ import { btn, field } from "@/components/pms/ui";
 import { pmsSignIn, PmsApiError } from "@/lib/pms/client";
 import { readPmsSession, markJustSignedIn, hasBeenIdleTooLong, clearPmsSession } from "@/lib/pms/session";
 import { Tip } from "@/components/pms/Tip";
+import { useColorMode } from "@/components/pms/theme/colorMode";
 
 // fivecloverhotels.com/pms - one sign-in for every branch, and for Head
 // Office (owner, 2026-10-01; it had its own at /hq). The account says where:
@@ -31,6 +32,7 @@ export default function PmsSignInPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [choices, setChoices] = useState(null);
+  const mode = useColorMode();
 
   // Already signed in - straight on. A session left untouched past the idle
   // limit is over, so it is cleared and the form stays (2026-10-01).
@@ -48,7 +50,12 @@ export default function PmsSignInPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!username.trim() || !password) return;
+    // The button stays readable (not greyed out) until it's pressed, and
+    // says what's missing if it's pressed too early (owner, 2026-12-05).
+    if (!username.trim() || !password) {
+      setError(!username.trim() ? "Enter your username." : "Enter your password.");
+      return;
+    }
     try {
       setSubmitting(true);
       setError(null);
@@ -69,11 +76,18 @@ export default function PmsSignInPage() {
     }
   };
 
-  // One cream page, no top bar (owner, 2026-09-28): the welcome and the
-  // group's brands beside the form on a wide screen, above it on a narrow
-  // one. The brand marks are their light-background versions.
+  // One page, no top bar (owner, 2026-09-28): the welcome and the group's
+  // brands beside the form on a wide screen, above it on a narrow one. The
+  // brand marks follow the colour mode: their light-background versions on
+  // the cream page, their own colours on the dark one (owner, 2026-12-05:
+  // "from the color contrast to the ugly blur at the top").
+  //
+  // Nothing sits under the phone's status bar: the page starts below it,
+  // and a solid strip covers it, so what scrolls up there isn't blurred.
   return (
-    <div className="min-h-screen w-full max-w-[140rem] mx-auto flex items-center gap-16 px-6 py-16 lg:px-20 max-lg:flex-col max-lg:justify-center">
+    <>
+    <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-(--pms-safe-top) bg-(--background-color)" />
+    <div className="min-h-screen w-full max-w-[140rem] mx-auto flex items-center gap-16 max-lg:gap-12 px-6 pb-16 pt-[calc(var(--pms-safe-top)+4rem)] lg:px-20 max-lg:flex-col max-lg:justify-center">
       <section className="flex-1 flex flex-col gap-10 max-lg:items-center max-lg:text-center">
         <div className="relative size-40 lg:size-48">
           <Image src={GroupLogo} alt="Five Clover Hotels" fill sizes="12rem" className="object-contain lg:object-left" priority />
@@ -91,7 +105,7 @@ export default function PmsSignInPage() {
         <div className="flex items-center gap-10 flex-wrap max-lg:justify-center">
           {Object.values(BRANDS).map((brand) => (
             <div key={brand.key} className="relative h-20 w-36">
-              <Image src={brand.logoOnLight} alt={brand.name} fill sizes="9rem" className="object-contain" />
+              <Image src={mode === "dark" ? brand.logo : brand.logoOnLight} alt={brand.name} fill sizes="9rem" className="object-contain" />
             </div>
           ))}
         </div>
@@ -100,7 +114,7 @@ export default function PmsSignInPage() {
       <section className="w-full max-w-lg shrink-0">
         <form onSubmit={handleSubmit} className="w-full max-w-lg flex flex-col gap-7 rounded-2xl p-12 shadow-sm bg-(--card) border border-(--accent-2)">
           <div className="flex flex-col gap-2">
-            <h2 className="font-accent text-5xl font-bold">Sign in<Tip id="signIn.form" /></h2>
+            <h2 className="font-accent text-5xl font-bold text-(--black)">Sign in<Tip id="signIn.form" /></h2>
             <p className="text-2xl text-(--text-color)/68">Use your PMS username and password.</p>
           </div>
 
@@ -130,7 +144,7 @@ export default function PmsSignInPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button type="submit" disabled={submitting || !username.trim() || !password} className={btn.primary}>
+          <button type="submit" disabled={submitting} aria-busy={submitting} className={btn.primary}>
             {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
@@ -153,5 +167,6 @@ export default function PmsSignInPage() {
         />
       )}
     </div>
+    </>
   );
 }

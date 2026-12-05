@@ -2,7 +2,9 @@
 
 import UpdateButton from "./UpdateButton";
 import LoadingSpinner from "./LoadingSpinner";
+import useConfirm from "./useConfirm";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { IoLogOutOutline, IoMoonOutline, IoSunnyOutline, IoSwapHorizontalOutline } from "react-icons/io5";
@@ -66,6 +68,20 @@ function ShiftRow({ shift }) {
 // "view as" are on the navigation row below (SessionControls).
 export default function PmsTopBar({ shifts = [], onOpenMenu, sidebarPinned = false, onToggleSidebar }) {
   const { branch, scope, role, signOut, signingOut } = usePmsSession();
+
+  // Asked twice like every other change (owner, 2026-12-05: "Add double opt
+  // in for signing out"): the button asks, the Yes signs out.
+  const [confirm, confirmDialog] = useConfirm();
+  const askSignOut = async () => {
+    if (signingOut) return;
+    const yes = await confirm({
+      title: "Sign out",
+      question: "Sign out of the PMS?",
+      details: ["You'll need your username and password to sign in again.", "Unsaved forms on this device are cleared."],
+      confirmLabel: "Yes, sign out",
+    });
+    if (yes) signOut();
+  };
   const sidebarLabel = sidebarPinned ? "Show icons only" : "Keep the menu open";
   const mode = useColorMode();
   const modeLabel = mode === "dark" ? "Switch to light mode" : "Switch to dark mode";
@@ -153,7 +169,7 @@ export default function PmsTopBar({ shifts = [], onOpenMenu, sidebarPinned = fal
         {/* On a phone the icon alone, its words kept for screen readers. */}
         <button
           type="button"
-          onClick={signOut}
+          onClick={askSignOut}
           disabled={signingOut}
           aria-busy={signingOut}
           title="Sign out"
@@ -172,6 +188,9 @@ export default function PmsTopBar({ shifts = [], onOpenMenu, sidebarPinned = fal
       >
         <FiMenu size={22} />
       </button>
+      {/* Drawn on the PMS page itself, not inside the bar, so nothing in
+          the bar can clip or trap it. */}
+      {confirmDialog && createPortal(confirmDialog, document.querySelector(".admin-root") || document.body)}
     </header>
   );
 }

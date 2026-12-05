@@ -17,7 +17,8 @@ import ConfirmPanel from "./ConfirmPanel";
 //   return <>{...page...}{confirmDialog}</>;
 //
 // The promise answers true for Yes, false for Back or closing the dialog.
-// Over another dialog it sits on top (zIndex 1200).
+// Over another dialog it sits on top (zIndex 1200, or `zIndex` in the
+// options for one above a higher layer such as the shift picker).
 export default function useConfirm() {
   const [ask, setAsk] = useState(null);
   const resolver = useRef(null);
@@ -38,7 +39,7 @@ export default function useConfirm() {
   };
 
   const dialog = ask ? (
-    <Modal title={ask.title || "Please confirm"} onClose={() => answer(false)} size="sm" zIndex={1200}>
+    <Modal title={ask.title || "Please confirm"} onClose={() => answer(false)} size="sm" zIndex={ask.zIndex || 1200}>
       <ConfirmPanel
         question={ask.question}
         details={(ask.details || []).filter(Boolean)}

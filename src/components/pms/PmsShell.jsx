@@ -458,7 +458,7 @@ function HeadOfficeWorkspace({ pathname, children }) {
 
 // One branch's PMS, for one role.
 function BranchWorkspace({ pathname, children }) {
-  const { branch, role, roleOverride, setRoleOverride, signOut } = usePmsSession();
+  const { branch, role, roleOverride, setRoleOverride, signOut, signingOut } = usePmsSession();
   const { readouts, gate } = useShifts(role);
   const [clockDriftMinutes, setClockDriftMinutes] = useState(0);
 

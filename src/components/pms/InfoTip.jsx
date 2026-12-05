@@ -40,11 +40,14 @@ export function FloatingTip({ tip }) {
     box.style.visibility = "visible";
   }, [tip]);
   if (!tip?.text) return null;
+  // Over every layer, as it is only ever looked at (pointer-events-none): a
+  // full-screen table (z 2700), a menu or a popup (owner, 2026-12-05: the
+  // column tips showed nothing in full screen, drawn under it at z 2000).
   return createPortal(
     <div
       ref={ref}
       role="tooltip"
-      className="fixed z-[2000] pointer-events-none rounded-lg px-3 py-2 text-lg font-normal normal-case tracking-normal text-left whitespace-normal break-words shadow-lg bg-(--ink) text-(--on-ink)"
+      className="fixed z-[5000] pointer-events-none rounded-lg px-3 py-2 text-lg font-normal normal-case tracking-normal text-left whitespace-normal break-words shadow-lg bg-(--ink) text-(--on-ink)"
       style={{
         left: 0,
         top: 0,

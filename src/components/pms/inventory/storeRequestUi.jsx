@@ -4,6 +4,8 @@ import { Tip } from "@/components/pms/Tip";
 import { table } from "@/components/pms/ui";
 import { formatDateTime } from "@/lib/pms/format";
 import TableScroll from "@/components/pms/TableScroll";
+import Pagination from "@/components/pms/Pagination";
+import usePagedRows from "@/components/pms/usePagedRows";
 
 // What the store keeper's Requests tab and the Store Requests page share
 // (backend docs/INVENTORY-PLAN.md, Step 4).
@@ -40,8 +42,12 @@ export function RequestStatus({ request }) {
 }
 
 /** The list of requests. `actions(request)` renders a row's buttons, or null for none. */
+// Ten requests a page, with the PMS's pager under it (owner, 2026-12-05:
+// "Add pagination to the store requests table"): on Store Requests and on
+// Inventory's Requests tab alike.
 export function RequestsTable({ requests, actions, empty, showOnHand = false }) {
   const anyActions = requests.some((r) => actions(r));
+  const paged = usePagedRows(requests);
   const head = [
     ["Asked", "inventory.requests.col.when"],
     ["Item", "inventory.requests.col.item"],
@@ -53,6 +59,7 @@ export function RequestsTable({ requests, actions, empty, showOnHand = false }) 
     ...(anyActions ? [["Actions", "inventory.requests.col.actions"]] : []),
   ];
   return (
+    <div className="w-full">
     <div className={table.card}>
       <TableScroll>
         <table className={table.el}>
@@ -74,7 +81,7 @@ export function RequestsTable({ requests, actions, empty, showOnHand = false }) 
                 </td>
               </tr>
             ) : (
-              requests.map((r) => (
+              paged.rows.map((r) => (
                 <tr key={r.id} className={table.row}>
                   <td className={`${table.td} ${table.stickyTd}`}>{formatDateTime(r.created_at)}</td>
                   <td className={`${table.td} whitespace-normal! min-w-[14rem]`}>
@@ -105,6 +112,8 @@ export function RequestsTable({ requests, actions, empty, showOnHand = false }) 
           </tbody>
         </table>
       </TableScroll>
+    </div>
+    <Pagination page={paged.page} totalPages={paged.totalPages} onPage={paged.setPage} className="mt-4" />
     </div>
   );
 }

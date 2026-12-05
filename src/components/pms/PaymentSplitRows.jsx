@@ -7,6 +7,16 @@ import { formatPaymentMethod, PAYMENT_METHODS } from "@/lib/pms/format";
 import { Tip } from "@/components/pms/Tip";
 import Select from "@/components/pms/Select";
 
+// Every payment form starts with no method picked, so staff have to choose
+// Cash, POS or Transfer (owner, 2026-12-05). It started on Transfer, and a
+// POS payment left on it was saved as a transfer: five rooms' POS money at
+// Ilasan on 4 Dec.
+export const EMPTY_SPLIT = { amount: "", payment_method: "" };
+
+/** Every row has an amount above zero and a method picked. */
+export const splitsComplete = (splits) =>
+  Array.isArray(splits) && splits.length > 0 && splits.every((s) => Number(s.amount) > 0 && Boolean(s.payment_method));
+
 // A guest can pay/deposit partly with one method and partly with another
 // (e.g. ₦30k cash + ₦20k transfer) in a single action — this renders that as
 // a repeatable list of {amount, method} rows, shared between the payment
@@ -15,7 +25,7 @@ export default function PaymentSplitRows({ splits, setSplits }) {
   const updateSplit = (i, patch) => {
     setSplits(splits.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
   };
-  const addSplit = () => setSplits([...splits, { amount: "", payment_method: "transfer" }]);
+  const addSplit = () => setSplits([...splits, { ...EMPTY_SPLIT }]);
   const removeSplit = (i) => setSplits(splits.filter((_, idx) => idx !== i));
 
   return (
@@ -33,7 +43,8 @@ export default function PaymentSplitRows({ splits, setSplits }) {
           </div>
           <div className="flex flex-col gap-2">
             <label className={field.label}>Method *{i === 0 && <Tip id="split.method" />}</label>
-            <Select value={s.payment_method} onChange={(e) => updateSplit(i, { payment_method: e.target.value })} className={field.select}>
+            <Select value={s.payment_method || ""} onChange={(e) => updateSplit(i, { payment_method: e.target.value })} className={field.select}>
+              <option value="">Select how it was paid</option>
               {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{formatPaymentMethod(m)}</option>)}
             </Select>
           </div>
@@ -41,6 +52,9 @@ export default function PaymentSplitRows({ splits, setSplits }) {
             <button type="button" onClick={() => removeSplit(i)} className={btn.rowDanger}>
               Remove
             </button>
+          )}
+          {Number(s.amount) > 0 && !s.payment_method && (
+            <p className={`${field.hint} col-span-full`}>Pick how this was paid before you record it.</p>
           )}
         </div>
       ))}

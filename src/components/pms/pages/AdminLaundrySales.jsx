@@ -41,7 +41,7 @@ import TableScroll from "@/components/pms/TableScroll";
 
 const emptyRow = { reference_id: "", laundry_service_type: "wash_and_iron", quantity: 1 };
 const emptyNewFolio = { guest_name: "", guest_phone: "", bill_no: "", rows: [{ ...emptyRow }] };
-const emptyPayment = { splits: [{ amount: "", payment_method: "cash" }], receipt_number: "", notes: "" };
+const emptyPayment = { splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "" };
 
 /**
  * Laundry sales to non-guests — the same workflow as Non-Guest Sales, for a
@@ -407,6 +407,8 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
   };
 
   const validSplits = payment.splits.filter((s) => Number(s.amount) > 0);
+  // Every row with an amount needs its method picked (none is preselected).
+  const methodsPicked = validSplits.every((s) => s.payment_method);
   const chargeValid = charge.reference_id && Number(charge.quantity) > 0;
 
   return (
@@ -572,7 +574,7 @@ function LaundryFolioModal({ folio, detail, loading, items, credits = [], onAppl
                       onChange={(e) => setPayment({ ...payment, notes: e.target.value })} />
                   </div>
                 </div>
-                <button disabled={busy || validSplits.length === 0} className={`${btn.primary} self-start`}
+                <button disabled={busy || validSplits.length === 0 || !methodsPicked} className={`${btn.primary} self-start`}
                   onClick={() => run(async () => {
                     const result = await recordNonGuestPayment({
                       non_guest_folio_id: folio.id,

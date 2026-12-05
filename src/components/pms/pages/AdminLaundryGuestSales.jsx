@@ -12,6 +12,7 @@ import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintRecei
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import Notice from "@/components/pms/Notice";
 import FolioBalanceModal from "@/components/pms/FolioBalanceModal";
+import { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import { LAUNDRY_SERVICE_TYPES } from "@/components/pms/laundryServices";
 import { btn, field, table } from "@/components/pms/ui";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
@@ -33,7 +34,7 @@ import TableScroll from "@/components/pms/TableScroll";
 const laundryDue = (folio) => Number(folio?.laundry_due ?? folio?.balance ?? 0);
 const emptyRow = { reference_id: "", laundry_service_type: "wash_and_iron", quantity: "1" };
 const emptyOrder = { reservation_id: "", bill_no: "", rows: [{ ...emptyRow }] };
-const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }], receipt_number: "", notes: "" };
+const emptyPaymentForm = { splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "" };
 
 /**
  * An in-house guest's laundry, posted to their own room folio.
@@ -232,7 +233,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
     }
   };
 
-  const hasValidPaymentSplits = paymentForm.splits.length > 0 && paymentForm.splits.every((s) => Number(s.amount) > 0);
+  const hasValidPaymentSplits = splitsComplete(paymentForm.splits);
 
   const handleRecordPayment = async () => {
     if (!folioDetail || !hasValidPaymentSplits) return;

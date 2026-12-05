@@ -32,7 +32,7 @@ import Select from "@/components/pms/Select";
 // take, date, refund and call them off; the manager sees the list.
 
 const DESK = ["receptionist", "developer"];
-const EMPTY_SPLITS = [{ amount: "", payment_method: "transfer" }];
+const EMPTY_SPLITS = [{ amount: "", payment_method: "" }];
 const splitsTotal = (splits) => splits.reduce((s, x) => s + (Number(x.amount) || 0), 0);
 const splitsOk = (splits) => splits.length > 0 && splits.every((x) => Number(x.amount) > 0 && x.payment_method);
 
@@ -139,7 +139,7 @@ function NewDialog({ roomTypes, onClose, onDone }) {
         <ConfirmPanel
           question={`Keep a booking for ${name} with ${money(splitsTotal(splits))} paid, and no dates yet?`}
           details={[
-            "The money shows on today's Manifest report under Reservation (Credit).",
+            "The money counts in today's Collected and Analysis, and shows on today's Manifest report under Reservation (Credit).",
             "No room is held until you set the dates.",
             "It stays on Alerts until it has dates or the money is refunded.",
           ]}
@@ -186,7 +186,7 @@ function PaymentDialog({ booking, onClose, onDone }) {
       ) : (
         <ConfirmPanel
           question={`Take ${money(splitsTotal(splits))} more for ${booking.guest_name}?`}
-          details={["It is held on the booking until it has dates, and shows on today's Manifest report under Reservation (Credit)."]}
+          details={["It is held on the booking until it has dates. It counts in today's Collected and Analysis, and shows on today's Manifest report under Reservation (Credit)."]}
           confirmLabel="Yes, take it"
           busyLabel="Saving..."
           busy={busy}

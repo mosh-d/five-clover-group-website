@@ -89,7 +89,7 @@ const EMPTY_WALK_IN = {
   roomNumbers: [], roomRate: "", discountMode: "percentage", discount: "", withoutBreakfast: false, complementary: false, rateNote: "",
   // An affiliate's referral code (backend phase-110), for an agent's booking.
   affiliateCode: "",
-  paymentSplits: [{ amount: "", payment_method: "transfer" }], paymentReceiptNumber: "", paymentNotes: "",
+  paymentSplits: [{ amount: "", payment_method: "" }], paymentReceiptNumber: "", paymentNotes: "",
   paymentTaxMode: "fixed", paymentTax: "", paymentDiscountMode: "percentage", paymentDiscount: "",
   // Nights an OTA is paying for instead of the guest (see OtaNightsFields).
   ota: { start: "", end: "", breakfast: false, amount: "" },
@@ -515,6 +515,7 @@ export default function AdminCheckInsPage() {
       return;
     }
     const formProblem = walkInDateProblem || walkInRoomsProblem || otaRangeProblem(walkIn.ota)
+      || (walkIn.paymentSplits.some((s) => Number(s.amount) > 0 && !s.payment_method) ? "Pick how each payment was paid: Cash, POS or Transfer." : null)
       || adjustmentProblem("The room rate", walkIn.roomRate)
       || adjustmentProblem("The discount", walkIn.discount, walkIn.discountMode)
       || adjustmentProblem("The payment's tax", walkIn.paymentTax, walkIn.paymentTaxMode)
@@ -2407,7 +2408,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           <div className="flex flex-col gap-3">
             <span className={field.label}>Paid in Advance<Tip id="checkIns.future.advance" /></span>
             {advance.length === 0 ? (
-              <button type="button" onClick={() => setForm((p) => ({ ...p, advance: [{ amount: "", payment_method: "transfer" }] }))} className={`${btn.secondary} self-start`}>
+              <button type="button" onClick={() => setForm((p) => ({ ...p, advance: [{ amount: "", payment_method: "" }] }))} className={`${btn.secondary} self-start`}>
                 Add Advance Payment
               </button>
             ) : (

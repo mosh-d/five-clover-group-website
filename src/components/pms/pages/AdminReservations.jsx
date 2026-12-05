@@ -20,7 +20,7 @@ import { NotCleanWarning, roomOptionText } from "@/components/pms/CleaningTag";
 import ContactRow from "@/components/pms/ContactRow";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
-import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
+import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { btn, field, sectionTitle, table } from "@/components/pms/ui";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
@@ -146,7 +146,7 @@ export default function AdminReservationsPage() {
   const [changingRoomType, setChangingRoomType] = useState(false);
   const [roomTypeChangeError, setRoomTypeChangeError] = useState(null);
 
-  const EMPTY_DEPOSIT_FORM = { splits: [{ amount: "", payment_method: "transfer" }], receipt_number: "", notes: "" };
+  const EMPTY_DEPOSIT_FORM = { splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "" };
   const [deposits, setDeposits] = useState([]);
   const [depositForm, setDepositForm] = useState(EMPTY_DEPOSIT_FORM);
   const [recordingDeposit, setRecordingDeposit] = useState(false);
@@ -501,7 +501,7 @@ export default function AdminReservationsPage() {
     }
   };
 
-  const hasValidDepositSplits = depositForm.splits.length > 0 && depositForm.splits.every((s) => Number(s.amount) > 0);
+  const hasValidDepositSplits = splitsComplete(depositForm.splits);
 
   const handleRecordDeposit = async () => {
     if (!selectedReservation) return;

@@ -14,7 +14,7 @@ import NonGuestCreditsPanel from "@/components/pms/NonGuestCreditsPanel";
 import { creditsForFolio } from "@/components/pms/nonGuestCredits";
 import { settlementByCharge } from "@/components/pms/folioCharges";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
-import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
+import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
@@ -49,7 +49,7 @@ import TableScroll from "@/components/pms/TableScroll";
 const emptyRow = { item_kind: "food", reference_id: "", quantity: "1", is_complementary: false, is_manager: false };
 const emptyNewFolioForm = { guest_name: "", guest_phone: "", bill_no: "", rows: [{ ...emptyRow }] };
 const emptyItemForm = { ...emptyRow, bill_no: "" };
-const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }], receipt_number: "", notes: "" };
+const emptyPaymentForm = { splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "" };
 
 // Renders as its own page, or as one section of a combined page - see
 // PageOrSection and AdminFnbSales (2026-09-24).
@@ -362,7 +362,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
     }
   };
 
-  const hasValidPaymentSplits = paymentForm.splits.length > 0 && paymentForm.splits.every((s) => Number(s.amount) > 0);
+  const hasValidPaymentSplits = splitsComplete(paymentForm.splits);
 
   const handleRecordPayment = async () => {
     if (!selectedFolio || !hasValidPaymentSplits) return;

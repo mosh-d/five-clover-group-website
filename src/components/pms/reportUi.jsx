@@ -80,6 +80,9 @@ export function TableHead({ cells, rightAlign, tips = {} }) {
 // a Refund.
 const MONEY_KIND_TAGS = {
   non_guest_sale: { label: "Non-guest sale", className: "text-sky-800 bg-sky-100" },
+  // Money paid ahead on a booking with no bill yet (a hold, or one waiting
+  // for its dates), counted the day it was taken (owner, 2026-12-05).
+  deposit: { label: "Deposit", className: "text-emerald-800 bg-emerald-100" },
   credit_refund: { label: "Credit refund", className: "text-orange-800 bg-orange-100" },
   refund: { label: "Refund", className: "text-red-700 bg-red-100" },
   // The breakfast in a room payment, filed with F&B on Analysis (owner,

@@ -20,7 +20,7 @@ import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
 import CopyIconButton from "@/components/pms/CopyIconButton";
-import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
+import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { canRefund, canTransferCredit, getStoredStaffRole } from "@/lib/pms/auth";
@@ -90,12 +90,12 @@ const emptyItemForm = { description: "", amount: "", tax: "0", tax_mode: "fixed"
 // itself is recorded, so the payment posts against the already-adjusted
 // balance.
 const emptyPaymentForm = {
-  splits: [{ amount: "", payment_method: "transfer" }], receipt_number: "", notes: "",
+  splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "",
   tax_mode: "fixed", tax: "", discount_mode: "percentage", discount: "",
   // What it pays for - Room, F&B or Laundry (backend phase-103).
   account: "",
 };
-const emptyRefundForm = { amount: "", payment_method: "transfer", receipt_number: "", notes: "", account: "" };
+const emptyRefundForm = { amount: "", payment_method: "", receipt_number: "", notes: "", account: "" };
 
 // id set means the form is adjusting that settlement's nights rather than
 // adding a range. touched means someone has actually moved the nights, which
@@ -385,7 +385,7 @@ export default function AdminFoliosPage() {
 
   // On a folio that settles by account a payment must say what it is for.
   const paymentAccountMissing = byAccount && !paymentForm.account;
-  const hasValidPaymentSplits = paymentForm.splits.length > 0 && paymentForm.splits.every((s) => Number(s.amount) > 0) && !paymentAccountMissing;
+  const hasValidPaymentSplits = splitsComplete(paymentForm.splits) && !paymentAccountMissing;
   // What a % tax or discount at payment is a share of: the chosen account's
   // balance on a folio that settles by account, the folio's otherwise.
   const paymentBase = byAccount ? Number(selectedFolio.accounts[paymentForm.account]?.balance || 0) : Number(selectedFolio?.balance || 0);
@@ -651,7 +651,7 @@ export default function AdminFoliosPage() {
   };
 
   const handleRecordRefund = async () => {
-    if (!selectedFolio || !refundForm.amount) return;
+    if (!selectedFolio || !refundForm.amount || !refundForm.payment_method) return;
     if (!(await confirm({ question: "Record this refund?", details: ["Money goes back to the guest."], confirmLabel: "Yes, record the refund", danger: true }))) return;
     setRefundError(null);
     try {
@@ -1730,6 +1730,7 @@ export default function AdminFoliosPage() {
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Method *<Tip id="folios.refundMethod" /></label>
                         <Select value={refundForm.payment_method} onChange={(e) => setRefundForm({ ...refundForm, payment_method: e.target.value })} className={field.select}>
+                          <option value="">Select how the money left</option>
                           {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{formatPaymentMethod(m)}</option>)}
                         </Select>
                       </div>
@@ -1753,7 +1754,7 @@ export default function AdminFoliosPage() {
                         />
                       </div>
                     </div>
-                    <button onClick={handleRecordRefund} disabled={recordingRefund || !refundForm.amount || (byAccount && !refundForm.account)} className={`${btn.dangerSolid} self-start`}>
+                    <button onClick={handleRecordRefund} disabled={recordingRefund || !refundForm.amount || !refundForm.payment_method || (byAccount && !refundForm.account)} className={`${btn.dangerSolid} self-start`}>
                       {recordingRefund ? "Recording..." : "Record Refund"}
                     </button>
                   </div>

@@ -12,6 +12,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import StatusBadge from "@/components/pms/StatusBadge";
 import PrintReceiptModal, { orderReceiptNote } from "@/components/pms/PrintReceiptModal";
 import FolioBalanceModal from "@/components/pms/FolioBalanceModal";
+import { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import Notice from "@/components/pms/Notice";
 import OrderItemRows from "@/components/pms/OrderItemRows";
@@ -43,7 +44,7 @@ const emptyOrder = { reservation_id: "", bill_no: "", charge_to_room: false, row
 // AdminFolios.jsx's own payment form — this panel is scoped to "record what
 // the guest paid," not the fuller adjustment/refund/closing workflow that
 // stays Folios-page-only.
-const emptyPaymentForm = { splits: [{ amount: "", payment_method: "transfer" }], receipt_number: "", notes: "" };
+const emptyPaymentForm = { splits: [{ amount: "", payment_method: "" }], receipt_number: "", notes: "" };
 
 // Dedicated order-taking page for an in-house guest's room folio —
 // AdminFolios.jsx's generic "Add a Charge" form used to be the only way to
@@ -280,7 +281,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
     }
   };
 
-  const hasValidPaymentSplits = paymentForm.splits.length > 0 && paymentForm.splits.every((s) => Number(s.amount) > 0);
+  const hasValidPaymentSplits = splitsComplete(paymentForm.splits);
 
   const handleRecordPayment = async () => {
     if (!folioDetail || !hasValidPaymentSplits) return;

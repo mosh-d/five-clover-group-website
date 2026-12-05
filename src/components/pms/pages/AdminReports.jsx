@@ -1708,20 +1708,35 @@ function BarStockReportTab({ shift }) {
           </ReportSection>
 
           {data.summary && (
-            <ReportSection report title="Daily Totals" subtitle="Combined Food + Drink figures for this business day" tip="reports.bar.daily">
+            <ReportSection report title="Daily Totals" subtitle="Food and drink for this business day, as on the paper Bar Analysis sheet" tip="reports.bar.daily">
+              {/* In the paper sheet's order (owner, 2026-12-05). A report sent
+                  before then has no Deposit or Collected, and its Total was
+                  what was collected. */}
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 p-6">
                 <SummaryCard label="Food" tip="reports.bar.food" value={money(data.summary.food)} />
                 <SummaryCard label="Drink" tip="reports.bar.drink" value={money(data.summary.drink)} />
                 <SummaryCard label="Service Charge" tip="reports.bar.serviceCharge" value={money(data.summary.service_charge)} />
                 <SummaryCard label="Debt Recovered" tip="reports.bar.debtRecovered" value={money(data.summary.debt_recovered)} />
+                <SummaryCard
+                  label="Total"
+                  tip={data.summary.collected === undefined ? "reports.bar.totalCollected" : "reports.bar.total"}
+                  value={money(data.summary.total)}
+                  sub={data.summary.collected === undefined ? "actually collected today" : "food + drink + service charge + debt recovered"}
+                  accent
+                />
                 <SummaryCard label="Cash" tip="reports.bar.cash" value={money(data.summary.cash)} />
                 <SummaryCard label="POS" tip="reports.bar.pos" value={money(data.summary.pos)} />
                 <SummaryCard label="Transfer" tip="reports.bar.transfer" value={money(data.summary.transfer)} />
-                <SummaryCard label="Charged to Room" tip="reports.bar.chargedToRoom" value={money(data.summary.charged_to_room)} sub="billed to a guest folio" />
-                <SummaryCard label="Reservation (Credit)" tip="reports.bar.reservationCredit" value={money(data.summary.reservation_credit)} sub="taken today, for future use" />
+                <SummaryCard label="PB" tip="reports.bar.paidBefore" value={money(data.summary.paid_before)} sub="paid before, from credit" />
+                {data.summary.deposit !== undefined && (
+                  <SummaryCard label="Deposit" tip="reports.bar.deposit" value={money(data.summary.deposit)} sub="breakfast paid today, for tomorrow" />
+                )}
+                <SummaryCard label="Charged to Room" tip="reports.bar.chargedToRoom" value={money(data.summary.charged_to_room)} sub="on the room bill" />
                 <SummaryCard label="Debt" tip="reports.bar.debt" value={money(data.summary.debt)} warn={data.summary.debt > 0} />
-                <SummaryCard label="Paid Before" tip="reports.bar.paidBefore" value={money(data.summary.paid_before)} />
-                <SummaryCard label="Total" tip="reports.bar.total" value={money(data.summary.total)} sub="actually collected today" accent />
+                {data.summary.collected !== undefined && (
+                  <SummaryCard label="Collected" tip="reports.bar.collected" value={money(data.summary.collected)} sub="money applied to food and drink today" />
+                )}
+                <SummaryCard label="Reservation (Credit)" tip="reports.bar.reservationCredit" value={money(data.summary.reservation_credit)} sub="taken today, for future use" />
               </div>
             </ReportSection>
           )}

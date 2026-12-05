@@ -111,6 +111,12 @@ export function startWalkInFor(guest) {
   });
 }
 
+// Find the Guest shows every match, in a list that scrolls (owner,
+// 2026-12-05: "don't just show the first 8. Show all matches so we can scroll
+// the dropdown"), best match first (the backend's searchRank). The cap only
+// guards against a two-letter search returning a whole guest book at once.
+const FINDER_LIMIT = 500;
+
 export default function AdminCheckInsPage() {
   // Every change asked twice (owner, 2026-12-02).
   const [confirm, confirmDialog] = useConfirm();
@@ -322,7 +328,7 @@ export default function AdminCheckInsPage() {
     if (term.length < 2) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
-      fetchGuests({ search: term, limit: 8 })
+      fetchGuests({ search: term, limit: FINDER_LIMIT })
         .then((data) => { if (!cancelled) setGuestSearchResults(data?.data || []); })
         .catch(() => { if (!cancelled) setGuestSearchResults([]); });
     }, 350);
@@ -1232,7 +1238,9 @@ export default function AdminCheckInsPage() {
                         guestSearchResults.length === 0 ? (
                           <p className={field.hint}>No guest found. Check the spelling, type their full phone number, or choose New Guest.</p>
                         ) : (
-                          <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-hidden bg-(--card)">
+                          <>
+                          <p className={field.hint}>{guestSearchResults.length === 1 ? "1 guest found." : `${guestSearchResults.length} guests found${guestSearchResults.length > 6 ? " - scroll the list to see them all" : ""}.`}</p>
+                          <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-y-auto overscroll-contain max-h-[32rem] bg-(--card)">
                             {guestSearchResults.map((g) => (
                               <li key={g.id} className="border-b border-(--accent-2) last:border-b-0">
                                 <button
@@ -1246,6 +1254,7 @@ export default function AdminCheckInsPage() {
                               </li>
                             ))}
                           </ul>
+                        </>
                         )
                       )}
                     </div>
@@ -1880,7 +1889,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
     if (term.length < 2) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
-      fetchGuests({ search: term, limit: 8 })
+      fetchGuests({ search: term, limit: FINDER_LIMIT })
         .then((data) => { if (!cancelled) setGuestSearchResults(data?.data || []); })
         .catch(() => { if (!cancelled) setGuestSearchResults([]); });
     }, 350);
@@ -2169,7 +2178,9 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
               guestSearchResults.length === 0 ? (
                 <p className={field.hint}>No guest found. Check the spelling, type their full phone number, or choose New Guest.</p>
               ) : (
-                <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-hidden bg-(--card)">
+                <>
+                <p className={field.hint}>{guestSearchResults.length === 1 ? "1 guest found." : `${guestSearchResults.length} guests found${guestSearchResults.length > 6 ? " - scroll the list to see them all" : ""}.`}</p>
+                <ul className="flex flex-col border border-(--accent-2) rounded-lg overflow-y-auto overscroll-contain max-h-[32rem] bg-(--card)">
                   {guestSearchResults.map((g) => (
                     <li key={g.id} className="border-b border-(--accent-2) last:border-b-0">
                       <button
@@ -2183,6 +2194,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
                     </li>
                   ))}
                 </ul>
+              </>
               )
             )}
           </div>

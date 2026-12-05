@@ -1532,7 +1532,10 @@ export default function AdminRoomsPage() {
                       {/* Desktop: Inline price input + Update button */}
                       <td className={`${table.td} hidden md:table-cell`}>
                         {canManage ? (
-                          <div className="flex flex-col gap-2">
+                          // One block centred in the cell, its fields lined up
+                          // on the left inside it (owner, 2026-12-05: they sat
+                          // staggered, each centred on its own).
+                          <div className="mx-auto flex w-fit flex-col items-start! gap-2 text-left">
                             <div className="flex flex-col gap-1">
                               <span className="text-lg text-[color:var(--text-color)]/68">Base Price</span>
                               <div className="flex items-center gap-2 flex-nowrap">

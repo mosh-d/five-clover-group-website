@@ -52,6 +52,7 @@ import EmailStatusTag from "@/components/pms/EmailStatusTag";
 import { Tip } from "@/components/pms/Tip";
 import ReferralCodeField, { canUseReferralCodes, codeDiscountPerNight } from "@/components/pms/ReferralCodeField";
 import { saveDraft, useDraft } from "@/lib/pms/drafts";
+import { arrivalSummary, walkInSummary } from "@/lib/pms/checkInSummary";
 import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
 // A Walk-In's check-in is always "right now" — but the reservation it
@@ -416,6 +417,13 @@ export default function AdminCheckInsPage() {
 
   const handleCheckIn = async () => {
     if (!selected || otaRangeProblem(ota)) return;
+    if (!(await confirm({
+      title: "Check this guest in?",
+      question: "Check these details before the guest is checked in.",
+      summary: arrivalSummary(selected, roomNumbers, ota),
+      details: ["The rooms are assigned and the guest checked in. The rate above is billed for every night of the stay."],
+      confirmLabel: "Yes, check them in",
+    }))) return;
     try {
       setProcessing(true);
       // The Confirm Check In button is disabled until every booked room has
@@ -495,7 +503,6 @@ export default function AdminCheckInsPage() {
 
   const handleWalkIn = async (e) => {
     e.preventDefault();
-    if (!(await confirm({ question: "Check this walk-in guest in?", details: ["The booking is made, the room assigned and the guest checked in, with any payment entered."], confirmLabel: "Yes, check them in" }))) return;
     if (!walkIn.guestMode || (walkIn.guestMode === "existing" && !walkIn.guestId)) {
       setWalkInError(walkIn.guestMode ? "Find the guest and pick them from the list." : "Say whether this is an existing guest or a new one.");
       return;
@@ -527,6 +534,41 @@ export default function AdminCheckInsPage() {
       setWalkInError("Assign a room number to every room before checking in.");
       return;
     }
+    // Everything about to be saved, once more (owner, 2026-12-06): a wrong
+    // rate keyed here is billed every night of the stay.
+    if (!(await confirm({
+      title: "Check this guest in?",
+      question: "Check these details before the guest is checked in.",
+      summary: walkInSummary({
+        guestName: `${walkIn.guestFirstName} ${walkIn.guestLastName}`.trim(),
+        existing: walkIn.guestMode === "existing",
+        roomTypeName: selectedWalkInRoomType?.room_type_name,
+        roomNumbers: validRoomNumbers,
+        checkIn: walkInCheckInISO(),
+        checkOut: walkIn.checkOut,
+        nights: walkInNights,
+        rooms: Number(walkIn.roomsBooked || 1),
+        complementary: walkInEffectivelyComplementary,
+        roomRate: walkInRoomRate,
+        codeDiscount: walkInCodeDiscount,
+        breakfastRate: walkInBreakfastIncluded ? walkInBreakfastRate : 0,
+        perNight: walkInPerNightRate,
+        total: walkInTotal,
+        priceTotal: walkInPriceTotal,
+        rateNote: walkInBelowPrice ? walkIn.rateNote.trim() : "",
+        referralCode: (walkIn.affiliateCode || "").trim() && canUseReferralCodes() ? walkIn.affiliateCode.trim() : "",
+        ota: walkIn.ota,
+        otaAmount: walkInOtaAmount,
+        guestDue: walkInGuestDue,
+        credit: pickedGuestCredit,
+        payments: walkIn.paymentSplits,
+        paymentTax: walkInPaymentTaxAmount,
+        paymentDiscount: walkInPaymentDiscountAmount,
+        receiptNumber: walkIn.paymentReceiptNumber,
+      }),
+      details: ["The booking is made, the room assigned and the guest checked in, with any payment entered. The rate above is billed for every night of the stay."],
+      confirmLabel: "Yes, check them in",
+    }))) return;
     setWalkInProcessing(true);
     setWalkInError(null);
     // Concatenated into one string only at submit time, same as the public

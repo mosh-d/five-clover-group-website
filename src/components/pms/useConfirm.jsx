@@ -42,6 +42,7 @@ export default function useConfirm() {
     <Modal title={ask.title || "Please confirm"} onClose={() => answer(false)} size="sm" zIndex={ask.zIndex || 1200}>
       <ConfirmPanel
         question={ask.question}
+        summary={ask.summary || []}
         details={(ask.details || []).filter(Boolean)}
         confirmLabel={ask.confirmLabel || "Yes, go ahead"}
         busyLabel="Saving..."

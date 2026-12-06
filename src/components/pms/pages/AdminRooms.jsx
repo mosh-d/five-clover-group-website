@@ -19,7 +19,9 @@ import CleaningTag, { CLEANING_LABELS, isNotClean } from "@/components/pms/Clean
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import { makeRoomReady } from "@/lib/pms/api/housekeeping-api";
 import ManagerOnlyTag from "@/components/pms/ManagerOnlyTag";
-import { currentBranchId } from "@/lib/pms/session";
+import { currentBranchId, readPmsSession } from "@/lib/pms/session";
+import { BASE_PRICE_LABEL, checkPriceChange } from "@/lib/pms/roomPrice";
+import useConfirm from "@/components/pms/useConfirm";
 import { Tip } from "@/components/pms/Tip";
 import WebsiteFullyBooked, { FullyBookedTag } from "@/components/pms/rooms/WebsiteFullyBooked";
 import Select from "@/components/pms/Select";
@@ -210,7 +212,7 @@ function AddRoomModal({ onClose, onSuccess, onError }) {
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className={field.label}>Room Rate/Price *<Tip id="rooms.add.rate" /></label>
+            <label className={field.label}>{BASE_PRICE_LABEL} *<Tip id="rooms.add.rate" /></label>
             <input
               type="number"
               name="base_rate"
@@ -296,6 +298,10 @@ function ViewRoomModal({
 }) {
   const [priceInput, setPriceInput] = useState(String(room.base_rate ?? ""));
   const [breakfastPriceInput, setBreakfastPriceInput] = useState(String(room.breakfast_rate ?? "0"));
+  // The price as saved, for the "before" in the question (the room passed in
+  // isn't read again after a change).
+  const [savedPrice, setSavedPrice] = useState({ base_rate: room.base_rate, breakfast_rate: room.breakfast_rate });
+  const [confirm, confirmDialog] = useConfirm();
   const [capacityInput, setCapacityInput] = useState(
     String(room.max_capacity ?? "")
   );
@@ -385,6 +391,7 @@ function ViewRoomModal({
       setCapacityInput(String(freshData.max_capacity ?? ""));
       setPriceInput(String(freshData.base_rate ?? ""));
       setBreakfastPriceInput(String(freshData.breakfast_rate ?? "0"));
+      setSavedPrice({ base_rate: freshData.base_rate, breakfast_rate: freshData.breakfast_rate });
     }
   };
 
@@ -394,17 +401,13 @@ function ViewRoomModal({
       return;
     }
 
-    const newPrice = Number(priceInput);
-    if (isNaN(newPrice) || newPrice <= 0) {
-      onError("Please enter a valid price.");
+    const check = checkPriceChange(room.room_type_name, savedPrice, priceInput, breakfastPriceInput, readPmsSession()?.branch?.name);
+    if (check.error) {
+      onError(check.error);
       return;
     }
-
-    const newBreakfastPrice = Number(breakfastPriceInput);
-    if (isNaN(newBreakfastPrice) || newBreakfastPrice < 0) {
-      onError("Please enter a valid breakfast price.");
-      return;
-    }
+    if (!(await confirm(check.ask))) return;
+    const { newPrice, newBreakfast: newBreakfastPrice } = check;
 
     console.log(
       `AdminRooms: Updating price for room_type_id=${room.room_type_id} to ${newPrice} (breakfast ${newBreakfastPrice})`
@@ -815,7 +818,7 @@ function ViewRoomModal({
       {/* Editable: Base Price + Breakfast Price */}
       <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
         <div className="flex justify-between items-center gap-3">
-          <h3 className={page.sectionTitle}>Base Price (₦)<Tip id="rooms.view.basePrice" /></h3>
+          <h3 className={page.sectionTitle}>{BASE_PRICE_LABEL}<Tip id="rooms.view.basePrice" /></h3>
           {!canManage && <ManagerOnlyTag />}
         </div>
         {canManage ? (
@@ -1054,6 +1057,7 @@ function ViewRoomModal({
           }}
         />
       )}
+      {confirmDialog}
     </Modal>
   );
 }
@@ -1242,6 +1246,7 @@ export default function AdminRoomsPage() {
   const [inlinePriceEdits, setInlinePriceEdits] = useState({});
   const [inlineBreakfastPriceEdits, setInlineBreakfastPriceEdits] = useState({});
   const [updatingInlinePrice, setUpdatingInlinePrice] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   // WebSocket update lock - prevents editing during safety fetches
 
@@ -1408,17 +1413,19 @@ export default function AdminRoomsPage() {
       return;
     }
 
-    const newPrice = Number(inlinePriceEdits[room.room_type_id]);
-    if (isNaN(newPrice) || newPrice <= 0) {
-      showError("Please enter a valid price.");
+    const check = checkPriceChange(
+      room.room_type_name,
+      room,
+      inlinePriceEdits[room.room_type_id],
+      inlineBreakfastPriceEdits[room.room_type_id],
+      readPmsSession()?.branch?.name,
+    );
+    if (check.error) {
+      showError(check.error);
       return;
     }
-
-    const newBreakfastPrice = Number(inlineBreakfastPriceEdits[room.room_type_id]);
-    if (isNaN(newBreakfastPrice) || newBreakfastPrice < 0) {
-      showError("Please enter a valid breakfast price.");
-      return;
-    }
+    if (!(await confirm(check.ask))) return;
+    const { newPrice, newBreakfast: newBreakfastPrice } = check;
 
     console.log(
       `AdminRooms: [Inline] Updating price for room_type_id=${room.room_type_id} to ${newPrice} (breakfast ${newBreakfastPrice})`
@@ -1537,7 +1544,7 @@ export default function AdminRoomsPage() {
                           // staggered, each centred on its own).
                           <div className="mx-auto flex w-fit flex-col items-start! gap-2 text-left">
                             <div className="flex flex-col gap-1">
-                              <span className="text-lg text-[color:var(--text-color)]/68">Base Price</span>
+                              <span className="text-lg text-[color:var(--text-color)]/68">{BASE_PRICE_LABEL}</span>
                               <div className="flex items-center gap-2 flex-nowrap">
                                 <input
                                   type="number"
@@ -1578,7 +1585,7 @@ export default function AdminRoomsPage() {
                           </div>
                         ) : (
                           <div className="flex flex-col gap-1">
-                            <span>NGN {formatPrice(room.base_rate ?? 0)}</span>
+                            <span>{BASE_PRICE_LABEL}: NGN {formatPrice(room.base_rate ?? 0)}</span>
                             <span className="text-lg text-[color:var(--text-color)]/68">Breakfast: NGN {formatPrice(room.breakfast_rate ?? 0)}</span>
                           </div>
                         )}
@@ -1640,6 +1647,7 @@ export default function AdminRoomsPage() {
           onError={showError}
         />
       )}
+      {confirmDialog}
     </>
   );
 }

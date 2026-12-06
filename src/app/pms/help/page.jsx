@@ -34,7 +34,7 @@ export default function PmsHelpPage() {
         icon={IoHelpCircleOutline}
         tipId="help.page"
         title="Help & Workflow Guide"
-        description={<>What each page does and how it fits into the daily workflow. Jump to a section:<Tip id="help.jump" /></>}
+        description={<>What each page does, in plain words. Jump to a section:<Tip id="help.jump" /></>}
       />
 
       {/* The jump links stay pinned at the top of the page area as it

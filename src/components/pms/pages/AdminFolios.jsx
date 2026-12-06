@@ -1600,7 +1600,7 @@ export default function AdminFoliosPage() {
                             <span className="flex items-center gap-1 text-base text-[color:var(--text-color)]/60">
                               <span className="font-mono">{p.payment_reference}</span>
                               <CopyIconButton value={p.payment_reference} />
-                              {p.receipt_number && <>· Receipt #{p.receipt_number}</>} · {formatDate(p.payment_date)}
+                              {p.receipt_number && <>· Receipt #{p.receipt_number}</>} · {formatDateTime(p.payment_date)}
                             </span>
                           </div>
                           <span className="flex items-center gap-3 shrink-0">

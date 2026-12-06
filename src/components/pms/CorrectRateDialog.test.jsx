@@ -1,0 +1,85 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { PmsSessionContext } from "./PmsSessionContext";
+import CorrectRateDialog from "./CorrectRateDialog";
+import { previewRateCorrection, correctRate } from "@/lib/pms/api/reservations-pms-api";
+
+vi.mock("@/lib/pms/api/reservations-pms-api", () => ({
+  previewRateCorrection: vi.fn(),
+  correctRate: vi.fn(),
+}));
+
+const reservation = {
+  id: 1,
+  guest_name: "Ada Obi",
+  check_in: "2026-12-05T00:00:00.000Z",
+  check_out: "2026-12-06T00:00:00.000Z",
+  rooms_booked: 1,
+  total_rate: 43625,
+};
+
+const preview = {
+  old_room_rate: 38625,
+  new_room_rate: 43625,
+  breakfast_per_night: 5000,
+  old_total_rate: 43625,
+  new_total_rate: 48625,
+  balance_before: 0,
+  balance_after: 5000,
+  credit: 0,
+  posted: [{ date: "2026-12-05", label: "5 Dec 2026", old_amount: 38625, new_amount: 43625, difference: 5000 }],
+};
+
+const renderAs = (role) =>
+  render(
+    <PmsSessionContext.Provider value={{ role }}>
+      <CorrectRateDialog reservation={reservation} onClose={() => {}} onDone={() => {}} />
+    </PmsSessionContext.Provider>,
+  );
+
+const fillAndPreview = async () => {
+  fireEvent.change(screen.getByLabelText("New room rate a night"), { target: { value: "43625" } });
+  fireEvent.change(screen.getByPlaceholderText(/Keyed without breakfast/i), { target: { value: "Keyed wrong at check-in" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await waitFor(() => expect(previewRateCorrection).toHaveBeenCalledWith(1, 43625));
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  previewRateCorrection.mockResolvedValue(preview);
+  correctRate.mockResolvedValue({ ...preview, guest_name: "Ada Obi" });
+});
+
+describe("Correct the Rate", () => {
+  it("shows a manager the nights it will re-price, with no approval needed", async () => {
+    renderAs("manager");
+    expect(screen.queryByLabelText("Manager who approved this")).toBeNull();
+
+    await fillAndPreview();
+
+    expect(await screen.findByText("5 Dec 2026")).toBeTruthy();
+    expect(screen.getByText(/₦38,625\.00 →/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yes, correct the rate" }).disabled).toBe(false);
+  });
+
+  it("makes a receptionist name the manager who approved it", async () => {
+    renderAs("receptionist");
+    expect(screen.getByLabelText("Manager who approved this")).toBeTruthy();
+
+    await fillAndPreview();
+
+    const apply = screen.getByRole("button", { name: "Yes, correct the rate" });
+    expect(apply.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Manager who approved this"), { target: { value: "Bola Manager" } });
+    expect(screen.getByRole("button", { name: "Yes, correct the rate" }).disabled).toBe(false);
+
+    fireEvent.click(apply);
+    await waitFor(() =>
+      expect(correctRate).toHaveBeenCalledWith(1, {
+        new_room_rate: 43625,
+        reason: "Keyed wrong at check-in",
+        approved_by: "Bola Manager",
+      }),
+    );
+  });
+});

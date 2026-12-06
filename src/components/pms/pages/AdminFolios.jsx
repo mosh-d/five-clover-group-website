@@ -4,6 +4,7 @@
 // Carried over from the branch PMS's admin_pages/AdminFolios.jsx (2026-09-28).
 import { useDraft } from "@/lib/pms/drafts";
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "@/lib/pms/router";
@@ -19,6 +20,7 @@ import LoyaltyPanel from "@/components/pms/LoyaltyPanel";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
+import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
 import CopyIconButton from "@/components/pms/CopyIconButton";
 import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
@@ -167,6 +169,8 @@ export default function AdminFoliosPage() {
   const limit = 10;
 
   const [selectedFolio, setSelectedFolio] = useState(null);
+  // An in-house stay whose rate a manager is correcting (owner, 2026-12-06).
+  const [rateCorrectionFor, setRateCorrectionFor] = useState(null);
   // Which one is open is kept like a draft, so leaving the page and coming
   // back lands on it again (owner, 2026-12-02).
   const [keptFolioId, setKeptFolioId] = useDraft("dialog:folio", null);
@@ -298,8 +302,16 @@ export default function AdminFoliosPage() {
     }
   };
 
-  const closeFolioDetail = () => {
-    setSelectedFolio(null);
+  // A corrected rate re-prices the posted nights and moves the bill, so the
+  // open folio is re-read rather than left showing the old figures.
+  const handleRateCorrected = (result) => {
+    setRateCorrectionFor(null);
+    setSuccessMessage(`Rate corrected for ${result.guest_name}: ${money(result.old_room_rate)} → ${money(result.new_room_rate)} a room a night.`);
+    setTimeout(() => setSuccessMessage(""), 6000);
+    refreshSelectedFolio();
+  };
+
+  const closeFolioDetail = () => {    setSelectedFolio(null);
     setKeptFolioId(null);
     setItemForm(resetItemForm());
     setPaymentForm(emptyPaymentForm);
@@ -905,6 +917,7 @@ export default function AdminFoliosPage() {
                       <td className={table.td}>{money(f.total_received ?? f.amount_paid)}</td>
                       <td className={`${table.td} font-bold ${rowBalance(f) > 0 ? "text-red-500" : rowBalance(f) < 0 ? "text-green-600" : ""}`}>
                         {rowBalance(f) < 0 ? `Credit: ${money(Math.abs(rowBalance(f)))}` : money(rowBalance(f))}
+                        {rowBalance(f) > 0 && <div className="mt-1.5"><OwedOnTags folio={f} /></div>}
                         {/* A ₦0 balance still hides credit the hotel is
                             holding — surface it so the row isn't misread as
                             fully closed out. */}
@@ -941,6 +954,11 @@ export default function AdminFoliosPage() {
           footer={selectedFolio && (
             <>
               <button onClick={closeFolioDetail} className={btn.secondary}>Close</button>
+              {selectedFolio.reservation?.actual_check_in && !selectedFolio.reservation?.actual_check_out && selectedFolio.status !== "closed" && (
+                <button type="button" onClick={() => setRateCorrectionFor(selectedFolio.reservation)} className={btn.secondary}>
+                  Correct the Rate
+                </button>
+              )}
               {/* The guest is back (owner, 2026-11-30): a new walk-in on THIS
                   guest's account, picked already - never a second account -
                   and any credit they left moves onto the new stay. */}
@@ -1025,6 +1043,7 @@ export default function AdminFoliosPage() {
                   tip="folios.sum.balance"
                   value={hasOutstandingBalance ? money(owing) : "Settled"}
                   tone={hasOutstandingBalance ? "danger" : "success"}
+                  tags={hasOutstandingBalance ? <OwedOnTags folio={selectedFolio} /> : null}
                 />
               </div>
               {/* Each account apart (backend phase-103): what Room, F&B and
@@ -1785,6 +1804,13 @@ export default function AdminFoliosPage() {
           onClose={() => setTransactionReceipt(null)}
         />
       )}
+      {rateCorrectionFor && (
+        <CorrectRateDialog
+          reservation={rateCorrectionFor}
+          onClose={() => setRateCorrectionFor(null)}
+          onDone={handleRateCorrected}
+        />
+      )}
       {confirmDialog}
     </>
   );
@@ -1812,13 +1838,14 @@ function AccountStat({ account, value, owes }) {
   );
 }
 
-function SummaryStat({ label, value, tone, tip, note, noteTitle }) {
+function SummaryStat({ label, value, tone, tip, note, noteTitle, tags }) {
   const valueColor =
     tone === "danger" ? "text-red-600" : tone === "success" ? "text-green-700" : "text-[color:var(--black)]";
   return (
     <div className="bg-[color:var(--text-color)]/5 border-1 border-gray-200 rounded-lg px-5 py-4">
       <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68 mb-1">{label}{tip && <Tip id={tip} />}</p>
       <p className={`text-2xl font-bold ${valueColor} truncate`}>{value}</p>
+      {tags && <div className="mt-1.5">{tags}</div>}
       {note && <p className="text-xl font-semibold text-red-600 mt-1" title={noteTitle}>{note}</p>}
     </div>
   );

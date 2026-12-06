@@ -3,6 +3,7 @@
 
 // Carried over from the branch PMS's admin_pages/AdminLaundryGuestSales.jsx (2026-09-28).
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import { useState, useEffect } from "react";
 import { IoShirtOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
@@ -479,7 +480,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
                         <td className={`${table.td} ${table.stickyTd}`}><GuestName name={guestName} tags={f.guest_tags || f.reservation?.guest_tags} /></td>
                         <td className={table.td}>{f.folio_number}</td>
                         <td className={table.td}>{formatDate(f.reservation?.actual_check_out)}</td>
-                        <td className={`${table.td} font-bold ${laundryDue(f) > 0 ? "text-red-500" : ""}`}>{money(Math.max(laundryDue(f), 0))}</td>
+                        <td className={`${table.td} font-bold ${laundryDue(f) > 0 ? "text-red-500" : ""}`}>{money(Math.max(laundryDue(f), 0))}{laundryDue(f) > 0 && <span className="block mt-1"><OwedOnTags account={f.settles_by_account === false ? "whole" : "laundry"} /></span>}</td>
                         <td className={table.td}><StatusBadge status={laundryDue(f) > 0 ? "owing" : "paid"} /></td>
                         <td className={table.td}>
                           <button

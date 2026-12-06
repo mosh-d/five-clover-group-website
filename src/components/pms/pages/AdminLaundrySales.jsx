@@ -3,6 +3,7 @@
 
 // Carried over from the branch PMS's admin_pages/AdminLaundrySales.jsx (2026-09-28).
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import { useState, useEffect, useCallback } from "react";
 import { IoShirtOutline } from "react-icons/io5";
 import PageOrSection from "@/components/pms/PageOrSection";
@@ -330,7 +331,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
                         <td className={`${table.td} whitespace-nowrap`}>{formatDateTime(f.created_at)}</td>
                         <td className={table.td}>{money(f.total_amount)}</td>
                         <td className={table.td}>{money(f.amount_paid)}</td>
-                        <td className={`${table.td} font-bold ${Number(f.balance) > 0 ? "text-red-500" : ""}`}>{money(f.balance)}</td>
+                        <td className={`${table.td} font-bold ${Number(f.balance) > 0 ? "text-red-500" : ""}`}>{money(f.balance)}{Number(f.balance) > 0 && <span className="block mt-1"><OwedOnTags account="laundry" /></span>}</td>
                         <td className={`${table.td} hidden md:table-cell`}><StatusBadge status={f.payment_status} /></td>
                         <td className={table.td}>
                           <div className={table.actions}>

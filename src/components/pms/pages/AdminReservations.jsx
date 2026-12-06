@@ -4,6 +4,7 @@
 // Carried over from the branch PMS's admin_pages/AdminReservations.jsx (2026-09-28).
 import { useDraft } from "@/lib/pms/drafts";
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useNavigate } from "@/lib/pms/router";
@@ -1504,6 +1505,7 @@ export default function AdminReservationsPage() {
                     <span className="font-medium">
                       {reservationFolio.folio_number}
                       <span className="text-[color:var(--text-color)]/68 ml-3">Balance: {money(reservationFolio.balance)}</span>
+                      {Number(reservationFolio.owing ?? reservationFolio.balance) > 0 && <OwedOnTags folio={reservationFolio} className="ml-3" />}
                     </span>
                     <StatusBadge status={reservationFolio.status} />
                   </div>

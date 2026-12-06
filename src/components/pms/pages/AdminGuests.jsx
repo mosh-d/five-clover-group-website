@@ -3,6 +3,7 @@
 
 // Carried over from the branch PMS's admin_pages/AdminGuests.jsx (2026-09-28).
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from "@/lib/pms/router";
@@ -437,6 +438,7 @@ export default function AdminGuestsPage() {
                               Owing {money(g.outstanding_balance)}
                             </span>
                           )}
+                          {Number(g.outstanding_balance) > 0 && <OwedOnTags accounts={g.outstanding_by_account} />}
                         </div>
                       </td>
                       <td className={`${table.td} hidden md:table-cell`}>

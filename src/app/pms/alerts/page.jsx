@@ -26,6 +26,7 @@ import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import SectionHeading from "@/components/pms/SectionHeading";
 import TableScroll from "@/components/pms/TableScroll";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 
 const PAGE_SIZE = 10;
 
@@ -232,7 +233,8 @@ export default function PmsAlertsPage() {
         { head: "Folio #", wide: true, cell: (f) => f.folio_number },
         { head: "Checked Out", wide: true, cell: (f) => formatDate(f.reservation?.check_out) },
         // What is owed on any account (folio accounts, backend phase-103).
-        { head: "Balance Due", cell: (f) => <span className="font-bold text-red-600">{money(f.owing ?? f.balance)}</span> },
+        // And on which account, so the right desk follows it up (owner, 2026-12-06).
+        { head: "Balance Due", cell: (f) => <div className="flex flex-col items-center gap-1.5"><span className="font-bold text-red-600">{money(f.owing ?? f.balance)}</span><OwedOnTags folio={f} /></div> },
         { head: "Actions", cell: (f) => <div className={table.actions}>{view("Go to Folio", `/pms/folios?folio_id=${f.id}`, { kind: "balances", id: f.id, about: `${f.reservation?.guest_name || `folio ${f.folio_number}`}'s unpaid balance` })}</div> },
       ],
     },

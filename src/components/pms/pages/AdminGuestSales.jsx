@@ -4,6 +4,7 @@
 // Carried over from the branch PMS's admin_pages/AdminGuestSales.jsx (2026-09-28).
 import PreviousShiftTick, { previousShiftDay } from "@/components/pms/PreviousShiftTick";
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import { menuServiceCharge } from "@/lib/pms/serviceCharge";
 import { useState, useEffect } from "react";
 import { IoFastFoodOutline } from "react-icons/io5";
@@ -510,7 +511,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                           <td className={`${table.td} ${table.stickyTd}`}><GuestName name={guestName} tags={f.guest_tags || f.reservation?.guest_tags} /></td>
                           <td className={table.td}>{f.folio_number}</td>
                           <td className={table.td}>{formatDate(f.reservation?.actual_check_out)}</td>
-                          <td className={`${table.td} font-bold ${fnbDue(f) > 0 ? "text-red-500" : ""}`}>{money(Math.max(fnbDue(f), 0))}</td>
+                          <td className={`${table.td} font-bold ${fnbDue(f) > 0 ? "text-red-500" : ""}`}>{money(Math.max(fnbDue(f), 0))}{fnbDue(f) > 0 && <span className="block mt-1"><OwedOnTags account={f.settles_by_account === false ? "whole" : "fnb"} /></span>}</td>
                           <td className={table.td}><StatusBadge status={fnbDue(f) > 0 ? "owing" : "paid"} /></td>
                           <td className={table.td}>
                             <button

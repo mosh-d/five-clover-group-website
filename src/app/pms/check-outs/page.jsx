@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IoLogOutOutline } from "react-icons/io5";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import PageHeader from "@/components/pms/PageHeader";
 import Modal from "@/components/pms/Modal";
 import FilterBar, { DateField } from "@/components/pms/FilterBar";
@@ -138,9 +139,6 @@ export default function PmsCheckOutsPage() {
   // credit never hides unpaid F&B. The balance on an old-way folio.
   const folioDue = folio ? (folio.settles_by_account ? Number(folio.owing || 0) : Number(folio.balance)) : 0;
   const balanceDue = folio && folioDue > 0;
-  const owingAccounts = folio?.settles_by_account
-    ? [["Room", folio.room_due], ["F&B", folio.fnb_due], ["Laundry", folio.laundry_due]].filter(([, due]) => Number(due) > 0)
-    : [];
   const selectedDepartsEarly = selected && departsEarly(selected, todayISO());
 
   return (
@@ -240,9 +238,7 @@ export default function PmsCheckOutsPage() {
               <span className="font-bold">Folio Balance<Tip id="checkOuts.balance" /></span>
               <span className="font-bold text-2xl text-right">
                 {money(folioDue)}
-                {owingAccounts.length > 0 && (
-                  <span className="block text-base font-semibold">{owingAccounts.map(([label, due]) => `${label} ${money(due)}`).join(" · ")}</span>
-                )}
+                {balanceDue && <span className="block mt-1"><OwedOnTags folio={folio} /></span>}
               </span>
             </div>
           ) : (

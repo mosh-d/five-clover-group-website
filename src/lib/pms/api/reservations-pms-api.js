@@ -3,8 +3,7 @@
 // the PMS session (see http.js).
 import { http } from "../http";
 import { pmsDownload as downloadFile } from "../client";
-export const fetchReservations = async (params = {}) => {
-  const response = await http.get(`/api/reservations`, {
+export const fetchReservations = async (params = {}) => {  const response = await http.get(`/api/reservations`, {
     params,
   });
   return response.data;
@@ -220,6 +219,27 @@ export const extendStay = async (id, newCheckOut) => {
   const response = await http.post(
     `/api/reservations/${id}/extend-stay`,
     { new_check_out: newCheckOut },
+  );
+  return response.data;
+};
+
+// Correcting the rate of an in-house stay (owner, 2026-12-06): the room rate
+// it should have been, a room a night. The preview writes nothing; it returns
+// each posted night old and new, the new stay total, and what the bill will
+// owe (or keep as credit) before the desk says yes.
+export const previewRateCorrection = async (id, newRoomRate) => {
+  const response = await http.post(
+    `/api/reservations/${id}/rate-correction/preview`,
+    { new_room_rate: newRoomRate },
+  );
+  return response.data;
+};
+
+// A receptionist must send `approved_by`: an active manager of this hotel.
+export const correctRate = async (id, payload) => {
+  const response = await http.post(
+    `/api/reservations/${id}/rate-correction`,
+    payload,
   );
   return response.data;
 };

@@ -4,6 +4,7 @@
 // Carried over from the branch PMS's admin_pages/AdminInHouse.jsx (2026-09-28).
 import { useDraft } from "@/lib/pms/drafts";
 import useConfirm from "@/components/pms/useConfirm";
+import OwedOnTags from "@/components/pms/OwedOnTags";
 import Toast from "@/components/pms/Toast";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "@/lib/pms/router";
@@ -33,6 +34,7 @@ import { fetchRoomDetails } from "@/lib/pms/api/room-data";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import { hasPassedNoonCutoff, addDaysISO } from "@/lib/pms/dates";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
+import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
 
 import DateInput from "@/components/pms/DateInput";
 import { money, formatDate } from "@/lib/pms/format";
@@ -74,6 +76,7 @@ export default function AdminInHousePage() {
   const [roomTypeFilter, setRoomTypeFilter] = useDraft("filters:in-house:room-type", "all");
   const [showEarlyCheckoutConfirm, setShowEarlyCheckoutConfirm] = useState(false);
   const [earlyCheckoutError, setEarlyCheckoutError] = useState("");
+  const [showRateCorrection, setShowRateCorrection] = useState(false);
 
   // === Change Room Type ===
   const [roomTypeChoices, setRoomTypeChoices] = useState([]);
@@ -187,6 +190,7 @@ export default function AdminInHousePage() {
     setNewTypeRoomOptions(null);
     setNewTypeRoomSlots([""]);
     setRoomTypeChangeError(null);
+    setShowRateCorrection(false);
   };
 
   // A stay left open on the last visit opens again.
@@ -194,7 +198,24 @@ export default function AdminInHousePage() {
     if (keptStayId) queueMicrotask(() => openDetail({ id: keptStayId }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const balanceDue = folio && Number(folio.balance) > 0;
+  // What is owed on any account (phase-103): room credit never hides an
+  // unpaid F&B or laundry bill. The balance on an older folio.
+  const folioDue = folio ? (folio.settles_by_account && folio.owing != null ? Number(folio.owing) : Number(folio.balance)) : 0;
+  const balanceDue = folio && folioDue > 0;
+  const stayNights = selected
+    ? Math.max(1, Math.round((new Date(selected.check_out).getTime() - new Date(selected.check_in).getTime()) / 86400000))
+    : 1;
+  const nightlyRate = selected ? Number(selected.total_rate || 0) / stayNights / (Number(selected.rooms_booked) || 1) : 0;
+
+  // After a correction the stay's total and the bill have both changed:
+  // reopen the detail so the balance and the rate read the new figures.
+  const handleRateCorrected = (result) => {
+    setShowRateCorrection(false);
+    setSuccessMessage(`Rate corrected for ${result.guest_name}: ${money(result.old_room_rate)} → ${money(result.new_room_rate)} a room a night.`);
+    setTimeout(() => setSuccessMessage(""), 5000);
+    if (selected) openDetail({ id: selected.id });
+    loadList();
+  };
 
   const handleCheckOut = async () => {
     if (!selected) return;
@@ -535,7 +556,10 @@ export default function AdminInHousePage() {
               ) : folio ? (
                 <div className={`flex justify-between items-center text-xl px-5 py-4 rounded-lg border ${balanceDue ? "bg-red-50 border-red-200 text-red-700" : "bg-green-50 border-green-200 text-green-700"}`}>
                   <span className="font-bold">Folio Balance<Tip id="inHouse.balance" /></span>
-                  <span className="font-bold text-2xl">{money(folio.balance)}</span>
+                  <span className="font-bold text-2xl text-right">
+                    {money(balanceDue ? folioDue : folio.balance)}
+                    {balanceDue && <span className="block mt-1"><OwedOnTags folio={folio} /></span>}
+                  </span>
                 </div>
               ) : (
                 <p className="text-xl text-[color:var(--text-color)]/76">No folio found for this reservation.</p>
@@ -545,6 +569,19 @@ export default function AdminInHousePage() {
                   ⚠ Outstanding balance — consider settling payment before checkout.
                 </p>
               )}
+
+              <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
+                <h3 className={page.sectionTitle}>The Rate<Tip id="inHouse.rate" /></h3>
+                <p className="text-xl text-[color:var(--text-color)]/76">
+                  {money(nightlyRate)} a room a night, {stayNights} night{stayNights === 1 ? "" : "s"},{" "}
+                  {Number(selected.rooms_booked) || 1} room{Number(selected.rooms_booked) > 1 ? "s" : ""} — total{" "}
+                  {money(selected.total_rate)}.
+                  {selected.rate_note ? ` Below the price: “${selected.rate_note}”.` : ""}
+                </p>
+                <button type="button" onClick={() => setShowRateCorrection(true)} className={`${btn.secondary} self-start`}>
+                  Correct the Rate
+                </button>
+              </section>
 
               <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
                 <h3 className={page.sectionTitle}>Notes<Tip id="inHouse.notes" /></h3>
@@ -749,6 +786,13 @@ export default function AdminInHousePage() {
             back to availability. Use this only for guests who are actually leaving now.
           </p>
         </Modal>
+      )}
+      {showRateCorrection && selected && (
+        <CorrectRateDialog
+          reservation={selected}
+          onClose={() => setShowRateCorrection(false)}
+          onDone={handleRateCorrected}
+        />
       )}
       {confirmDialog}
     </>

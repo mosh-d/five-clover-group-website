@@ -1,6 +1,7 @@
 // JSON-LD schema generator functions
 
-import { SITE_CONFIG, HOTELS, SOCIAL_LINKS, LOGO_IMAGE } from './constants';
+import { SITE_CONFIG, SOCIAL_LINKS, LOGO_IMAGE } from './constants';
+import { BRANCHES, BRAND_NAMES } from '@/lib/branches';
 
 /**
  * Generate Organization schema
@@ -37,46 +38,41 @@ export function generateOrganizationSchema() {
 }
 
 /**
- * Generate Hotel/LocalBusiness schema
- * @param {Object} hotel - Hotel data from constants
+ * Generate Hotel schema for one of the group's branches. Only what is known:
+ * the branch's own name, address and telephone, and its site. No invented
+ * rating, price range or amenity list (owner, 2026-12-06: the old four
+ * placeholder hotels, with "123 Victoria Island" and "+234-XXX-XXX-XXXX",
+ * are gone).
+ * @param {Object} branch - one of BRANCHES (lib/branches.js)
  * @returns {Object} Hotel JSON-LD schema
  */
-export function generateHotelSchema(hotel) {
+export function generateHotelSchema(branch) {
+  const brandName = BRAND_NAMES[branch.brand] || 'Five Clover';
   return {
     '@context': 'https://schema.org',
     '@type': 'Hotel',
-    '@id': `${SITE_CONFIG.url}#${hotel.id}`,
-    name: hotel.name,
-    description: hotel.description,
-    image: `${SITE_CONFIG.url}${hotel.image}`,
+    '@id': `${branch.url}#hotel`,
+    name: branch.name,
+    description: `${brandName} hotel in Lagos, Nigeria.`,
+    url: branch.url,
+    telephone: branch.phone,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: hotel.address,
+      streetAddress: branch.address,
       addressLocality: 'Lagos',
       addressRegion: 'Lagos State',
       addressCountry: 'NG',
     },
-    telephone: hotel.phone,
-    priceRange: hotel.priceRange,
-    starRating: {
-      '@type': 'Rating',
-      ratingValue: hotel.rating,
-      bestRating: '5',
-    },
-    amenityFeature: hotel.amenities.map((amenity) => ({
-      '@type': 'LocationFeatureSpecification',
-      name: amenity,
-    })),
-    url: SITE_CONFIG.url,
+    brand: { '@type': 'Brand', name: brandName },
   };
 }
 
 /**
- * Generate multiple hotel schemas
+ * Generate a schema for every branch the group runs.
  * @returns {Array} Array of Hotel JSON-LD schemas
  */
 export function generateAllHotelsSchema() {
-  return HOTELS.map((hotel) => generateHotelSchema(hotel));
+  return BRANCHES.map((branch) => generateHotelSchema(branch));
 }
 
 /**

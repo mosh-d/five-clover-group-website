@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { TfiMapAlt } from "react-icons/tfi";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import FONTS from "@/utils/fonts";
+import { branchesOf } from "@/lib/branches";
 
 import fiveclover from "@/assets/home/reservation/fiveclover.webp";
 import ringruby from "@/assets/home/reservation/ringruby.webp";
@@ -16,6 +17,26 @@ import fivecloverlogo from "@/assets/home/reservation/logos/five-clover-logo.web
 import ringrubylogo from "@/assets/home/reservation/logos/ring-ruby-logo.webp";
 import caritaslogo from "@/assets/home/reservation/logos/caritas-logo.webp";
 import cordislogo from "@/assets/home/reservation/logos/cordis-logo.webp";
+
+// The Reserve cards' links: one real branch list (lib/branches.js), shared
+// with the Hotel structured data, so the page and its JSON-LD can't disagree.
+function BranchLinks({ brand, hoverClass }) {
+  const items = branchesOf(brand);
+  return items.map((branch, index) => (
+    <Fragment key={branch.id}>
+      <a
+        href={branch.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`p-[2rem] flex items-start hover:bg-black/70 ${hoverClass} hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg`}
+      >
+        <TfiMapAlt size="2rem" />
+        {branch.label}
+      </a>
+      {index < items.length - 1 && <hr className="w-full opacity-40" />}
+    </Fragment>
+  ));
+}
 
 export default function Reservation() {
   const [flippedCard, setFlippedCard] = useState(null);
@@ -88,35 +109,7 @@ export default function Reservation() {
                   />
                 </div>
                 <div className="w-full px-[4rem] flex flex-col items-center">
-                  <a
-                    href="https://www.monastery.fivecloverhotels.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:bg-black/70 hover:text-[var(--emphasis)] hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Monastery Road
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.abijo.fivecloverhotels.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:bg-black/70 hover:text-[var(--emphasis)] hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Abijo, GRA
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.ilupeju.fivecloverhotels.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:bg-black/70 hover:text-[var(--emphasis)] hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Ilupeju
-                  </a>
+                  <BranchLinks brand="fc" hoverClass="hover:text-[var(--emphasis)]" />
                 </div>
                 <p
                   className="text-2xl hidden max-lg:block absolute bottom-0 self-end p-[1.6rem] w-full text-center"
@@ -187,55 +180,7 @@ export default function Reservation() {
                   />
                 </div>
                 <div className="w-full px-[4rem] flex flex-col items-center">
-                  <a
-                    href="https://www.bateye.ringrubyhotel.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--ringruby)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Bateye
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.unitedestate.ringrubyhotel.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--ringruby)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    United Estate
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.eso.ringrubyhotel.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--ringruby)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Eso close, ikeja GRA
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.oduduwa.ringrubyhotel.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--ringruby)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Oduduwa way, ikeja GRA
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.valuecounty.ringrubyhotel.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--ringruby)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Value County
-                  </a>
+                  <BranchLinks brand="rr" hoverClass="hover:text-[var(--ringruby)]" />
                 </div>
                 <p
                   className="text-2xl hidden max-lg:block absolute bottom-0 self-end p-[1.6rem] w-full text-center"
@@ -306,45 +251,7 @@ export default function Reservation() {
                   />
                 </div>
                 <div className="w-full px-[4rem] flex flex-col items-center">
-                  <a
-                    href="https://www.igbobi.caritasinn.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--caritas)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Igbobi
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.ilasan.caritasinn.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--caritas)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Ilasan
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.lekki.caritasinn.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--caritas)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Lekki, Phase 1
-                  </a>
-                  <hr className="w-full opacity-40" />
-                  <a
-                    href="https://www.yaba.caritasinn.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-[2rem] flex items-start hover:text-[var(--caritas)] hover:bg-black/70 hover:transition-all hover:animate-[pulse_1s_infinite] gap-[1rem] justify-center w-full text-center text-lg"
-                  >
-                    <TfiMapAlt size="2rem" />
-                    Yaba
-                  </a>
+                  <BranchLinks brand="ci" hoverClass="hover:text-[var(--caritas)]" />
                 </div>
                 <p
                   className="text-2xl hidden max-lg:block absolute bottom-0 self-end p-[1.6rem] w-full text-center"

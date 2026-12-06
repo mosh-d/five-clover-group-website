@@ -6,7 +6,7 @@ import {
   generateArticleSchema,
   generateBreadcrumbSchema,
 } from '@/lib/seo/structured-data';
-import { HOTELS } from '@/lib/seo/constants';
+import { BRANCHES } from '@/lib/branches';
 
 describe('Structured Data Generation', () => {
   describe('Organization Schema', () => {
@@ -50,7 +50,7 @@ describe('Structured Data Generation', () => {
 
   describe('Hotel Schema', () => {
     it('should generate valid Hotel schema for a single hotel', () => {
-      const hotel = HOTELS[0];
+      const hotel = BRANCHES[0];
       const schema = generateHotelSchema(hotel);
 
       expect(schema['@context']).toBe('https://schema.org');
@@ -60,7 +60,7 @@ describe('Structured Data Generation', () => {
     });
 
     it('should include address information', () => {
-      const hotel = HOTELS[0];
+      const hotel = BRANCHES[0];
       const schema = generateHotelSchema(hotel);
 
       expect(schema.address).toBeDefined();
@@ -70,23 +70,20 @@ describe('Structured Data Generation', () => {
       expect(schema.address.addressCountry).toBe('NG');
     });
 
-    it('should include contact and pricing information', () => {
-      const hotel = HOTELS[0];
+    it('should include contact information, and no invented pricing or rating', () => {
+      const hotel = BRANCHES[0];
       const schema = generateHotelSchema(hotel);
 
-      expect(schema.telephone).toBeDefined();
-      expect(schema.priceRange).toBeDefined();
+      expect(schema.telephone).toBe(hotel.phone);
+      expect(schema.priceRange).toBeUndefined();
+      expect(schema.starRating).toBeUndefined();
     });
 
-    it('should include rating if available', () => {
-      const hotel = HOTELS[0];
-      const schema = generateHotelSchema(hotel);
-
-      if (hotel.rating) {
-        expect(schema.starRating).toBeDefined();
-        expect(schema.starRating['@type']).toBe('Rating');
-        expect(schema.starRating.ratingValue).toBeDefined();
-      }
+    it('should describe only real branches, with no placeholder contact details', () => {
+      generateAllHotelsSchema().forEach((schema) => {
+        expect(schema.telephone).toMatch(/^\+234\d+$/);
+        expect(schema.address.streetAddress).not.toMatch(/XXX|123 Victoria|456 Ikeja|789 Lekki|321 Surulere/);
+      });
     });
   });
 
@@ -95,7 +92,7 @@ describe('Structured Data Generation', () => {
       const schemas = generateAllHotelsSchema();
 
       expect(Array.isArray(schemas)).toBe(true);
-      expect(schemas.length).toBe(HOTELS.length);
+      expect(schemas.length).toBe(BRANCHES.length);
     });
 
     it('should have valid schema for each hotel', () => {
@@ -212,7 +209,7 @@ describe('Structured Data Generation', () => {
   describe('Schema Validation', () => {
     it('should generate valid JSON-LD that can be stringified', () => {
       const orgSchema = generateOrganizationSchema();
-      const hotelSchema = generateHotelSchema(HOTELS[0]);
+      const hotelSchema = generateHotelSchema(BRANCHES[0]);
       const breadcrumbSchema = generateBreadcrumbSchema([{ name: 'Home', url: '/' }]);
 
       expect(() => JSON.stringify(orgSchema)).not.toThrow();

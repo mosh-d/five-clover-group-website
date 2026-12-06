@@ -7,55 +7,10 @@ export const SITE_CONFIG = {
   locale: 'en_NG',
   twitter: '@fivecloverhotels',
   email: 'info@fivecloverhotels.com',
-  phone: '+234-XXX-XXX-XXXX',
+  // The number the group site prints (Footer and Contact), so the structured
+  // data no longer advertises a placeholder.
+  phone: '+2349115638526',
 };
-
-export const HOTELS = [
-  {
-    id: 'five-clover',
-    name: 'Five Clover Hotel',
-    description: 'Luxury accommodation in the heart of Lagos with world-class amenities and exceptional service',
-    address: '123 Victoria Island, Lagos, Nigeria',
-    phone: '+234-XXX-XXX-XXXX',
-    priceRange: '$$$',
-    rating: 4.5,
-    image: '/hotels/five-clover.jpg',
-    amenities: ['Free WiFi', 'Restaurant', 'Pool', 'Gym', 'Spa'],
-  },
-  {
-    id: 'caritas-inn',
-    name: 'Caritas Inn',
-    description: 'Comfortable and affordable hotel with modern facilities and warm hospitality',
-    address: '456 Ikeja, Lagos, Nigeria',
-    phone: '+234-XXX-XXX-XXXX',
-    priceRange: '$$',
-    rating: 4.2,
-    image: '/hotels/caritas-inn.jpg',
-    amenities: ['Free WiFi', 'Restaurant', 'Conference Room', 'Parking'],
-  },
-  {
-    id: 'ring-ruby',
-    name: 'Ring Ruby Hotel',
-    description: 'Boutique hotel offering personalized service and elegant accommodations',
-    address: '789 Lekki, Lagos, Nigeria',
-    phone: '+234-XXX-XXX-XXXX',
-    priceRange: '$$$',
-    rating: 4.4,
-    image: '/hotels/ring-ruby.jpg',
-    amenities: ['Free WiFi', 'Restaurant', 'Bar', 'Pool', 'Business Center'],
-  },
-  {
-    id: 'the-cordis',
-    name: 'The Cordis Hotel',
-    description: 'Contemporary hotel with sophisticated design and premium amenities',
-    address: '321 Surulere, Lagos, Nigeria',
-    phone: '+234-XXX-XXX-XXXX',
-    priceRange: '$$',
-    rating: 4.3,
-    image: '/hotels/the-cordis.jpg',
-    amenities: ['Free WiFi', 'Restaurant', 'Gym', 'Meeting Rooms', 'Parking'],
-  },
-];
 
 export const SEO_KEYWORDS = {
   homepage: [

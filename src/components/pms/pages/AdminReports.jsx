@@ -1174,10 +1174,12 @@ function AccommodationReportTab({ shift }) {
           </ReportSection>
 
           {/* One figure: the Manifest Total, advance money taken today
-              (Reservation) and old debt paid off today (Debt Recovery),
-              added together (owner, 2026-09-18). */}
-          <ReportSection report title="Grand Total" subtitle="Manifest Total + Reservation Total + Debt Recovery Total" tip="reports.acc.grand">
-            <TotalLine label="Manifest + Reservation + Debt Recovery" amount={data.grand_total} emphasis tip="reports.acc.grandLine" />
+              (Reservation), old debt paid off today (Debt Recovery) and the
+              laundry money taken today, added together (owner, 2026-09-18;
+              laundry 2026-12-06, as the desk's paper chart adds it). */}
+          <ReportSection report title="Grand Total" subtitle="Manifest Total + Reservation Total + Debt Recovery Total + Laundry Payments" tip="reports.acc.grand">
+            <TotalLine label="Laundry Payments" amount={data.laundry_payments_total || 0} tip="reports.acc.laundryPayments" />
+            <TotalLine label="Manifest + Reservation + Debt Recovery + Laundry" amount={data.grand_total} emphasis tip="reports.acc.grandLine" />
           </ReportSection>
 
           {/* Notes: everything charged today that is neither a room night nor

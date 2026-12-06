@@ -25,6 +25,7 @@ import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import PhoneInput from "@/components/pms/PhoneInput";
+import ExistingGuestWarning, { useExistingGuestMatch } from "@/components/pms/ExistingGuestMatch";
 import { formatPhone, parsePhone } from "@/lib/pms/phone-format";
 import {
   checkInReservation,
@@ -352,21 +353,14 @@ export default function AdminCheckInsPage() {
   }, [walkIn.guestId]);
   const pickedGuestCredit = walkInCredit && walkInCredit.guestId === walkIn.guestId ? walkInCredit.total : 0;
 
-  // New Guest: a phone that already belongs to someone is that someone - the
-  // booking would land on their account anyway, so the desk is told who.
-  const [phoneOwner, setPhoneOwner] = useState(null);
-  useEffect(() => {
-    const phone = walkIn.phone.trim();
-    if (walkIn.guestMode !== "new" || parsePhone(phone).national.length < 7) return undefined;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      fetchGuests({ search: phone, limit: 1 })
-        .then((data) => { if (!cancelled) setPhoneOwner({ phone, guest: data?.data?.[0] || null }); })
-        .catch(() => { if (!cancelled) setPhoneOwner(null); });
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [walkIn.phone, walkIn.guestMode]);
-  const newGuestPhoneTaken = walkIn.guestMode === "new" && phoneOwner?.phone === walkIn.phone.trim() ? phoneOwner.guest : null;
+  // New Guest: a phone or whole name that is already an existing guest's
+  // (see ExistingGuestMatch) - one click picks that account instead.
+  const walkInExisting = useExistingGuestMatch({
+    active: walkIn.guestMode === "new",
+    firstName: walkIn.guestFirstName,
+    lastName: walkIn.guestLastName,
+    phone: walkIn.phone,
+  });
 
 
   // Shared by the name row and the phone/email row below — same dropdown,
@@ -1262,7 +1256,7 @@ export default function AdminCheckInsPage() {
                   )}
 
                   {walkIn.guestMode === "existing" && walkIn.guestId && (
-                    <div className="rounded-xl border border-(--accent-2) bg-white px-5 py-4 flex flex-wrap items-start justify-between gap-4">
+                    <div className="rounded-xl border border-(--accent-2) bg-(--card) px-5 py-4 flex flex-wrap items-start justify-between gap-4">
                       <div className="flex flex-col gap-1">
                         <span className="text-2xl font-bold text-(--black)">
                           {walkIn.guestFirstName} {walkIn.guestLastName}
@@ -1371,16 +1365,7 @@ export default function AdminCheckInsPage() {
                     </div>
                     {(walkInActiveGuestField === "phone" || walkInActiveGuestField === "email") && walkInGuestMatches.length > 0 && renderWalkInGuestMatches()}
                   </div>
-                  {newGuestPhoneTaken && (
-                    <div className="flex flex-wrap items-center gap-3 text-xl text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-4 py-3">
-                      <span>
-                        This phone already belongs to <strong>{newGuestPhoneTaken.first_name} {newGuestPhoneTaken.last_name}</strong>, so the stay would go on their account.
-                      </span>
-                      <button type="button" onClick={() => selectWalkInGuestMatch(newGuestPhoneTaken)} className={btn.rowPrimary}>
-                        Use {newGuestPhoneTaken.first_name}
-                      </button>
-                    </div>
-                  )}
+                  <ExistingGuestWarning {...walkInExisting} onUse={selectWalkInGuestMatch} what="stay" />
                   </>)}
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>
@@ -1914,21 +1899,14 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   }, [form.guestId]);
   const pickedGuestCredit = pickedCredit && pickedCredit.guestId === form.guestId ? pickedCredit.total : 0;
 
-  // New Guest: a phone that already belongs to someone is that someone - the
-  // booking would land on their account anyway, so the desk is told who.
-  const [phoneOwner, setPhoneOwner] = useState(null);
-  useEffect(() => {
-    const phone = form.phone.trim();
-    if (form.guestMode !== "new" || parsePhone(phone).national.length < 7) return undefined;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      fetchGuests({ search: phone, limit: 1 })
-        .then((data) => { if (!cancelled) setPhoneOwner({ phone, guest: data?.data?.[0] || null }); })
-        .catch(() => { if (!cancelled) setPhoneOwner(null); });
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [form.phone, form.guestMode]);
-  const newGuestPhoneTaken = form.guestMode === "new" && phoneOwner?.phone === form.phone.trim() ? phoneOwner.guest : null;
+  // New Guest: a phone or whole name that is already an existing guest's
+  // (see ExistingGuestMatch) - one click picks that account instead.
+  const existing = useExistingGuestMatch({
+    active: form.guestMode === "new",
+    firstName: form.guestFirstName,
+    lastName: form.guestLastName,
+    phone: form.phone,
+  });
 
   // Same dropdown under whichever row is active, matching the Walk-In tab.
   const renderGuestMatches = () => (
@@ -2202,7 +2180,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         )}
 
         {form.guestMode === "existing" && form.guestId && (
-          <div className="rounded-xl border border-(--accent-2) bg-white px-5 py-4 flex flex-wrap items-start justify-between gap-4">
+          <div className="rounded-xl border border-(--accent-2) bg-(--card) px-5 py-4 flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <span className="text-2xl font-bold text-(--black)">{form.guestFirstName} {form.guestLastName}</span>
               <span className="text-xl text-(--text-color)/76">
@@ -2261,16 +2239,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           </div>
           {(activeGuestField === "phone" || activeGuestField === "email") && guestMatches.length > 0 && renderGuestMatches()}
         </div>
-        {newGuestPhoneTaken && (
-          <div className="flex flex-wrap items-center gap-3 text-xl text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-4 py-3">
-            <span>
-              This phone already belongs to <strong>{newGuestPhoneTaken.first_name} {newGuestPhoneTaken.last_name}</strong>, so the booking would go on their account.
-            </span>
-            <button type="button" onClick={() => selectGuestMatch(newGuestPhoneTaken)} className={btn.rowPrimary}>
-              Use {newGuestPhoneTaken.first_name}
-            </button>
-          </div>
-        )}
+        <ExistingGuestWarning {...existing} onUse={selectGuestMatch} what="booking" />
         </>)}
 
         {/* The two dates share a row - half each - and Rooms takes the next

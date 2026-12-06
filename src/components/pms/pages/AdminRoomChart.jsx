@@ -327,7 +327,7 @@ export default function AdminRoomChartPage() {
                   i < DAYS_VISIBLE - 1 ? 'border-r' : ''
                 } border-(--accent-2) ${
                   isoDate(d) === businessDateISO() ?
-                    'bg-[color-mix(in_srgb,var(--emphasis)_12%,white)] text-[color:var(--emphasis)]'
+                    'bg-[color-mix(in_srgb,var(--emphasis)_12%,var(--card))] text-[color:var(--emphasis)]'
                   : 'bg-(--card) text-[color:var(--text-color)]/76'
                 }`}
               >
@@ -345,7 +345,7 @@ export default function AdminRoomChartPage() {
                 // MEASURED height (see dateRowHeight above), not a guess.
                 <div
                   key={row.key}
-                  className='col-span-full sticky z-20 bg-[color-mix(in_srgb,var(--text-color)_5%,white)] py-3 text-2xl font-bold text-[color:var(--black)] border-b border-(--accent-2)'
+                  className='col-span-full sticky z-20 bg-[color-mix(in_srgb,var(--text-color)_5%,var(--card))] py-3 text-2xl font-bold text-[color:var(--black)] border-b border-(--accent-2)'
                   style={{ top: dateRowHeight }}
                 >
                   {/* Pinned to the left edge too (owner, 2026-11-06): the row

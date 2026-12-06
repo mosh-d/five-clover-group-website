@@ -1717,7 +1717,7 @@ function OtaNightsFields({ value, onChange, minDate, maxDate }) {
   const firstEnd = value.start ? addDaysISO(value.start, 1) : minDate ? addDaysISO(minDate, 1) : undefined;
   const problem = on && value.start && value.end ? otaRangeProblem(value) : "";
   return (
-    <div className="flex flex-col gap-4 rounded-xl border-2 border-[color-mix(in_srgb,var(--emphasis)_35%,white)] bg-[color-mix(in_srgb,var(--emphasis)_7%,white)] p-6">
+    <div className="flex flex-col gap-4 rounded-xl border-2 border-[color-mix(in_srgb,var(--emphasis)_35%,var(--card))] bg-[color-mix(in_srgb,var(--emphasis)_7%,var(--card))] p-6">
       <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68"><AbbrLabel term="OTA" label="OTA-paid nights" /></p>
       <label className="flex items-start gap-3 cursor-pointer">
         <input

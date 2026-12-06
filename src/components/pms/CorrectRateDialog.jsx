@@ -6,7 +6,7 @@ import { btn, field, table } from "./ui";
 import { Tip } from "./Tip";
 import { money } from "@/lib/pms/format";
 import { usePmsSession } from "./PmsSessionContext";
-import MoneyInput from "./MoneyInput";
+import MoneyInput, { formatMoneyInput } from "./MoneyInput";
 import { previewRateCorrection, correctRate } from "@/lib/pms/api/reservations-pms-api";
 
 // "Correct the Rate" - an in-house stay was keyed at the wrong room rate and
@@ -27,7 +27,18 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
   const rooms = Math.max(1, Number(reservation.rooms_booked) || 1);
   const nowPerNight = Number(reservation.total_rate || 0) / nights / rooms;
 
+  // What this stay pays for breakfast now. The room type's price unless the
+  // stay has its own (backend phase-117); a room-only stay has none.
+  const roomTypeBreakfast = Number(reservation.room_type?.breakfast_rate || 0);
+  const currentBreakfast = reservation.without_breakfast
+    ? 0
+    : Number(reservation.breakfast_rate_override ?? roomTypeBreakfast) || 0;
+  const hasBreakfast = !reservation.without_breakfast && currentBreakfast > 0;
+  // The room's own price tonight, for the field's placeholder.
+  const roomOnlyTonight = Math.max(nowPerNight - (hasBreakfast ? currentBreakfast : 0), 0);
+
   const [newRate, setNewRate] = useState("");
+  const [newBreakfast, setNewBreakfast] = useState(hasBreakfast ? String(currentBreakfast) : "");
   const [reason, setReason] = useState("");
   const [managerApproved, setManagerApproved] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -35,21 +46,26 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
 
-  // A new rate makes the old preview wrong; the reason and approval don't
+  // A new price makes the old preview wrong; the reason and approval don't
   // change the figures.
   const changeRate = (value) => {
     setNewRate(value);
     setPreview(null);
   };
+  const changeBreakfast = (value) => {
+    setNewBreakfast(value);
+    setPreview(null);
+  };
 
   const rate = Number(newRate);
   const ready = newRate !== "" && Number.isFinite(rate) && rate >= 0 && reason.trim().length >= 3;
+  const breakfastForServer = hasBreakfast && newBreakfast !== "" ? Number(newBreakfast) : undefined;
 
   const runPreview = async () => {
     setError("");
     setPreviewing(true);
     try {
-      setPreview(await previewRateCorrection(reservation.id, rate));
+      setPreview(await previewRateCorrection(reservation.id, rate, breakfastForServer));
     } catch (err) {
       setPreview(null);
       setError(message(err, "Could not work out the new bill."));
@@ -64,6 +80,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
     try {
       const result = await correctRate(reservation.id, {
         new_room_rate: rate,
+        ...(breakfastForServer !== undefined ? { new_breakfast_rate: breakfastForServer } : {}),
         reason: reason.trim(),
         ...(needsApproval ? { manager_approved: true } : {}),
       });
@@ -115,7 +132,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
 
         <div className="flex flex-wrap gap-x-10 gap-y-2 text-xl">
           <span>
-            Now: <strong>{money(nowPerNight)}</strong> a room a night (room and breakfast), total{" "}
+            Now: <strong>{money(nowPerNight)}</strong> a room a night ({hasBreakfast ? "room and breakfast" : "room only"}), total{" "}
             <strong>{money(reservation.total_rate)}</strong>.
           </span>
         </div>
@@ -127,14 +144,33 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
           <MoneyInput
             value={newRate}
             onChange={changeRate}
-            placeholder={String(Math.round(nowPerNight))}
+            placeholder={formatMoneyInput(String(Math.round(roomOnlyTonight)))}
             className={`${field.input} max-w-xs`}
             aria-label="New room rate a night"
           />
           <span className={field.hint}>
-            The room only. Breakfast is added exactly as the stay has it, so the new total is this plus the breakfast price, per room, per night.
+            The room only. Breakfast is added as this stay has it, so the new total is this plus the breakfast price, per room, per
+            night.
           </span>
         </label>
+
+        {hasBreakfast && (
+          <label className="flex flex-col gap-2">
+            <span className={field.label}>
+              Breakfast price a room a night<Tip id="inHouse.rate.breakfast" />
+            </span>
+            <MoneyInput
+              value={newBreakfast}
+              onChange={changeBreakfast}
+              className={`${field.input} max-w-xs`}
+              aria-label="Breakfast price a room a night"
+            />
+            <span className={field.hint}>
+              What this stay pays for breakfast, a room a night, for every night. The room type&apos;s price for other bookings stays as
+              it is; leave it here to keep the current price.
+            </span>
+          </label>
+        )}
 
         <label className="flex flex-col gap-2">
           <span className={field.label}>
@@ -176,8 +212,15 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
           <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-5">
             <h3 className="text-2xl font-bold">What this does</h3>
             <p className="text-xl">
-              {money(preview.old_room_rate)} → <strong>{money(preview.new_room_rate)}</strong> a room a night. The stay&apos;s total
-              goes from {money(preview.old_total_rate)} to <strong>{money(preview.new_total_rate)}</strong>.
+              Room {money(preview.old_room_rate)} → <strong>{money(preview.new_room_rate)}</strong> a room a night.
+              {preview.breakfast_changed && (
+                <>
+                  {" "}Breakfast {money(preview.old_breakfast_rate)} → <strong>{money(preview.new_breakfast_rate)}</strong> a room a
+                  night.
+                </>
+              )}{" "}
+              The stay&apos;s total goes from {money(preview.old_total_rate)} to{" "}
+              <strong>{money(preview.new_total_rate)}</strong>.
             </p>
 
             {preview.posted.length > 0 ? (
@@ -185,6 +228,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
                 <table className={table.el}>
                   <thead>
                     <tr className={table.headRow}>
+                      <th className={table.th}>Line</th>
                       <th className={table.th}>Night</th>
                       <th className={table.th}>Posted</th>
                       <th className={table.th}>New</th>
@@ -193,7 +237,8 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
                   </thead>
                   <tbody>
                     {preview.posted.map((line) => (
-                      <tr key={line.date || line.label}>
+                      <tr key={`${line.kind}-${line.date || line.label}`}>
+                        <td className={table.td}>{line.kind === "breakfast" ? "Breakfast" : "Room"}</td>
                         <td className={table.td}>{line.label || "—"}</td>
                         <td className={table.td}>{money(line.old_amount)}</td>
                         <td className={table.td}>{money(line.new_amount)}</td>

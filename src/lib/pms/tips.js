@@ -568,7 +568,8 @@ export const TIPS = {
   "inHouse.changeRoomType": "Move the guest to a different room type. Nights already billed keep their rate; nights from here on bill at the new type's rate.",
   "inHouse.extendStay": "Pick a later check-out date to keep the guest longer. The extra nights are billed at the stay's own rate.",
   "inHouse.rate": "What the stay is charged a night and in total. Correct it when the wrong room rate was keyed at check-in.",
-  "inHouse.rate.newRate": "The room's own price a night, without breakfast. Breakfast is added exactly as the stay has it, so the new total is this plus the breakfast price per room per night.",
+  "inHouse.rate.newRate": "The room's own price a night, without breakfast. Breakfast is added as this stay has it, so the new total is this plus the breakfast price per room per night.",
+  "inHouse.rate.breakfast": "What this stay pays for breakfast, a room a night, for every night. Changing it here does not change the room type's price for other bookings.",
   "inHouse.rate.reason": "Why the rate changes. It is recorded word for word in the Audit Trail.",
   "inHouse.rate.approval": "A receptionist needs a manager's approval: tick this once the manager has agreed to the new rate. The tick is recorded with the change.",
   // ---- Rooms

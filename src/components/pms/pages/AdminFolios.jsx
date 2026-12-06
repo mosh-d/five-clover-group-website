@@ -1455,14 +1455,25 @@ export default function AdminFoliosPage() {
                         key={item.id}
                         className="flex justify-between items-start gap-4 bg-[color:var(--text-color)]/3 rounded-lg px-5 py-3 text-xl"
                       >
-                        <span className="capitalize min-w-0 break-words">
-                          {item.description}
-                          <span className="text-[color:var(--text-color)]/68 ml-2">({CHARGE_TYPE_LABELS[item.item_type] || item.item_type}{chargedToRoom(item) ? ", charged to room" : byAccount && (item.item_type === "adjustment" || item.item_type === "correction") ? `, ${ACCOUNT_LABELS[item.account] || "Room"}` : ""})</span>
-                          {item.bill_no && <span className="text-[color:var(--text-color)]/68 ml-2">· Bill No {item.bill_no}</span>}
-                          {Number(item.service_charge) > 0 && <span className="text-[color:var(--text-color)]/68 ml-2">· Service Charge {money(item.service_charge)}</span>}
-                          {(item.is_manager || item.is_complementary) && (
-                            <span className="ml-2"><StatusBadge status={item.is_manager ? "manager" : "complementary"} /></span>
-                          )}
+                        <span className="min-w-0 break-words">
+                          <span className="capitalize">
+                            {item.description}
+                            <span className="text-[color:var(--text-color)]/68 ml-2">({CHARGE_TYPE_LABELS[item.item_type] || item.item_type}{chargedToRoom(item) ? ", charged to room" : byAccount && (item.item_type === "adjustment" || item.item_type === "correction") ? `, ${ACCOUNT_LABELS[item.account] || "Room"}` : ""})</span>
+                            {item.bill_no && <span className="text-[color:var(--text-color)]/68 ml-2">· Bill No {item.bill_no}</span>}
+                            {Number(item.service_charge) > 0 && <span className="text-[color:var(--text-color)]/68 ml-2">· Service Charge {money(item.service_charge)}</span>}
+                            {(item.is_manager || item.is_complementary) && (
+                              <span className="ml-2"><StatusBadge status={item.is_manager ? "manager" : "complementary"} /></span>
+                            )}
+                          </span>
+                          {/* When the line was actually rung up (owner, 2026-12-06):
+                              the posting time, not the business day it belongs to. */}
+                          <span className="block text-base text-[color:var(--text-color)]/60 mt-1">
+                            {item.created_at
+                              ? formatDateTime(item.created_at)
+                              : item.date
+                                ? formatDateTime(item.date)
+                                : "Date not recorded"}
+                          </span>
                         </span>
                         <span className="flex items-center gap-3 shrink-0">
                           <StatusBadge status={chargeSettlement.get(item.id)} />

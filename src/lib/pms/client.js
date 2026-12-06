@@ -54,20 +54,32 @@ const withQuery = (path, query) => {
 // A new access token from the refresh token (a week's life). One refresh at
 // a time, however many requests hit a 401 together. "renewed", "refused"
 // (the server said no) or "unreachable" (no answer - the session is kept).
+//
+// A renewal that comes back after the session was replaced - a branch switch
+// or a sign-in, here or in another tab - is thrown away, never stored over the
+// newer one (2026-12-06: on 5 Dec a late renewal put an Ilasan session back
+// a moment after a switch to Ringruby Sangotedo; the screen said Ringruby and
+// every request went to Ilasan, which is how Ilasan's breakfast became N0).
+// A refusal of the old token in that case isn't the end of the session
+// either: the newer one stands, so the request is retried with it.
 let refreshing = null;
 export function renewSession() {
   const refreshToken = getPmsRefreshToken();
   if (!refreshToken) return Promise.resolve("refused");
   if (!refreshing) {
+    const replaced = () => getPmsRefreshToken() !== refreshToken && Boolean(getPmsRefreshToken());
     refreshing = fetch(`${API_BASE_URL}/api/users/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),
     })
       .then(async (res) => {
+        if (replaced()) return "renewed";
         if (REFUSED.has(res.status)) return "refused";
         if (!res.ok) return "unreachable";
-        storePmsSession(await res.json());
+        const data = await res.json();
+        if (replaced()) return "renewed";
+        storePmsSession(data);
         return "renewed";
       })
       .catch(() => "unreachable")
@@ -88,10 +100,13 @@ export async function pmsRequest(path, { method = "GET", body, query, auth = tru
   const token = auth ? getPmsToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  // A body can be a function, read at each attempt - for one that carries the
+  // session's own refresh token, which a renewal before the retry replaces.
+  const payload = typeof body === "function" ? body() : body;
   const res = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: payload !== undefined ? JSON.stringify(payload) : undefined,
   });
 
   // A 401 after a successful renewal is about the request itself, not the
@@ -170,10 +185,14 @@ export async function pmsSignIn(username, password, place) {
 
 // A session moved to another branch (the developer's, or another of the
 // person's own), or the developer's to Head Office.
+// The refresh token is read when the request goes, not when it was built: if
+// the access token had lapsed, pmsRequest renews first (a new refresh token)
+// and retries, and the server must close THAT one - closing the old, already
+// used one left the new one alive to bring the old branch back (5 Dec 2026).
 export async function pmsSwitchBranch(place) {
   const data = await pmsRequest("/api/users/pms-switch-branch", {
     method: "POST",
-    body: { ...placeBody(place), refresh_token: getPmsRefreshToken() || undefined },
+    body: () => ({ ...placeBody(place), refresh_token: getPmsRefreshToken() || undefined }),
   });
   storePmsSession(data);
   return data;

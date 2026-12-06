@@ -84,6 +84,25 @@ export default function PmsShell({ children }) {
     return () => document.removeEventListener("pointerdown", pick);
   }, []);
 
+  // Another tab moved this browser's session to another branch, Head Office
+  // or another person: every request from this tab now goes there too, so
+  // this tab starts again in the new place rather than keep showing the old
+  // one (2026-12-06: a tab said Ringruby Sangotedo while its requests went to
+  // Ilasan, and Ilasan's breakfast price was saved as N0 from it).
+  const sessionPlace = session ? `${session.user?.staff_account_id ?? session.user?.username}|${session.branch?.id ?? "hq"}` : "";
+  useEffect(() => {
+    if (!sessionPlace) return undefined;
+    const onStorage = (e) => {
+      if (e.key !== "pms_branch" && e.key !== "pms_user") return;
+      const now = readPmsSession();
+      if (!now) return; // signed out elsewhere: the next request says so
+      const place = `${now.user?.staff_account_id ?? now.user?.username}|${now.branch?.id ?? "hq"}`;
+      if (place !== sessionPlace) window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [sessionPlace]);
+
   // Notifications follow whoever is signed in, wherever: a browser that
   // already allows them is signed up for this person and this branch.
   const pushKey = session ? `${session.user?.staff_account_id}-${session.branch?.id ?? "hq"}` : "";

@@ -53,32 +53,33 @@ beforeEach(() => {
 describe("Correct the Rate", () => {
   it("shows a manager the nights it will re-price, with no approval needed", async () => {
     renderAs("manager");
-    expect(screen.queryByLabelText("Manager who approved this")).toBeNull();
+    expect(screen.queryByLabelText("Manager has approved")).toBeNull();
 
     await fillAndPreview();
 
     expect(await screen.findByText("5 Dec 2026")).toBeTruthy();
-    expect(screen.getByText(/₦38,625\.00 →/)).toBeTruthy();
+    const totals = screen.getByText(/goes from/);
+    expect(totals.textContent).toContain("38,625.00");
+    expect(totals.textContent).toContain("48,625.00");
     expect(screen.getByRole("button", { name: "Yes, correct the rate" }).disabled).toBe(false);
   });
 
-  it("makes a receptionist name the manager who approved it", async () => {
+  it("makes a receptionist tick that the manager approved it", async () => {
     renderAs("receptionist");
-    expect(screen.getByLabelText("Manager who approved this")).toBeTruthy();
+    expect(screen.getByLabelText("Manager has approved")).toBeTruthy();
 
     await fillAndPreview();
 
-    const apply = screen.getByRole("button", { name: "Yes, correct the rate" });
-    expect(apply.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Manager who approved this"), { target: { value: "Bola Manager" } });
+    expect(screen.getByRole("button", { name: "Yes, correct the rate" }).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Manager has approved"));
     expect(screen.getByRole("button", { name: "Yes, correct the rate" }).disabled).toBe(false);
 
-    fireEvent.click(apply);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, correct the rate" }));
     await waitFor(() =>
       expect(correctRate).toHaveBeenCalledWith(1, {
         new_room_rate: 43625,
         reason: "Keyed wrong at check-in",
-        approved_by: "Bola Manager",
+        manager_approved: true,
       }),
     );
   });

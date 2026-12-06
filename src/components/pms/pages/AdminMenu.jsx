@@ -9,6 +9,7 @@ import PageTabs from "@/components/pms/PageTabs";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { btn, field, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { canEditMenu, isWaitstaff } from "@/lib/pms/auth";
 import {
   fetchFoodItems,
@@ -326,7 +327,7 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label className={field.label}>Price (₦)<Tip id="menu.add.price" /></label>
-              <input type="number" value={addForm.price} onChange={(e) => setAddForm({ ...addForm, price: e.target.value })} className={field.input} />
+              <MoneyInput allowDecimal value={addForm.price} onChange={(price) => setAddForm({ ...addForm, price })} className={field.input} />
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label htmlFor="menu-add-charge-type" className={field.label}>Service Charge Is<Tip id="menu.add.serviceChargeType" /></label>
@@ -336,11 +337,11 @@ function MenuSection({ label, fetchItems, createItem, updateItem, deleteItem, re
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label htmlFor="menu-add-charge" className={field.label}>Service Charge ({addForm.service_charge_type === "percent" ? "%" : "₦"})<Tip id="menu.add.serviceCharge" /></label>
-              <input id="menu-add-charge" type="number" min="0" max={addForm.service_charge_type === "percent" ? 100 : undefined} value={addForm.service_charge} onChange={(e) => setAddForm({ ...addForm, service_charge: e.target.value })} className={field.input} />
+              <MoneyInput id="menu-add-charge" allowDecimal grouped={addForm.service_charge_type !== "percent"} value={addForm.service_charge} onChange={(service_charge) => setAddForm({ ...addForm, service_charge })} className={field.input} />
             </div>
             <div className="flex flex-col gap-2 w-40">
               <label htmlFor="menu-add-cost" className={field.label}>Cost Price (₦)<Tip id="menu.add.costPrice" /></label>
-              <input id="menu-add-cost" type="number" min="0" placeholder="Optional" value={addForm.cost_price} onChange={(e) => setAddForm({ ...addForm, cost_price: e.target.value })} className={field.input} />
+              <MoneyInput id="menu-add-cost" allowDecimal placeholder="Optional" value={addForm.cost_price} onChange={(cost_price) => setAddForm({ ...addForm, cost_price })} className={field.input} />
             </div>
             <button type="submit" disabled={adding || !addForm.name.trim() || !addForm.price || badCost(addForm.cost_price) || badCharge(addForm.service_charge, addForm.service_charge_type)} className={btn.primary}>
               {adding ? "Adding..." : "Add Item"}
@@ -507,10 +508,10 @@ function MenuItemDialog({ item, label, updateItem, onClose, onDone }) {
         </DialogField>
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
           <DialogField id="menu-edit-price" label="Price (₦)" tip="menu.add.price">
-            <input id="menu-edit-price" type="number" min="0" value={form.price} onChange={set("price")} className={field.input} disabled={busy} />
+            <MoneyInput id="menu-edit-price" allowDecimal value={form.price} onChange={(price) => set("price")({ target: { value: price } })} className={field.input} disabled={busy} />
           </DialogField>
           <DialogField id="menu-edit-cost" label="Cost Price (₦, optional)" tip="menu.col.costPrice">
-            <input id="menu-edit-cost" type="number" min="0" placeholder="None" value={form.cost_price} onChange={set("cost_price")} className={field.input} disabled={busy} />
+            <MoneyInput id="menu-edit-cost" allowDecimal placeholder="None" value={form.cost_price} onChange={(cost_price) => set("cost_price")({ target: { value: cost_price } })} className={field.input} disabled={busy} />
           </DialogField>
         </div>
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
@@ -520,7 +521,7 @@ function MenuItemDialog({ item, label, updateItem, onClose, onDone }) {
             </Select>
           </DialogField>
           <DialogField id="menu-edit-service" label={`Service Charge (${form.service_charge_type === "percent" ? "%" : "₦"})`} tip="menu.add.serviceCharge">
-            <input id="menu-edit-service" type="number" min="0" max={form.service_charge_type === "percent" ? 100 : undefined} value={form.service_charge} onChange={set("service_charge")} className={field.input} disabled={busy} />
+            <MoneyInput id="menu-edit-service" allowDecimal grouped={form.service_charge_type !== "percent"} value={form.service_charge} onChange={(service_charge) => set("service_charge")({ target: { value: service_charge } })} className={field.input} disabled={busy} />
           </DialogField>
         </div>
         <ConfirmPanel
@@ -641,7 +642,7 @@ function StockDialog({ item, recordStock, canEdit, onClose, onDone }) {
         {correction && <p className={field.hint}>The real total counted on the shelf right now, not a +/- adjustment.</p>}
         {form.movement_type === "added" && canEdit && (
           <DialogField id="menu-stock-cost" label="Unit Cost (₦, optional)" tip="menu.stock.unitCost">
-            <input id="menu-stock-cost" type="number" min="0" placeholder="None" value={form.unit_cost} onChange={set("unit_cost")} className={field.input} disabled={busy} />
+            <MoneyInput id="menu-stock-cost" allowDecimal placeholder="None" value={form.unit_cost} onChange={(unit_cost) => set("unit_cost")({ target: { value: unit_cost } })} className={field.input} disabled={busy} />
           </DialogField>
         )}
         <DialogField id="menu-stock-notes" label="Notes (optional)" tip="menu.stock.notes">
@@ -710,10 +711,10 @@ function LaundryItemDialog({ item, onClose, onDone }) {
         </DialogField>
         <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
           <DialogField id="laundry-edit-wash" label="Wash and Iron (₦)" tip="menu.laundry.add.washIron">
-            <input id="laundry-edit-wash" type="number" min="0" value={form.wash_and_iron_price} onChange={set("wash_and_iron_price")} className={field.input} disabled={busy} />
+            <MoneyInput id="laundry-edit-wash" allowDecimal value={form.wash_and_iron_price} onChange={(wash_and_iron_price) => set("wash_and_iron_price")({ target: { value: wash_and_iron_price } })} className={field.input} disabled={busy} />
           </DialogField>
           <DialogField id="laundry-edit-iron" label="Ironing Only (₦)" tip="menu.laundry.add.ironOnly">
-            <input id="laundry-edit-iron" type="number" min="0" value={form.ironing_only_price} onChange={set("ironing_only_price")} className={field.input} disabled={busy} />
+            <MoneyInput id="laundry-edit-iron" allowDecimal value={form.ironing_only_price} onChange={(ironing_only_price) => set("ironing_only_price")({ target: { value: ironing_only_price } })} className={field.input} disabled={busy} />
           </DialogField>
         </div>
         <ConfirmPanel
@@ -864,13 +865,13 @@ function LaundrySection({ canEdit }) {
             </div>
             <div className="flex flex-col gap-2">
               <label className={field.label}>Wash and Iron<Tip id="menu.laundry.add.washIron" /></label>
-              <input type="number" min={0} value={addForm.wash_and_iron_price} className={field.input}
-                onChange={(e) => setAddForm({ ...addForm, wash_and_iron_price: e.target.value })} />
+              <MoneyInput allowDecimal value={addForm.wash_and_iron_price} className={field.input}
+                onChange={(wash_and_iron_price) => setAddForm({ ...addForm, wash_and_iron_price })} />
             </div>
             <div className="flex flex-col gap-2">
               <label className={field.label}>Ironing Only<Tip id="menu.laundry.add.ironOnly" /></label>
-              <input type="number" min={0} value={addForm.ironing_only_price} className={field.input}
-                onChange={(e) => setAddForm({ ...addForm, ironing_only_price: e.target.value })} />
+              <MoneyInput allowDecimal value={addForm.ironing_only_price} className={field.input}
+                onChange={(ironing_only_price) => setAddForm({ ...addForm, ironing_only_price })} />
             </div>
           </div>
           <button disabled={saving || !addValid} onClick={() => submit(() => createLaundryItem(payloadFrom(addForm)))} className={`${btn.primary} self-start`}>

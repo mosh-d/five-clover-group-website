@@ -16,6 +16,7 @@ import { useLiveRefresh, usePmsLive } from "@/components/pms/live/PmsLive";
 import RequestsTab from "./RequestsTab";
 import InventoryReports from "./InventoryReports";
 import { btn, card, field, page, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { formatDateTime, money } from "@/lib/pms/format";
 import {
   createInventoryItem,
@@ -160,7 +161,7 @@ function MovementDialog({ kind, item, data, onClose, onDone }) {
               </Select>
             </Field>
             <Field id="inv-cost" label="Cost Each (optional)" tip="inventory.move.unitCost">
-              <input id="inv-cost" type="number" min="0" step="any" value={form.unit_cost} onChange={set("unit_cost")} className={field.input} disabled={busy} />
+              <MoneyInput id="inv-cost" allowDecimal value={form.unit_cost} onChange={set("unit_cost")} className={field.input} disabled={busy} />
             </Field>
             <Field id="inv-ref" label="Invoice or Waybill No. (optional)" tip="inventory.move.reference">
               <input id="inv-ref" type="text" maxLength={100} value={form.reference} onChange={set("reference")} className={field.input} disabled={busy} />

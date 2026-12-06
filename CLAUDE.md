@@ -35,6 +35,7 @@ The owner's own rules are also in `../CLAUDE.md` and in the AI's memory, and the
 - **The server decides who may do what;** a page's roles in `pmsNavItems.js` must match the backend's `@Roles`.
 - **Every PMS edit is a dialog,** asked twice; every page top is `PageHeader` (+ `PageTabs`); tabs are `role="tab"`.
 - **(i) tips** on headings, fields and columns only, from `lib/pms/tips.js`.
+- **Money fields are `MoneyInput`** (commas while typing); never a bare number input for naira.
 - **No "Loading..." text** (spinners); **never a min-width on date fields.**
 - **No polling** for new work; push updates (see AUD-W03 for the timers that remain).
 - **No secrets in the bundle;** only `NEXT_PUBLIC_*` values meant to be public.

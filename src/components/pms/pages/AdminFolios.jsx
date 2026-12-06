@@ -21,6 +21,7 @@ import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import ReceiptModal from "@/components/pms/ReceiptModal";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
 import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
+import MoneyInput from "@/components/pms/MoneyInput";
 import CopyIconButton from "@/components/pms/CopyIconButton";
 import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
@@ -1190,11 +1191,10 @@ export default function AdminFoliosPage() {
                     </label>
                     <div className="flex flex-col gap-2">
                       <label className={field.label}>Amount the OTA will pay<Tip id="folios.ota.amount" /></label>
-                      <input
-                        type="number"
-                        min="0"
+                      <MoneyInput
+                        allowDecimal
                         value={otaForm.amount}
-                        onChange={(e) => setOtaForm({ ...otaForm, amount: e.target.value })}
+                        onChange={(amount) => setOtaForm({ ...otaForm, amount })}
                         className={field.input}
                       />
                       <p className="text-lg text-[color:var(--text-color)]/60">
@@ -1499,10 +1499,10 @@ export default function AdminFoliosPage() {
                       )}
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Amount (₦) *<Tip id="folios.amount" /></label>
-                        <input
-                          type="number"
+                        <MoneyInput
+                          allowDecimal
                           value={itemForm.amount}
-                          onChange={(e) => setItemForm({ ...itemForm, amount: e.target.value })}
+                          onChange={(amount) => setItemForm({ ...itemForm, amount })}
                           className={field.input}
                         />
                       </div>
@@ -1517,7 +1517,7 @@ export default function AdminFoliosPage() {
                             <option value="fixed">Fixed (₦)</option>
                             <option value="percentage">Percentage (%)</option>
                           </Select>
-                          <input type="number" min="0" max={adjustmentMax(itemForm.tax_mode)} value={itemForm.tax} onChange={(e) => setItemForm({ ...itemForm, tax: e.target.value })} className={field.input} />
+                          <MoneyInput allowDecimal grouped={itemForm.tax_mode !== "percentage"} value={itemForm.tax} onChange={(tax) => setItemForm({ ...itemForm, tax })} className={field.input} />
                         </div>
                       </div>
                       <div className="flex flex-col gap-2">
@@ -1531,7 +1531,7 @@ export default function AdminFoliosPage() {
                             <option value="fixed">Fixed (₦)</option>
                             <option value="percentage">Percentage (%)</option>
                           </Select>
-                          <input type="number" min="0" max={adjustmentMax(itemForm.discount_mode)} value={itemForm.discount} onChange={(e) => setItemForm({ ...itemForm, discount: e.target.value })} className={field.input} />
+                          <MoneyInput allowDecimal grouped={itemForm.discount_mode !== "percentage"} value={itemForm.discount} onChange={(discount) => setItemForm({ ...itemForm, discount })} className={field.input} />
                         </div>
                       </div>
                       <div className="flex flex-col gap-2">
@@ -1647,12 +1647,11 @@ export default function AdminFoliosPage() {
                               <option value="fixed">Fixed (₦)</option>
                               <option value="percentage">Percentage (%)</option>
                             </Select>
-                            <input
-                              type="number"
-                              min="0"
-                              max={adjustmentMax(paymentForm.tax_mode)}
+                            <MoneyInput
+                              allowDecimal
+                              grouped={paymentForm.tax_mode !== "percentage"}
                               value={paymentForm.tax}
-                              onChange={(e) => setPaymentForm({ ...paymentForm, tax: e.target.value })}
+                              onChange={(tax) => setPaymentForm({ ...paymentForm, tax })}
                               className={field.input}
                             />
                           </div>
@@ -1668,12 +1667,11 @@ export default function AdminFoliosPage() {
                               <option value="fixed">Fixed (₦)</option>
                               <option value="percentage">Percentage (%)</option>
                             </Select>
-                            <input
-                              type="number"
-                              min="0"
-                              max={adjustmentMax(paymentForm.discount_mode)}
+                            <MoneyInput
+                              allowDecimal
+                              grouped={paymentForm.discount_mode !== "percentage"}
                               value={paymentForm.discount}
-                              onChange={(e) => setPaymentForm({ ...paymentForm, discount: e.target.value })}
+                              onChange={(discount) => setPaymentForm({ ...paymentForm, discount })}
                               className={field.input}
                             />
                           </div>
@@ -1738,11 +1736,11 @@ export default function AdminFoliosPage() {
                     <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Amount (₦) *<Tip id="folios.refundAmount" /></label>
-                        <input
-                          type="number"
+                        <MoneyInput
+                          allowDecimal
                           placeholder={`Credit on account: ${money(byAccount ? accountCredit(refundForm.account) : Math.abs(Number(selectedFolio.balance)))}`}
                           value={refundForm.amount}
-                          onChange={(e) => setRefundForm({ ...refundForm, amount: e.target.value })}
+                          onChange={(amount) => setRefundForm({ ...refundForm, amount })}
                           className={field.input}
                         />
                       </div>

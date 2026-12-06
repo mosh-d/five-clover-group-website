@@ -14,6 +14,7 @@ import PageTabs from "@/components/pms/PageTabs";
 import StatusBadge from "@/components/pms/StatusBadge";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { btn, field, page, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { fetchCheckInList } from "@/lib/pms/api/front-office-api";
 import { checkGuestBlacklist, fetchGuests } from "@/lib/pms/api/guests-api";
 import { addDaysISO, adminTodayISO, currentBusinessDateISO, minWalkInCheckOutISO } from "@/lib/pms/dates";
@@ -1086,11 +1087,10 @@ export default function AdminCheckInsPage() {
                   <div className="flex flex-col gap-2">
                     <label className={field.label}>Room Rate (₦/night)<Tip id="checkIns.walkIn.roomRate" /></label>
                     <div className="flex items-center gap-4 flex-wrap">
-                      <input
-                        type="number"
-                        min="0"
+                      <MoneyInput
+                        allowDecimal
                         value={walkIn.roomRate !== "" ? walkIn.roomRate : String(selectedWalkInRoomType?.base_rate ?? "")}
-                        onChange={(e) => setWalkIn((p) => ({ ...p, roomRate: e.target.value }))}
+                        onChange={(value) => setWalkIn((p) => ({ ...p, roomRate: value }))}
                         className={`${field.input} max-w-xs`}
                       />
                       <span className="text-xl text-[color:var(--text-color)]/76 whitespace-nowrap flex items-center gap-2 flex-wrap">
@@ -1141,12 +1141,11 @@ export default function AdminCheckInsPage() {
                         <option value="fixed">Fixed (₦/night)</option>
                         <option value="percentage">Percentage (%)</option>
                       </Select>
-                      <input
-                        type="number"
-                        min="0"
-                        max={adjustmentMax(walkIn.discountMode)}
+                      <MoneyInput
+                        allowDecimal
+                        grouped={walkIn.discountMode !== "percentage"}
                         value={walkIn.discount}
-                        onChange={(e) => handleWalkInDiscountChange({ discount: e.target.value })}
+                        onChange={(discount) => handleWalkInDiscountChange({ discount })}
                         className={`${field.input} max-w-xs`}
                       />
                     </div>
@@ -1519,12 +1518,11 @@ export default function AdminCheckInsPage() {
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
                         </Select>
-                        <input
-                          type="number"
-                          min="0"
-                          max={adjustmentMax(walkIn.paymentTaxMode)}
+                        <MoneyInput
+                          allowDecimal
+                          grouped={walkIn.paymentTaxMode !== "percentage"}
                           value={walkIn.paymentTax}
-                          onChange={(e) => setWalkIn((p) => ({ ...p, paymentTax: e.target.value }))}
+                          onChange={(paymentTax) => setWalkIn((p) => ({ ...p, paymentTax }))}
                           className={field.input}
                         />
                       </div>
@@ -1540,12 +1538,11 @@ export default function AdminCheckInsPage() {
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
                         </Select>
-                        <input
-                          type="number"
-                          min="0"
-                          max={adjustmentMax(walkIn.paymentDiscountMode)}
+                        <MoneyInput
+                          allowDecimal
+                          grouped={walkIn.paymentDiscountMode !== "percentage"}
                           value={walkIn.paymentDiscount}
-                          onChange={(e) => setWalkIn((p) => ({ ...p, paymentDiscount: e.target.value }))}
+                          onChange={(paymentDiscount) => setWalkIn((p) => ({ ...p, paymentDiscount }))}
                           className={field.input}
                         />
                       </div>
@@ -1803,11 +1800,10 @@ function OtaNightsFields({ value, onChange, minDate, maxDate }) {
       {on && hasRange && (
         <div className="flex flex-col gap-2">
           <label className={field.label}>Amount the OTA will pay — optional<Tip id="checkIns.ota.amount" /></label>
-          <input
-            type="number"
-            min="0"
+          <MoneyInput
+            allowDecimal
             value={value.amount}
-            onChange={(e) => set({ amount: e.target.value })}
+            onChange={(amount) => set({ amount })}
             placeholder="Leave blank to use the rate for those nights"
             className={field.input}
           />

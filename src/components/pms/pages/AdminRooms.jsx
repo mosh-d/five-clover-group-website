@@ -12,6 +12,7 @@ import PageHeader from "@/components/pms/PageHeader";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { btn, field, page, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import { canManageRooms } from "@/lib/pms/auth";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
@@ -213,12 +214,11 @@ function AddRoomModal({ onClose, onSuccess, onError }) {
           </div>
           <div className="flex flex-col gap-2">
             <label className={field.label}>{BASE_PRICE_LABEL} *<Tip id="rooms.add.rate" /></label>
-            <input
-              type="number"
+            <MoneyInput
+              allowDecimal
               name="base_rate"
               value={form.base_rate}
-              onChange={handleChange}
-              min="0"
+              onChange={(base_rate) => setForm((prev) => ({ ...prev, base_rate }))}
               placeholder="e.g. 85000"
               className={field.input}
             />
@@ -227,12 +227,11 @@ function AddRoomModal({ onClose, onSuccess, onError }) {
 
         <div className="flex flex-col gap-2">
           <label className={field.label}>Breakfast Price (₦)<Tip id="rooms.add.breakfast" /></label>
-          <input
-            type="number"
+          <MoneyInput
+            allowDecimal
             name="breakfast_rate"
             value={form.breakfast_rate}
-            onChange={handleChange}
-            min="0"
+            onChange={(breakfast_rate) => setForm((prev) => ({ ...prev, breakfast_rate }))}
             placeholder="e.g. 2000"
             className={field.input}
           />
@@ -824,12 +823,11 @@ function ViewRoomModal({
         {canManage ? (
           <div className="flex flex-col gap-3">
             <div className="flex gap-3 flex-nowrap items-center">
-              <input
-                type="number"
+              <MoneyInput
+                allowDecimal
                 value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
+                onChange={setPriceInput}
                 className={field.input}
-                min="0"
               />
               <button
                 onClick={handleUpdatePrice}
@@ -841,12 +839,11 @@ function ViewRoomModal({
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-lg font-semibold text-[color:var(--text-color)]/76">Breakfast Price (₦)<Tip id="rooms.view.breakfast" /></label>
-              <input
-                type="number"
+              <MoneyInput
+                allowDecimal
                 value={breakfastPriceInput}
-                onChange={(e) => setBreakfastPriceInput(e.target.value)}
+                onChange={setBreakfastPriceInput}
                 className={field.input}
-                min="0"
               />
             </div>
           </div>
@@ -1546,17 +1543,16 @@ export default function AdminRoomsPage() {
                             <div className="flex flex-col gap-1">
                               <span className="text-lg text-[color:var(--text-color)]/68">{BASE_PRICE_LABEL}</span>
                               <div className="flex items-center gap-2 flex-nowrap">
-                                <input
-                                  type="number"
+                                <MoneyInput
+                                  allowDecimal
                                   value={inlinePriceEdits[room.room_type_id] ?? ""}
-                                  onChange={(e) =>
+                                  onChange={(value) =>
                                     setInlinePriceEdits((prev) => ({
                                       ...prev,
-                                      [room.room_type_id]: e.target.value,
+                                      [room.room_type_id]: value,
                                     }))
                                   }
                                   className={`${field.input} text-xl! w-52! py-2!`}
-                                  min="0"
                                 />
                                 <button
                                   onClick={() => handleInlinePriceUpdate(room)}
@@ -1569,17 +1565,16 @@ export default function AdminRoomsPage() {
                             </div>
                             <div className="flex flex-col gap-1">
                               <span className="text-lg text-[color:var(--text-color)]/68">Breakfast</span>
-                              <input
-                                type="number"
+                              <MoneyInput
+                                allowDecimal
                                 value={inlineBreakfastPriceEdits[room.room_type_id] ?? ""}
-                                onChange={(e) =>
+                                onChange={(value) =>
                                   setInlineBreakfastPriceEdits((prev) => ({
                                     ...prev,
-                                    [room.room_type_id]: e.target.value,
+                                    [room.room_type_id]: value,
                                   }))
                                 }
                                 className={`${field.input} text-xl! w-52! py-2!`}
-                                min="0"
                               />
                             </div>
                           </div>

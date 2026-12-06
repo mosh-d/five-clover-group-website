@@ -15,6 +15,7 @@ import { ReportScope, TableCard } from "@/components/pms/ReportExport";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { Tip } from "@/components/pms/Tip";
 import { btn, card, field, filter, page, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import { addDaysISO, todayISO } from "@/lib/pms/dates";
 import { PmsApiError } from "@/lib/pms/client";
@@ -824,7 +825,7 @@ function AffiliateSettingsDialog({ settings, onClose, onSaved }) {
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aff-set-value" className={field.label}>{form.default_commission_type === "fixed" ? "₦ per room-night" : "Percent (%)"}<Tip id="affiliates.settings.defaultValue" /></label>
-              <input id="aff-set-value" type="number" min="0" step="0.01" value={form.default_commission_value} onChange={set("default_commission_value")} className={field.input} />
+              <MoneyInput id="aff-set-value" allowDecimal grouped={form.default_commission_type === "fixed"} value={form.default_commission_value} onChange={(default_commission_value) => set("default_commission_value")({ target: { value: default_commission_value } })} className={field.input} />
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aff-set-days" className={field.label}>A link is remembered for (days)<Tip id="affiliates.settings.linkDays" /></label>

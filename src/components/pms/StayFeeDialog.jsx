@@ -5,6 +5,7 @@ import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import { Tip } from "@/components/pms/Tip";
 import { btn, field } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { money } from "@/lib/pms/format";
 import { addFolioItem, fetchFolios } from "@/lib/pms/api/folios-api";
 
@@ -55,7 +56,7 @@ export default function StayFeeDialog({ kind, reservation, onClose, onDone }) {
             <span className={field.label}>
               Amount (₦) *<Tip id={`stayFee.amount`} />
             </span>
-            <input type="number" min="0" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={field.input} />
+            <MoneyInput allowDecimal value={amount} onChange={setAmount} className={field.input} />
           </label>
           <label className="flex flex-col gap-2">
             <span className={field.label}>Note (optional)</span>

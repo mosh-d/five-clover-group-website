@@ -16,6 +16,7 @@ import { cancelPaidOut, declareCashUp, fetchMyCashUp, recordPaidOut } from "@/li
 import { discardDraft, useDraft } from "@/lib/pms/drafts";
 import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
+import MoneyInput from "@/components/pms/MoneyInput";
 
 // Cash-Up (Accounting, Step 2; owner, 2026-10-08) - a receptionist's or
 // waitron's own page. They count the cash in their drawer and submit it, for
@@ -94,14 +95,11 @@ function DeclarationCard({ data, onDone }) {
               {m.label}
               <Tip id={`cashUp.method.${m.key}`} />
             </label>
-            <input
+            <MoneyInput
               id={`declare-${m.key}`}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
+              allowDecimal
               value={amounts[m.key]}
-              onChange={(e) => setAmounts({ ...amounts, [m.key]: e.target.value })}
+              onChange={(value) => setAmounts({ ...amounts, [m.key]: value })}
               disabled={busy || confirming}
               className={field.input}
               placeholder="0"
@@ -197,7 +195,7 @@ function PaidOutDialog({ categories, onClose, onDone }) {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <label htmlFor="paidout-amount" className={field.label}>Amount<Tip id="cashUp.paidOut.amount" /></label>
-          <input id="paidout-amount" type="number" inputMode="decimal" min="0" step="0.01" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={field.input} disabled={busy || confirming} />
+          <MoneyInput id="paidout-amount" allowDecimal value={form.amount} onChange={(amount) => set({ amount })} className={field.input} disabled={busy || confirming} />
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="paidout-category" className={field.label}>What For<Tip id="cashUp.paidOut.category" /></label>

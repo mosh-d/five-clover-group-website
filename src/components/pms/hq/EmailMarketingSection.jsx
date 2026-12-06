@@ -13,6 +13,7 @@ import { DateRangeFields } from "@/components/pms/FilterBar";
 import { StatTile, StatRow } from "@/components/pms/hq/metrics/parts";
 import { Tip } from "@/components/pms/Tip";
 import { btn, card, field, page, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
 import { PmsApiError } from "@/lib/pms/client";
 import {
@@ -528,7 +529,7 @@ function AudienceDialog({ audience, branches, tiers, onClose, onSaved }) {
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aud-spent" className={field.label}>Spent at least (₦)<Tip id="email.audSpent" /></label>
-              <input id="aud-spent" type="number" min="0" step="1000" value={f.min_spent} onChange={(e) => setF({ ...f, min_spent: e.target.value })} className={field.input} />
+              <MoneyInput id="aud-spent" allowDecimal value={f.min_spent} onChange={(min_spent) => setF({ ...f, min_spent })} className={field.input} />
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="aud-month" className={field.label}>Birthday in<Tip id="email.audBirthday" /></label>

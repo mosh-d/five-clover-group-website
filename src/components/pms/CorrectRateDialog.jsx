@@ -6,6 +6,7 @@ import { btn, field, table } from "./ui";
 import { Tip } from "./Tip";
 import { money } from "@/lib/pms/format";
 import { usePmsSession } from "./PmsSessionContext";
+import MoneyInput from "./MoneyInput";
 import { previewRateCorrection, correctRate } from "@/lib/pms/api/reservations-pms-api";
 
 // "Correct the Rate" - an in-house stay was keyed at the wrong room rate and
@@ -28,7 +29,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
 
   const [newRate, setNewRate] = useState("");
   const [reason, setReason] = useState("");
-  const [approvedBy, setApprovedBy] = useState("");
+  const [managerApproved, setManagerApproved] = useState(false);
   const [preview, setPreview] = useState(null);
   const [previewing, setPreviewing] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -64,7 +65,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
       const result = await correctRate(reservation.id, {
         new_room_rate: rate,
         reason: reason.trim(),
-        ...(needsApproval ? { approved_by: approvedBy.trim() } : {}),
+        ...(needsApproval ? { manager_approved: true } : {}),
       });
       onDone(result);
     } catch (err) {
@@ -80,7 +81,7 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
       <button type="button" onClick={() => setPreview(null)} disabled={applying} className={btn.secondary}>
         Back
       </button>
-      <button type="button" onClick={apply} disabled={applying || (needsApproval && !approvedBy.trim())} className={btn.primary}>
+      <button type="button" onClick={apply} disabled={applying || (needsApproval && !managerApproved)} className={btn.primary}>
         {applying ? "Correcting..." : "Yes, correct the rate"}
       </button>
     </>
@@ -123,13 +124,9 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
           <span className={field.label}>
             New room rate a night (room only)<Tip id="inHouse.rate.newRate" />
           </span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="1"
+          <MoneyInput
             value={newRate}
-            onChange={(e) => changeRate(e.target.value)}
+            onChange={changeRate}
             placeholder={String(Math.round(nowPerNight))}
             className={`${field.input} max-w-xs`}
             aria-label="New room rate a night"
@@ -155,23 +152,22 @@ export default function CorrectRateDialog({ reservation, onClose, onDone }) {
         </label>
 
         {needsApproval && (
-          <label className="flex flex-col gap-2">
-            <span className={field.label}>
-              Approved by (manager's username)<Tip id="inHouse.rate.approval" />
-            </span>
+          <label className="flex items-start gap-3 text-xl bg-[color:var(--text-color)]/5 border border-(--accent-2) rounded-xl px-5 py-4 cursor-pointer">
             <input
-              type="text"
-              value={approvedBy}
-              onChange={(e) => setApprovedBy(e.target.value)}
-              maxLength={50}
-              autoComplete="off"
-              placeholder="e.g. Bola Manager"
-              className={`${field.input} max-w-sm`}
-              aria-label="Manager who approved this"
+              type="checkbox"
+              checked={managerApproved}
+              onChange={(e) => setManagerApproved(e.target.checked)}
+              className="mt-1 size-5 accent-[var(--emphasis)] cursor-pointer"
+              aria-label="Manager has approved"
             />
-            <span className={field.hint}>
-              A receptionist needs a manager's approval. The server checks that this is an active manager at this hotel, and the name is
-              recorded with the change.
+            <span className="flex flex-col gap-1">
+              <span className="font-semibold text-(--black)">
+                Manager has approved<Tip id="inHouse.rate.approval" />
+              </span>
+              <span className={field.hint}>
+                A receptionist needs a manager's approval. Tick this once they have agreed to the new rate; it is recorded with the
+                change.
+              </span>
             </span>
           </label>
         )}

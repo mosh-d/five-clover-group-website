@@ -24,6 +24,7 @@ import RefundCreditModal from "@/components/pms/RefundCreditModal";
 import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitRows";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { btn, field, sectionTitle, table } from "@/components/pms/ui";
+import MoneyInput from "@/components/pms/MoneyInput";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import {
   fetchReservations,
@@ -1418,7 +1419,7 @@ export default function AdminReservationsPage() {
                       </div>
                     ) : (
                       <>
-                        <input type="number" min="0" value={editFields.total_rate} onChange={(e) => setEditFields({ ...editFields, total_rate: e.target.value })} className={field.input} />
+                        <MoneyInput allowDecimal value={editFields.total_rate} onChange={(total_rate) => setEditFields({ ...editFields, total_rate })} className={field.input} />
                         {Number(editFields.discount || 0) > 0 && (
                           <p className="text-base text-[color:var(--text-color)]/60">
                             Base {money(discountBaseTotal)} − {editFields.discount_mode === "percentage" ? `${editFields.discount}%` : money(editFields.discount)} discount
@@ -1483,12 +1484,11 @@ export default function AdminReservationsPage() {
                           <option value="fixed">Fixed (₦)</option>
                           <option value="percentage">Percentage (%)</option>
                         </Select>
-                        <input
-                          type="number"
-                          min="0"
-                          max={adjustmentMax(editFields.discount_mode)}
+                        <MoneyInput
+                          allowDecimal
+                          grouped={editFields.discount_mode !== "percentage"}
                           value={editFields.discount}
-                          onChange={(e) => handleDiscountChange({ discount: e.target.value })}
+                          onChange={(discount) => handleDiscountChange({ discount })}
                           className={field.input}
                         />
                       </div>

@@ -16,6 +16,7 @@ import { Tip } from "@/components/pms/Tip";
 import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
 import TableScroll from "@/components/pms/TableScroll";
+import MoneyInput from "@/components/pms/MoneyInput";
 
 // OTA Payments - the branch PMS's page (AdminOtaPayments.jsx): money owed by
 // OTAs rather than by guests. It lives on its own page because an OTA
@@ -204,14 +205,11 @@ export default function PmsOtaPaymentsPage() {
           </p>
           <div className="flex flex-col gap-2">
             <label htmlFor="ota-received" className={field.label}>Amount received<Tip id="otaPayments.received" /></label>
-            <input
+            <MoneyInput
               id="ota-received"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
+              allowDecimal
               value={received}
-              onChange={(e) => setReceived(e.target.value)}
+              onChange={setReceived}
               className={field.input}
             />
             {receivedProblem ? (

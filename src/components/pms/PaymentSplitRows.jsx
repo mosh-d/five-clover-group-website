@@ -6,6 +6,7 @@ import { field, btn } from "@/components/pms/ui";
 import { formatPaymentMethod, PAYMENT_METHODS } from "@/lib/pms/format";
 import { Tip } from "@/components/pms/Tip";
 import Select from "@/components/pms/Select";
+import MoneyInput from "@/components/pms/MoneyInput";
 
 // Every payment form starts with no method picked, so staff have to choose
 // Cash, POS or Transfer (owner, 2026-12-05). It started on Transfer, and a
@@ -34,10 +35,10 @@ export default function PaymentSplitRows({ splits, setSplits }) {
         <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end max-sm:grid-cols-1">
           <div className="flex flex-col gap-2">
             <label className={field.label}>Amount (₦) *{i === 0 && <Tip id="split.amount" />}</label>
-            <input
-              type="number"
+            <MoneyInput
+              allowDecimal
               value={s.amount}
-              onChange={(e) => updateSplit(i, { amount: e.target.value })}
+              onChange={(amount) => updateSplit(i, { amount })}
               className={field.input}
             />
           </div>

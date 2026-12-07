@@ -21,9 +21,15 @@ import { btn } from "./ui";
 
 const clean = (text) => String(text || "").replace(/\s+/g, " ").trim();
 const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
-// A heading's or a label's own words, without its (i).
+// A heading's or a label's own words, without its (i). A count badge reads
+// as "(10)", so a guide title never runs the name and the figure together
+// ("Alerts (10)", not "Alerts10"; owner, 2026-12-06).
 const ownText = (el) => {
   const copy = el.cloneNode(true);
+  copy.querySelectorAll("[data-count-badge]").forEach((n) => {
+    const count = clean(n.textContent);
+    n.replaceWith(count ? ` (${count})` : "");
+  });
   copy.querySelectorAll("[data-info-tip], .sr-only, svg").forEach((n) => n.remove());
   return clean(copy.textContent);
 };
@@ -79,7 +85,7 @@ function stepsFor(scope, kind) {
     const h1 = header?.querySelector("h1") || scope.querySelector("h1");
     if (h1) {
       const intro = clean(header?.querySelector(":scope > p")?.textContent);
-      add(h1.parentElement, ownText(h1), [intro, tipOf(h1.parentElement)].filter(Boolean).join(" ") || "This page.");
+      add(h1.parentElement, ownText(h1.parentElement), [intro, tipOf(h1.parentElement)].filter(Boolean).join(" ") || "This page.");
     }
   } else {
     const title = scope.querySelector("h2");

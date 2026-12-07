@@ -72,7 +72,7 @@ export const HELP_SECTIONS = [
       "A room type has its price, its breakfast price, how many people it holds, and what it offers.",
       "Each room has one status: Available, Out of Order, Complementary or Reserved.",
       "Out of Order and Reserved hide the room from bookings. Complementary keeps the room bookable but takes the room off the bill.",
-      "Marking a room Complementary lowers the bill from then on. Nights already charged stay as they are. The exception is when every room on the stay is complementary: then those earlier nights are wiped.",
+      "A complementary room is free: the hotel does not charge for it, starting that night. Nights already charged stay on the bill. The one exception is when every room on the stay is complementary. Then the PMS removes the room charges it already posted, so the room costs nothing for the whole stay.",
       "Occupied is set by the system when a guest is in the room. You cannot set it yourself.",
       "Removing rooms asks you to confirm first. It is refused if a room is occupied or has a future booking.",
     ],
@@ -101,7 +101,7 @@ export const HELP_SECTIONS = [
       "Extending a booking checks that the rooms are free for the extra nights.",
       "One booking can have more than one room.",
       "Early Checkout is for a guest who leaves before the booked date. It re-prices the stay to the nights actually used. Use it instead of a normal Check Out for anyone leaving early.",
-      "Special Requests is one note for the stay. The Notes on In-House are a list.",
+      "Special Requests is one note for the stay. The Notes on the In-House page are a list.",
       "VIP and Blacklisted tags help staff recognise a guest. They do not block a booking.",
     ],
   },
@@ -126,7 +126,7 @@ export const HELP_SECTIONS = [
     workflow: [
       "A bill has three accounts: Room, F&B and Laundry. Each account is paid only by its own money. Room money cannot pay for food.",
       "Tabs: All (every bill), Outstanding Balance (money still owed), and Overdue (guests who should have left and still owe).",
-      "A room night, breakfast and penalties go on Room. Food and drink go on F&B, unless the order was ticked Charge to room. Laundry goes on Laundry.",
+      "A room night, breakfast and penalties go on Room. Food and drink go on F&B. Laundry goes on Laundry.",
       "Nights paid by a booking site (an OTA) are left out of what the desk asks the guest for. The site pays those.",
       "Checkout is never blocked by money owed. The room is freed and the bill stays open.",
       "A bill closes itself when it reaches zero and the guest has checked out.",
@@ -158,7 +158,7 @@ export const HELP_SECTIONS = [
       "Non-Guest Sales: pick the item and the service, then open a bill. You can add the customer's name and phone later.",
       "You can take payment now or later, in parts, and by more than one method.",
       "Overpayments stay on file as credit. Unclaimed Credit lists every one of them.",
-      "The laundry prices are set on Menu, on the Laundry tab.",
+      "The laundry prices are set on the Menu page, on the Laundry tab.",
     ],
   },
   {
@@ -168,7 +168,6 @@ export const HELP_SECTIONS = [
     summary: "Food and drink for guests, and for walk-in customers.",
     workflow: [
       "Guest Sales: pick the guest, build the order, then Post Order. It goes on their bill and is paid at check-out.",
-      "Tick Charge to room to put the order on the Room account. Leave it unticked for F&B.",
       "Non-Guest Sales: open a bill and add items. A bill number is required for food.",
       "Payment is a separate step. A bill closes itself when it is fully paid.",
       "If a customer pays more than the bill, the extra stays as credit on file.",
@@ -182,7 +181,7 @@ export const HELP_SECTIONS = [
     summary: "Today's arrivals, and guests who walk in without a booking.",
     workflow: [
       "A booking must be Confirmed before you can check the guest in.",
-      "Give the guest a room at check-in. A booking with several rooms needs a room for each one.",
+      "At check-in, give each room its room number. If the booking has more than one room, every room needs its own number before you can finish.",
       "Walk-In creates a booking and checks the guest in at the same time.",
       "The room rate starts at the room's price. A lower rate needs a reason, and the reason is kept.",
       "The hotel day starts at 6am. A guest who arrives before 6am is booked into the night before, so they can leave the same day.",
@@ -195,8 +194,8 @@ export const HELP_SECTIONS = [
     summary: "Guests who are due to leave.",
     workflow: [
       "Check Out frees the room and marks the stay complete.",
-      "If money is still owed, the bill stays open under Folios, on the Overdue tab.",
-      "For a guest who leaves before their date, use Early Checkout on In-House.",
+      "If money is still owed, the bill stays open under Guest Folios, on the Overdue tab.",
+      "For a guest who leaves before their date, use Early Checkout on the In-House page.",
     ],
   },
   {

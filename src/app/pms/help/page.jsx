@@ -47,7 +47,7 @@ export default function PmsHelpPage() {
       <nav
         ref={jumpRef}
         aria-label="Jump to a section"
-        className="sticky -top-16 z-20 self-stretch -mx-16 max-sm:-mx-4 px-16 max-sm:px-4 py-4 bg-(--background-color) border-b border-(--accent-2)"
+        className="sticky -top-12 max-sm:-top-8 z-20 self-stretch -mx-12 max-lg:-mx-8 max-sm:-mx-4 px-12 max-lg:px-8 max-sm:px-4 py-4 bg-(--background-color) border-b border-(--accent-2)"
       >
         <div className="flex gap-3 text-xl flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1">
           {sections.map((s) => (

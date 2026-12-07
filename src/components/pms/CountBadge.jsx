@@ -23,6 +23,7 @@ export default function CountBadge({ count, label, tone = "alert", size = "md", 
   const sizing = size === "lg" ? "text-2xl min-w-[2.5rem]" : "text-xl min-w-[2.2rem]";
   return (
     <span
+      data-count-badge=""
       className={`inline-flex items-center justify-center shrink-0 rounded-full px-3 py-1 font-bold leading-tight text-center ${sizing} ${colours} ${className}`}
       aria-label={label ? `${count} ${label}` : undefined}
     >

@@ -85,7 +85,9 @@ export function settlementByCharge(items = [], amountPaid = 0) {
 export const ACCOUNT_LABELS = { room: "Room", fnb: "F&B", laundry: "Laundry" };
 export const ACCOUNTS = ["room", "fnb", "laundry"];
 
-// True for food or drink the waitron put on the room bill ("Charge to room").
+// True for food or drink on the room bill. New orders always go to F&B (the
+// old "Charge to room" tick was removed, owner 2026-12-06); this still reads
+// the older lines that were posted that way.
 export const chargedToRoom = (item) => (item?.item_type === "food_charge" || item?.item_type === "drink_charge") && item?.account === "room";
 
 // The badge for each line, account by account: an account's lines read

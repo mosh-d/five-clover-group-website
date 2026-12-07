@@ -14,6 +14,7 @@ import { formatDate, formatTime, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import TableScroll from "@/components/pms/TableScroll";
+import useConfirm from "@/components/pms/useConfirm";
 
 const PAGE_SIZE = 10;
 
@@ -22,6 +23,9 @@ const PAGE_SIZE = 10;
 // of past runs. The date defaults to yesterday by the hotel's clock (Lagos,
 // server time), not this computer's.
 export default function PmsNightAuditPage() {
+  // Running the audit cannot be undone, so it is asked twice (owner,
+  // 2026-12-06).
+  const [confirm, confirmDialog] = useConfirm();
   const [auditDate, setAuditDate] = useState(yesterdayISO);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
@@ -57,6 +61,14 @@ export default function PmsNightAuditPage() {
 
   const handleRun = async () => {
     if (!auditDate) return;
+    if (!(await confirm({
+      question: `Run the night audit for ${formatDate(auditDate)}?`,
+      details: [
+        "This posts every in-house guest's room charge for that night.",
+        "An audit can only be run once for a date, and it cannot be undone.",
+      ],
+      confirmLabel: "Yes, run the audit",
+    }))) return;
     try {
       setRunning(true);
       setResult(null);
@@ -202,6 +214,7 @@ export default function PmsNightAuditPage() {
           </>
         )}
       </div>
+      {confirmDialog}
     </div>
   );
 }

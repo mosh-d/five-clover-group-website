@@ -83,6 +83,13 @@ export default function ThisDevice() {
               Sounds<Tip id="account.sounds" />
             </span>
             <span className="text-xl">{sounds ? "On: a sound when a change goes through, a different one when it doesn't, and a chime when something needs you." : "Off on this device."}</span>
+            {/* The setting lives in this browser for this web address only, so
+                a test address (localhost) and the live site each keep their
+                own - the reason a test branch can be silent (owner,
+                2026-12-06). */}
+            <span className={`text-base ${page.muted}`}>
+              This is kept for this web address only. A test address such as localhost and fivecloverhotels.com each have their own setting.
+            </span>
           </div>
           <button type="button" onClick={toggleSounds} className={btn.secondary} aria-pressed={sounds}>
             {sounds ? "Turn Sounds Off" : "Turn Sounds On"}

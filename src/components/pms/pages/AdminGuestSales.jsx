@@ -24,6 +24,7 @@ import { fetchFoodItems, fetchDrinkItems } from "@/lib/pms/api/menu-api";
 import { fetchInHouse } from "@/lib/pms/api/front-office-api";
 import { addFolioItemsBatch, fetchFolioById, fetchPendingFolios, recordPayment } from "@/lib/pms/api/folios-api";
 import GuestName from "@/components/pms/GuestName";
+import CountBadge from "@/components/pms/CountBadge";
 import { withGuestTags } from "@/lib/pms/guest-tags";
 import Pagination from "@/components/pms/Pagination";
 import usePagedRows from "@/components/pms/usePagedRows";
@@ -33,14 +34,13 @@ import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
 
 const emptyRow = { item_kind: "food", reference_id: "", quantity: "1", is_complementary: false };
-// charge_to_room: the waitron's "Charge to room" tick (backend phase-103),
-// off unless ticked - the order then goes on the guest's Room account, to
-// be paid with the room bill, instead of F&B's.
+// Food and drink always go on the guest's F&B account; the old "Charge to
+// room" tick was removed (owner, 2026-12-06).
 // What F&B is owed on a guest's bill (backend phase-103): its own account,
 // never the room bill; the whole balance on an old-way folio.
 const fnbDue = (folio) => Number(folio?.fnb_due ?? folio?.balance ?? 0);
 
-const emptyOrder = { reservation_id: "", bill_no: "", charge_to_room: false, rows: [{ ...emptyRow }] };
+const emptyOrder = { reservation_id: "", bill_no: "", rows: [{ ...emptyRow }] };
 // Deliberately no tax_mode/tax/discount_mode/discount fields, unlike
 // AdminFolios.jsx's own payment form — this panel is scoped to "record what
 // the guest paid," not the fuller adjustment/refund/closing workflow that
@@ -231,13 +231,12 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
     const shiftDay = order.previous_shift ? previousShiftDay() : null;
-    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: [order.charge_to_room ? "It is charged to the room: the guest pays it with their room bill." : "It goes on the guest's F&B account.", shiftDay ? `It goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, post the order" }))) return;
+    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: ["It goes on the guest's F&B account.", shiftDay ? `It goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, post the order" }))) return;
     try {
       setSubmitting(true);
       setError(null);
       const result = await addFolioItemsBatch(selectedGuest.folio.id, {
         bill_no: order.bill_no.trim() || undefined,
-        charge_to_room: order.charge_to_room || undefined,
         previous_shift: shiftDay ? true : undefined,
         items: postableRows.map((row) => ({
           item_type: row.item_kind === "food" ? "food_charge" : "drink_charge",
@@ -252,7 +251,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
       setOrder({ ...emptyOrder, reservation_id: order.reservation_id }); // keep the same guest selected for a follow-up order
       // The receipt prints now only when nothing is left to pay; otherwise
       // when the guest pays (owner, 2026-12-04).
-      const note = orderReceiptNote({ chargedToRoom: order.charge_to_room, total: result.total, paidInFull: result.paid_in_full });
+      const note = orderReceiptNote({ chargedToRoom: false, total: result.total, paidInFull: result.paid_in_full });
       if (note) {
         setPostedNotice(null);
         setPrintReceipt({
@@ -363,18 +362,8 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
           </div>
         </div>
         <p className="text-lg text-[color:var(--text-color)]/60">
-          One bill number covers the whole order — leave it blank and the system fills one in.
+          Every order goes on the guest&apos;s F&amp;B account. One bill number covers the whole order — leave it blank and the system fills one in.
         </p>
-        <label className="inline-flex items-center gap-3 text-xl cursor-pointer self-start">
-          <input
-            type="checkbox"
-            checked={order.charge_to_room}
-            onChange={(e) => setOrder({ ...order, charge_to_room: e.target.checked })}
-            className="w-6 h-6 cursor-pointer accent-(--emphasis)"
-          />
-          Charge to room
-          <Tip id="guestSales.chargeToRoom" />
-        </label>
 
         <OrderItemRows
           rows={order.rows}
@@ -421,7 +410,12 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
                 folioTab === t.key ? "bg-[color:var(--emphasis)] text-white" : "bg-black/4 text-[color:var(--text-color)] hover:bg-black/8"
               }`}
             >
-              {t.label}
+              {t.key === "checked-out" ? (
+                <span className="inline-flex items-center gap-2">
+                  {t.label}
+                  <CountBadge count={checkedOutFolios.filter((f) => fnbDue(f) > 0).length} label="owing" />
+                </span>
+              ) : t.label}
             </button>
           ))}
         </div>

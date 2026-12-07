@@ -44,7 +44,7 @@ export function owedAccounts(source) {
  * a page about one account); otherwise they come from `folio` / `accounts`.
  * An amount is shown on each tag only when more than one account owes.
  */
-export default function OwedOnTags({ folio, accounts, account, className = "" }) {
+export default function OwedOnTags({ folio, accounts, account, credit = false, className = "" }) {
   const parts = account ? [{ key: account, amount: 0 }] : owedAccounts(folio || accounts);
   if (!parts.length) return null;
   const withAmounts = parts.length > 1;
@@ -56,7 +56,13 @@ export default function OwedOnTags({ folio, accounts, account, className = "" })
         return (
           <span
             key={key}
-            title={key === "whole" ? "An older bill with one balance - not split by account" : `Owed on the ${tag.label} account`}
+            title={
+              key === "whole"
+                ? "An older bill with one balance - not split by account"
+                : credit
+                  ? `Held as ${tag.label} credit`
+                  : `Owed on the ${tag.label} account`
+            }
             className={`text-sm font-bold uppercase tracking-wide px-2 py-1 rounded-full whitespace-nowrap ${tag.className}`}
           >
             {tag.label}{withAmounts ? ` ${money(amount)}` : ""}

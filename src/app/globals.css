@@ -538,6 +538,15 @@ select:focus {
   max-height: none;
 }
 
+/* Full screen shows the desktop table, even on a phone (owner, 2026-12-06):
+   every column a small screen hides comes back, and the table scrolls
+   sideways to reach it. */
+.pms-table-scroll.pms-table-full .hidden.md\:table-cell,
+.pms-table-scroll.pms-table-full .hidden.lg\:table-cell,
+.pms-table-scroll.pms-table-full .max-md\:hidden {
+  display: table-cell;
+}
+
 /* A locked table (TableScroll's Lock): every row shows and it never scrolls
    up and down, and a swipe on it moves the page, never the table - only a
    computer's sideways scrollbar still slides it. */

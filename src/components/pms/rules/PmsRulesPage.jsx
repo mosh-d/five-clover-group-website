@@ -47,7 +47,7 @@ const RULES = [
       "Record every payment when it is received, with the right method (cash, transfer, POS) and for the right account (Room, F&B or Laundry).",
       "Never record money that hasn't been received, and never hold back money that has.",
       "Refunds, discounts and corrections go through the PMS, never around it. A mistake on a bill is fixed on the folio itself (an adjustment or a refund), with the reason.",
-      "F&B and laundry are sold through the PMS at the time of sale. Food or drink goes on a guest's room only when Charge to Room is ticked.",
+      "F&B and laundry are sold through the PMS at the time of sale. Food or drink goes on the guest's F&B account, and is paid at the desk.",
       "Count your drawer at the end of every shift (Cash-Up). What you count must match what you recorded.",
     ],
   },

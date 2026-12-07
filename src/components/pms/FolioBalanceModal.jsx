@@ -8,7 +8,7 @@ import StatusBadge from "@/components/pms/StatusBadge";
 import PaymentSplitRows from "@/components/pms/PaymentSplitRows";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { ACCOUNT_LABELS, accountSummary, chargeTypeLabel, chargedToRoom, settlementByAccount } from "@/components/pms/folioCharges";
-import { formatDateTime, money } from "@/lib/pms/format";
+import { formatDateTime, formatPaymentMethod, money } from "@/lib/pms/format";
 import { btn, field } from "@/components/pms/ui";
 import { Tip } from "@/components/pms/Tip";
 
@@ -42,6 +42,7 @@ export default function FolioBalanceModal({ meta, folioDetail, loading, error, p
     (i) => !summary || (i.account || "room") === account || (account === "fnb" && chargedToRoom(i)),
   );
   const label = summary ? ACCOUNT_LABELS[account] : null;
+  const payments = (folioDetail?.payments || []).filter((p) => !summary || (p.account || "room") === account);
 
   return (
     <Modal
@@ -102,6 +103,37 @@ export default function FolioBalanceModal({ meta, folioDetail, loading, error, p
                     </span>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* What has already been paid on this account (owner, 2026-12-06):
+              the F&B and laundry dialogs listed the charges but never the
+              money, so the desk could not see what a guest had already paid
+              without leaving for the full folio. */}
+          <div className="flex flex-col gap-3 pt-4 border-t border-(--accent-2)">
+            <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68">Payments<Tip id="folioModal.payments" /></p>
+            {payments.length === 0 ? (
+              <p className="text-xl text-[color:var(--text-color)]/76">No payments yet.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {payments.map((p) => {
+                  const isRefund = p.status === "refunded";
+                  return (
+                    <div key={p.id} className="flex justify-between items-start gap-4 bg-[color:var(--text-color)]/3 rounded-lg px-5 py-3 text-xl">
+                      <span className="min-w-0 break-words">
+                        <span className="font-medium">{isRefund ? "Refund" : "Payment"} &middot; {formatPaymentMethod(p.payment_method)}</span>
+                        <span className="block text-base text-[color:var(--text-color)]/60">
+                          <span className="font-mono">{p.payment_reference}</span>
+                          {p.receipt_number && <> &middot; Receipt #{p.receipt_number}</>} &middot; {formatDateTime(p.payment_date)}
+                        </span>
+                      </span>
+                      <span className={`font-bold whitespace-nowrap ${isRefund ? "text-red-600" : "text-green-700"}`}>
+                        {isRefund ? "−" : ""}{money(p.amount)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

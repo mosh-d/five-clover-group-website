@@ -1036,6 +1036,9 @@ export default function AdminCheckInsPage() {
                     <label className={field.label}>
                       Room Type <span className="text-red-500">*</span>
                     <Tip id="checkIns.walkIn.roomType" /></label>
+                    <p className="text-lg text-[color:var(--text-color)]/60">
+                      One room type per booking. If the guest wants more than one room type, make a separate booking for each.
+                    </p>
                     {availableTypes.length === 0 ? (
                       <p className="text-red-600 text-xl">
                         No rooms available for {walkIn.roomsBooked} room(s) on those dates.

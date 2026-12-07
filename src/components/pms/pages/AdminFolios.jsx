@@ -1588,27 +1588,28 @@ export default function AdminFoliosPage() {
                         <div
                           key={p.id}
                           ref={isHighlighted ? highlightedPaymentRef : null}
-                          className={`flex justify-between items-center gap-4 rounded-lg px-5 py-3 text-xl ${
+                          className={`flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 rounded-lg px-5 py-3 text-xl ${
                             isHighlighted
                               ? "bg-[color:var(--emphasis)]/5 ring-1 ring-[color:var(--emphasis)]/50"
                               : "bg-[color:var(--text-color)]/3"
                           }`}
                         >
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <span className="font-medium">{isRefund ? "Refund" : "Payment"} · {formatPaymentMethod(p.payment_method)}</span>
                             {p.notes && <span className="text-[color:var(--text-color)]/68 ml-2">· {p.notes}</span>}
-                            <span className="flex items-center gap-1 text-base text-[color:var(--text-color)]/60">
+                            <span className="flex flex-wrap items-center gap-1 text-base text-[color:var(--text-color)]/60">
                               <span className="font-mono">{p.payment_reference}</span>
                               <CopyIconButton value={p.payment_reference} />
-                              {p.receipt_number && <>· Receipt #{p.receipt_number}</>} · {formatDateTime(p.payment_date)}
+                              {p.receipt_number && <>· Receipt #{p.receipt_number}</>}
+                              <span className="whitespace-nowrap">· {formatDateTime(p.payment_date)}</span>
                             </span>
                           </div>
-                          <span className="flex items-center gap-3 shrink-0">
+                          <span className="flex items-center gap-3 flex-wrap shrink-0 max-sm:w-full max-sm:justify-between">
                             <span className={`font-bold whitespace-nowrap ${isRefund ? "text-red-600" : "text-green-700"}`}>
                               {isRefund ? "−" : ""}{money(p.amount)}
                             </span>
                             {/* Any payment's receipt, again, any time (owner, 2026-12-04). */}
-                            <button type="button" onClick={() => setTransactionReceipt({ kind: "payment", ids: [p.id] })} className={btn.rowSecondary}>
+                            <button type="button" onClick={() => setTransactionReceipt({ kind: "payment", ids: [p.id] })} className={`${btn.rowSecondary} whitespace-nowrap`}>
                               Print Receipt
                             </button>
                             {trailButton("payment", p.id)}

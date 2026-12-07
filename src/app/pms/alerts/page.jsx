@@ -250,7 +250,12 @@ export default function PmsAlertsPage() {
       intro: "These guests checked out with money still on their folio. Open the folio to refund it, or to transfer it to a folio they have now.",
       columns: [
         { head: "Guest", cell: (c) => guestCell(c.guest_name, c.guest_tags, c.booking_reference) },
-        { head: "Credit", cell: (c) => <span className="font-bold text-green-700">{money(c.amount_available)}</span> },
+        { head: "Credit", cell: (c) => (
+          <div className="flex flex-col items-center gap-1.5">
+            <span className="font-bold text-green-700">{money(c.amount_available)}</span>
+            <OwedOnTags account={c.account} credit />
+          </div>
+        ) },
         { head: "Taken", wide: true, cell: (c) => formatDate(c.deposit_date) },
         { head: "Checked Out", wide: true, cell: (c) => formatDate(c.actual_check_out) },
         { head: "Actions", cell: (c) => <div className={table.actions}>{view("View", `/pms/folios?reservation_id=${c.reservation_id}`, { kind: "credits", id: c.reservation_id, about: `the credit owed back to ${c.guest_name}` })}</div> },

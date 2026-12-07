@@ -47,6 +47,13 @@ export const closeFolio = async (id) => {
   return response.data;
 };
 
+// Manager only: opens a closed bill again for a charge found after checkout
+// (owner, 2026-12-07 - a stained sheet). The reason goes to the Audit Trail.
+export const reopenFolio = async (id, reason) => {
+  const response = await http.post(`/api/folios/${id}/reopen`, { reason });
+  return response.data;
+};
+
 export const recordPayment = async (payload) => {
   const response = await http.post(`/api/payments`, payload);
   return response.data;

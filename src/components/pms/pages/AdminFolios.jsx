@@ -43,6 +43,7 @@ import {
   fetchFolioById,
   addFolioItem,
   closeFolio,
+  reopenFolio,
   recordPayment,
   recordRefund,
   refundDeposit,
@@ -193,6 +194,10 @@ export default function AdminFoliosPage() {
   const [itemForm, setItemForm] = useState(resetItemForm);
   const [addingItem, setAddingItem] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const [reopenError, setReopenError] = useState(null);
+  const [reopening, setReopening] = useState(false);
 
   const [paymentForm, setPaymentForm] = useState(emptyPaymentForm);
   const [recordingPayment, setRecordingPayment] = useState(false);
@@ -748,6 +753,25 @@ export default function AdminFoliosPage() {
     }
   };
 
+  const handleReopenFolio = async () => {
+    if (!selectedFolio || !reopenReason.trim()) return;
+    try {
+      setReopening(true);
+      setReopenError(null);
+      await reopenFolio(selectedFolio.id, reopenReason.trim());
+      setReopenOpen(false);
+      setReopenReason("");
+      await refreshSelectedFolio();
+      loadFolios();
+      setSuccessMessage("Folio reopened. You can post the charge now.");
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err) {
+      setReopenError(err.response?.data?.message || "Failed to reopen the folio.");
+    } finally {
+      setReopening(false);
+    }
+  };
+
   // Closing is part of finalizing a stay once it's over — a still in-house
   // guest can still incur new charges, so a zero balance alone isn't enough;
   // matches the same precondition the backend's auto-close paths already use.
@@ -1035,6 +1059,19 @@ export default function AdminFoliosPage() {
                   }
                 >
                   {closing ? "Closing..." : "Close Folio"}
+                </button>
+              )}
+              {selectedFolio.status === "closed" && (staffRole === "manager" || staffRole === "developer") && (
+                <button
+                  onClick={() => {
+                    setReopenOpen(true);
+                    setReopenReason("");
+                    setReopenError(null);
+                  }}
+                  className={btn.secondary}
+                  title="A manager can reopen a closed bill for a charge found later, such as a penalty."
+                >
+                  Reopen Folio
                 </button>
               )}
             </>
@@ -1849,6 +1886,46 @@ export default function AdminFoliosPage() {
               </section>
             </>
           )}
+        </Modal>
+      )}
+
+      {/* Reopening a closed bill - a manager only, for a charge found after
+          checkout (owner, 2026-12-07: stained sheets). */}
+      {reopenOpen && selectedFolio && (
+        <Modal
+          onClose={() => { if (!reopening) setReopenOpen(false); }}
+          title={`Reopen folio ${selectedFolio.folio_number}`}
+          size="sm"
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-xl">
+              Reopening lets you post a charge that was missed at checkout, such as a penalty for damage. The bill will
+              show a balance again and stays open until it is settled.
+            </p>
+            <p className="text-lg text-[color:var(--text-color)]/68">
+              Only a manager can reopen a bill. The reason below is recorded in the Audit Trail with your name.
+            </p>
+            <div className="flex flex-col gap-2">
+              <label className={field.label}>Why is it being reopened? *</label>
+              <AutoGrowTextarea
+                value={reopenReason}
+                onChange={(e) => setReopenReason(e.target.value)}
+                placeholder="e.g. Guest stained the sheets; penalty agreed after checkout"
+                className={field.textarea}
+              />
+            </div>
+            {reopenError && (
+              <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{reopenError}</p>
+            )}
+            <button
+              type="button"
+              onClick={handleReopenFolio}
+              disabled={reopening || !reopenReason.trim()}
+              className={`${btn.primary} self-start`}
+            >
+              {reopening ? "Reopening..." : "Reopen the folio"}
+            </button>
+          </div>
         </Modal>
       )}
 

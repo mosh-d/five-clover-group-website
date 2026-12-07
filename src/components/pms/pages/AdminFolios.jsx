@@ -1061,7 +1061,7 @@ export default function AdminFoliosPage() {
                   {closing ? "Closing..." : "Close Folio"}
                 </button>
               )}
-              {selectedFolio.status === "closed" && (staffRole === "manager" || staffRole === "developer") && (
+              {selectedFolio.status === "closed" && (staffRole === "manager" || staffRole === "receptionist" || staffRole === "developer") && (
                 <button
                   onClick={() => {
                     setReopenOpen(true);
@@ -1069,7 +1069,7 @@ export default function AdminFoliosPage() {
                     setReopenError(null);
                   }}
                   className={btn.secondary}
-                  title="A manager can reopen a closed bill for a charge found later, such as a penalty."
+                  title="Reopen a closed bill for a charge found later, such as a penalty. The reason is recorded in the Audit Trail."
                 >
                   Reopen Folio
                 </button>
@@ -1903,7 +1903,7 @@ export default function AdminFoliosPage() {
               show a balance again and stays open until it is settled.
             </p>
             <p className="text-lg text-[color:var(--text-color)]/68">
-              Only a manager can reopen a bill. The reason below is recorded in the Audit Trail with your name.
+              The reason below is recorded in the Audit Trail with your name.
             </p>
             <div className="flex flex-col gap-2">
               <label className={field.label}>Why is it being reopened? *</label>

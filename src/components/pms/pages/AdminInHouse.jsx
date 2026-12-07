@@ -19,6 +19,8 @@ import { btn, field, filter, page, table } from "@/components/pms/ui";
 import { fetchInHouse, fetchInHouseById } from "@/lib/pms/api/front-office-api";
 import {
   checkOutReservation,
+  checkOutRoom,
+  extendRoom,
   emergencyCheckout,
   extendStay,
   assignRoom,
@@ -63,6 +65,10 @@ export default function AdminInHousePage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [assigningRoom, setAssigningRoom] = useState(false);
+  const [roomActionBusy, setRoomActionBusy] = useState(null);
+  const [extendTarget, setExtendTarget] = useState(null);
+  const [extendDate, setExtendDate] = useState("");
+  const [roomActionError, setRoomActionError] = useState("");
   const [modalError, setModalError] = useState("");
   const [newCheckOutDate, setNewCheckOutDate] = useState("");
   const [folio, setFolio] = useState(null);
@@ -314,6 +320,62 @@ export default function AdminInHousePage() {
       setNotesError(err.response?.data?.message || "Failed to delete note.");
     } finally {
       setDeletingNoteId(null);
+    }
+  };
+
+  // One room of a multi-room stay leaves early or stays longer, while the
+  // rest carry on (owner, 2026-12-07).
+  const reloadSelected = async () => {
+    const full = await fetchInHouseById(selected.id);
+    setSelected(full);
+    loadList();
+  };
+
+  const handleCheckOutRoom = async (assignment) => {
+    if (!selected) return;
+    const ok = await confirm({
+      question: `Check Room ${assignment.room_number} out early?`,
+      details: [
+        "The nights this room gives up come off the bill.",
+        "The other rooms stay as they are; any money already paid beyond the lower bill stays as credit.",
+      ],
+      confirmLabel: "Yes, check the room out",
+    });
+    if (!ok) return;
+    try {
+      setRoomActionBusy(assignment.id);
+      await checkOutRoom(selected.id, assignment.id);
+      await reloadSelected();
+      setSuccessMessage(`Room ${assignment.room_number} checked out.`);
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err) {
+      setModalError(err.response?.data?.message || "Failed to check the room out.");
+    } finally {
+      setRoomActionBusy(null);
+    }
+  };
+
+  const openExtendRoom = (assignment) => {
+    const current = assignment.stay_check_out || selected.check_out;
+    setExtendTarget(assignment);
+    setExtendDate(addDaysISO(current, 1));
+    setRoomActionError("");
+  };
+
+  const handleExtendRoom = async () => {
+    if (!selected || !extendTarget || !extendDate) return;
+    try {
+      setRoomActionBusy(extendTarget.id);
+      setRoomActionError("");
+      await extendRoom(selected.id, extendTarget.id, extendDate);
+      await reloadSelected();
+      setSuccessMessage(`Room ${extendTarget.room_number} extended to ${formatDate(extendDate)}.`);
+      setTimeout(() => setSuccessMessage(""), 5000);
+      setExtendTarget(null);
+    } catch (err) {
+      setRoomActionError(err.response?.data?.message || "Failed to extend the room.");
+    } finally {
+      setRoomActionBusy(null);
     }
   };
 
@@ -646,6 +708,49 @@ export default function AdminInHousePage() {
               </section>
 
               <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
+                <h3 className={page.sectionTitle}>Each Room&apos;s Stay<Tip id="inHouse.roomStays" /></h3>
+                <p className="text-lg text-[color:var(--text-color)]/68">
+                  One bill for the whole stay. Each room can leave early or stay longer on its own; the other rooms carry on.
+                </p>
+                <div className="flex flex-col gap-2">
+                  {(selected.room_assignments || []).map((assignment) => {
+                    const leaves = assignment.stay_check_out || selected.check_out;
+                    return (
+                      <div
+                        key={assignment.id}
+                        className="flex flex-wrap items-center justify-between gap-3 bg-[color:var(--text-color)]/3 rounded-lg px-5 py-3 text-xl"
+                      >
+                        <span>
+                          Room <strong>{assignment.room_number}</strong>
+                          <span className="text-[color:var(--text-color)]/68"> · leaves {formatDate(leaves)}</span>
+                        </span>
+                        {(selected.room_assignments || []).length > 1 && (
+                          <span className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleCheckOutRoom(assignment)}
+                              disabled={roomActionBusy === assignment.id}
+                              className={btn.rowSecondary}
+                            >
+                              Check out this room
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openExtendRoom(assignment)}
+                              disabled={roomActionBusy === assignment.id}
+                              className={btn.rowSecondary}
+                            >
+                              Extend this room
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
                 <h3 className={page.sectionTitle}>Change Room Type<Tip id="inHouse.changeRoomType" /></h3>
                 <p className="text-lg text-[color:var(--text-color)]/68">
                   Currently {selected.room_type?.name || "—"}. Switching moves the guest to a different room type — any
@@ -793,6 +898,39 @@ export default function AdminInHousePage() {
           onClose={() => setShowRateCorrection(false)}
           onDone={handleRateCorrected}
         />
+      )}
+      {extendTarget && selected && (
+        <Modal
+          onClose={() => setExtendTarget(null)}
+          title={`Extend Room ${extendTarget.room_number}`}
+          size="sm"
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-xl">
+              The room stays on the same bill. Its extra nights are added at the stay&apos;s own per-room rate; the other
+              rooms are not re-priced.
+            </p>
+            <div className="flex flex-col gap-2">
+              <label className={field.label}>New leaving date</label>
+              <DateInput
+                value={extendDate}
+                min={addDaysISO(extendTarget.stay_check_out || selected.check_out, 1)}
+                onChange={(e) => setExtendDate(e.target.value)}
+              />
+            </div>
+            {roomActionError && (
+              <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{roomActionError}</p>
+            )}
+            <button
+              type="button"
+              onClick={handleExtendRoom}
+              disabled={Boolean(roomActionBusy) || !extendDate}
+              className={`${btn.primary} self-start`}
+            >
+              {roomActionBusy ? "Extending..." : "Extend the room"}
+            </button>
+          </div>
+        </Modal>
       )}
       {confirmDialog}
     </>

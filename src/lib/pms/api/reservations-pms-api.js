@@ -205,6 +205,21 @@ export const checkOutReservation = async (id) => {
   return response.data;
 };
 
+// One room of a multi-room stay leaves early, or stays longer, on the same
+// bill (owner, 2026-12-07).
+export const checkOutRoom = async (id, assignmentId) => {
+  const response = await http.post(`/api/reservations/${id}/rooms/${assignmentId}/check-out`, {});
+  return response.data;
+};
+
+export const extendRoom = async (id, assignmentId, newCheckOut) => {
+  const response = await http.post(
+    `/api/reservations/${id}/rooms/${assignmentId}/extend`,
+    { new_check_out: newCheckOut },
+  );
+  return response.data;
+};
+
 // Moves a not-yet-arrived stay's dates; availability, assigned rooms, the
 // room hold and the price all move with it server-side (changeDates).
 export const changeReservationDates = async (id, dates) => {

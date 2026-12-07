@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run the website's tests and build before every push (owner, 2026-12-07).
+# CI runs them after a push, but Cloudflare deploys on push by itself, so a
+# red push is already live by the time CI says so.
+#
+# Installed per clone with:  git config core.hooksPath .githooks
+# Emergency bypass (use only when you know why):  git push --no-verify
+set -e
+echo "pre-push: unit tests and build (group website)"
+npm test
+npm run build
+echo "pre-push: website clean"

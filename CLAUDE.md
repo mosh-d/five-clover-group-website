@@ -30,6 +30,7 @@ The owner's own rules are also in `../CLAUDE.md` and in the AI's memory, and the
 ## Hard rules
 
 - **Commits:** one line, `(type): Description`, approved by the owner first; never a "Co-Authored-By" line. Pushing `main` deploys to Cloudflare.
+- **Never push without the pre-push hook passing** (owner, 2026-12-07). `.githooks/pre-push` runs `npm test` and `npm run build`; install it per clone with `git config core.hooksPath .githooks`. CI runs the same checks after the push, but Cloudflare deploys on push, so a red push is already live. `--no-verify` only for an urgent, explained exception.
 - **Never commit** `.env.development.local` (never `git add -f` it), the local dev-port line in `package.json`, or `.wrangler/`.
 - **Never read or edit `.env`-style files.**
 - **The server decides who may do what;** a page's roles in `pmsNavItems.js` must match the backend's `@Roles`.

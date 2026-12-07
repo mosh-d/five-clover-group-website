@@ -85,9 +85,16 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       .catch(() => {});
   }, [canSeeAlerts, syncAlertCount]);
 
+  // Switching branch starts the counts again from that branch's own figures
+  // (owner, 2026-12-07): the alert count used to keep the last branch's number,
+  // so moving from a branch with many alerts to one with fewer left the new
+  // branch's first alert BELOW the old baseline - and the chime only plays on a
+  // rise. Resetting the baseline makes the first fetch silent, then the next
+  // new alert sounds normally.
   useEffect(() => {
+    prevAlertCountRef.current = null;
     refreshAlertCount();
-  }, [refreshAlertCount]);
+  }, [branchId, refreshAlertCount]);
 
   const subscribe = useCallback((callback, type = "rooms") => {
     const set = listenersRef.current[type] || listenersRef.current.rooms;
@@ -117,7 +124,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       offReservations();
       offRooms();
     };
-  }, [canSeeOtaPayments, refreshOtaCount, subscribe]);
+  }, [branchId, canSeeOtaPayments, refreshOtaCount, subscribe]);
 
   // Cash counts this person still owes - the Cash-Up badge (owner,
   // 2026-10-12: a count is expected of anyone who took cash). Only their own
@@ -151,7 +158,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       window.removeEventListener(CASH_UP_CHANGED_EVENT, refreshCashUpDue);
       window.removeEventListener(PMS_CHANGED_EVENT, afterOwnChange);
     };
-  }, [canCashUp, refreshCashUpDue]);
+  }, [branchId, canCashUp, refreshCashUpDue]);
   useAtLagosHours(refreshCashUpDue, [6]);
 
   // Rooms waiting on this person - the Housekeeping badge: a housekeeper's
@@ -183,10 +190,11 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   }, [canHousekeep, chimeOnHousekeeping]);
 
   useEffect(() => {
+    prevHousekeepingRef.current = null;
     refreshHousekeepingCount();
     if (!canHousekeep) return undefined;
     return subscribe(refreshHousekeepingCount, "housekeeping");
-  }, [canHousekeep, refreshHousekeepingCount, subscribe]);
+  }, [branchId, canHousekeep, refreshHousekeepingCount, subscribe]);
 
   // The Inventory badge (Inventory, Step 3): items low on stock, and for the
   // store keeper the requests waiting as well (Step 4). Refetched whenever the
@@ -219,10 +227,11 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   }, [canSeeInventory, storeKeeper]);
 
   useEffect(() => {
+    prevPendingRef.current = null;
     refreshInventoryCount();
     if (!canSeeInventory) return undefined;
     return subscribe(refreshInventoryCount, "inventory");
-  }, [canSeeInventory, refreshInventoryCount, subscribe]);
+  }, [branchId, canSeeInventory, refreshInventoryCount, subscribe]);
 
   // The Maintenance badge (phase-94): rooms out of order still to fix. A
   // rise sounds and notifies the maintenance staff.
@@ -249,10 +258,11 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   }, [canSeeMaintenance, chimeOnMaintenance]);
 
   useEffect(() => {
+    prevMaintenanceRef.current = null;
     refreshMaintenanceCount();
     if (!canSeeMaintenance) return undefined;
     return subscribe(refreshMaintenanceCount, "maintenance");
-  }, [canSeeMaintenance, refreshMaintenanceCount, subscribe]);
+  }, [branchId, canSeeMaintenance, refreshMaintenanceCount, subscribe]);
 
   // The Log Book badge (phase-99): notes someone else left that no one has
   // marked read. A new one chimes, as a nudge to read it.
@@ -279,10 +289,11 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   }, [canSeeLogBook]);
 
   useEffect(() => {
+    prevLogBookRef.current = null;
     refreshLogBookCount();
     if (!canSeeLogBook) return undefined;
     return subscribe(refreshLogBookCount, "logbook");
-  }, [canSeeLogBook, refreshLogBookCount, subscribe]);
+  }, [branchId, canSeeLogBook, refreshLogBookCount, subscribe]);
 
   // Anything announced while the socket was down is lost: recount on
   // reconnecting, and every 30s while it stays down.

@@ -85,7 +85,7 @@ const allowedChargeTypesForRole = (role) => {
 // a flat figure, picked via tax_mode/discount_mode.
 // account: which folio account an adjustment or correction is for (backend
 // phase-103) - asked only on a folio that settles by account.
-const emptyItemForm = { description: "", amount: "", tax: "0", tax_mode: "fixed", discount: "0", discount_mode: "percentage", item_type: "", notes: "", date: "", account: "" };
+const emptyItemForm = { description: "", amount: "", negative_amount: "", tax: "0", tax_mode: "fixed", discount: "0", discount_mode: "percentage", item_type: "", notes: "", date: "", account: "" };
 // tax_mode/tax and discount_mode/discount mirror the Add-a-Charge item form
 // above — posted together as one 'adjustment' folio item (the same
 // mechanism already used to discount/correct an already-posted charge, see
@@ -361,19 +361,60 @@ export default function AdminFoliosPage() {
   // which account it changes (owner, 2026-11-25: picked each time).
   const chargeNeedsAccount = byAccount && (itemForm.item_type === "adjustment" || itemForm.item_type === "correction");
   const handleAddItem = async () => {
-    if (!selectedFolio || !itemForm.item_type || !itemForm.description || !itemForm.amount) return;
-    if (!(await confirm({ question: "Add this charge to the folio?", confirmLabel: "Yes, add the charge" }))) return;
+    const hasPositive = String(itemForm.amount ?? "").trim() !== "";
+    const hasNegative = String(itemForm.negative_amount ?? "").trim() !== "";
+    if (!selectedFolio || !itemForm.item_type || !itemForm.description || (!hasPositive && !hasNegative)) return;
+    if (hasPositive && hasNegative) {
+      setError("Enter either a normal amount or a negative amount, not both.");
+      return;
+    }
+    const magnitude = hasNegative ? Math.abs(Number(itemForm.negative_amount)) : Number(itemForm.amount);
+    if (!(magnitude > 0)) {
+      setError("Enter an amount greater than zero.");
+      return;
+    }
+    // The negative box takes a plain amount and turns it negative here, so
+    // the phone's number pad never needs a minus key (owner, 2026-12-07).
+    const amount = hasNegative ? -magnitude : magnitude;
+
+    const accountWord = chargeNeedsAccount
+      ? `${ACCOUNT_LABELS[itemForm.account] || itemForm.account} account`
+      : byAccount
+        ? "Room account"
+        : "bill";
+    const before = Number(selectedFolio.balance || 0);
+    const after = before + amount;
+    const details = hasNegative
+      ? [
+          `It takes ${money(magnitude)} off the ${accountWord}.`,
+          `The bill goes from ${money(before)} to ${money(after)}${after < 0 ? ", with the extra kept as credit on file." : "."}`,
+          "Tax and discount do not apply to a negative charge.",
+          "It is recorded under your name, and it is not a refund of money already paid.",
+        ]
+      : [
+          `It adds ${money(magnitude)} to the ${accountWord}.`,
+          `The bill goes from ${money(before)} to ${money(after)}.`,
+          "It is recorded under your name.",
+        ];
+    if (!(await confirm({
+      question: hasNegative ? "Post this negative charge?" : "Add this charge to the folio?",
+      details,
+      confirmLabel: hasNegative ? "Yes, reduce the bill" : "Yes, add the charge",
+      danger: hasNegative,
+    }))) return;
     try {
       setAddingItem(true);
-      const amount = Number(itemForm.amount);
+      setError("");
       // Both tax and discount can be entered as either a % of the charge or
       // a flat figure, depending on tax_mode/discount_mode — both get
       // converted to real currency amounts here before hitting the API,
       // which still stores/reports plain amounts (no schema change needed).
-      const discountAmount = itemForm.discount_mode === "percentage"
+      // A negative charge carries neither: a "discount" on a negative amount
+      // would push the bill back up.
+      const discountAmount = hasNegative ? 0 : itemForm.discount_mode === "percentage"
         ? amount * (Number(itemForm.discount || 0) / 100)
         : Number(itemForm.discount || 0);
-      const taxAmount = itemForm.tax_mode === "percentage"
+      const taxAmount = hasNegative ? 0 : itemForm.tax_mode === "percentage"
         ? amount * (Number(itemForm.tax || 0) / 100)
         : Number(itemForm.tax || 0);
       await addFolioItem(selectedFolio.id, {
@@ -718,14 +759,19 @@ export default function AdminFoliosPage() {
     (Boolean(selectedFolio.reservation?.actual_check_out) || Boolean(selectedFolio.reservation?.is_no_show));
   // What the money received has settled, charge by charge (display only -
   // see settlementByCharge).
-  // What the charge form still needs before it can be posted. Amount may
-  // legitimately be negative (an adjustment walking back a charge), so it is
-  // checked for "filled in", not for "greater than zero".
-  const chargeAmountEntered = String(itemForm.amount ?? "").trim() !== "" && !Number.isNaN(Number(itemForm.amount));
+  // What the charge form still needs before it can be posted. The amount may
+  // be entered in the normal box or the negative-charge box (which turns it
+  // negative itself), never both.
+  const chargePositiveEntered = String(itemForm.amount ?? "").trim() !== "" && !Number.isNaN(Number(itemForm.amount));
+  const chargeNegativeEntered = String(itemForm.negative_amount ?? "").trim() !== "" && !Number.isNaN(Number(itemForm.negative_amount));
+  const chargeBothAmounts = chargePositiveEntered && chargeNegativeEntered;
+  const chargeAmountEntered = chargePositiveEntered || chargeNegativeEntered;
   const chargeDescriptionEntered = String(itemForm.description ?? "").trim() !== "";
   // Its tax and discount, unlike the amount, are never negative.
-  const chargeAdjustmentProblem = adjustmentProblem("Tax", itemForm.tax, itemForm.tax_mode)
-    || adjustmentProblem("Discount", itemForm.discount, itemForm.discount_mode);
+  const chargeAdjustmentProblem = chargeBothAmounts
+    ? "Use one amount box, not both — the normal amount or the negative-charge amount."
+    : adjustmentProblem("Tax", itemForm.tax, itemForm.tax_mode)
+      || adjustmentProblem("Discount", itemForm.discount, itemForm.discount_mode);
   const chargeAccountMissing = chargeNeedsAccount && !itemForm.account;
   const chargeReady = Boolean(itemForm.item_type) && chargeDescriptionEntered && chargeAmountEntered && !chargeAdjustmentProblem && !chargeAccountMissing;
   const chargeBlockReason = chargeAdjustmentProblem ? chargeAdjustmentProblem : chargeAccountMissing ? "Choose which account this adjustment is for." : !chargeDescriptionEntered && !chargeAmountEntered
@@ -1513,9 +1559,21 @@ export default function AdminFoliosPage() {
                         <MoneyInput
                           allowDecimal
                           value={itemForm.amount}
-                          onChange={(amount) => setItemForm({ ...itemForm, amount })}
+                          onChange={(amount) => setItemForm({ ...itemForm, amount, negative_amount: amount ? "" : itemForm.negative_amount })}
                           className={field.input}
                         />
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <label className={field.label}>Amount (negative charge)<Tip id="folios.negativeAmount" /></label>
+                        <MoneyInput
+                          allowDecimal
+                          value={itemForm.negative_amount}
+                          onChange={(negative_amount) => setItemForm({ ...itemForm, negative_amount, amount: negative_amount ? "" : itemForm.amount })}
+                          className={`${field.input} border-2 border-red-500 focus:border-red-600`}
+                        />
+                        <p className="text-base text-red-600">
+                          Enter the amount to take off the bill, without a minus sign. Leave this empty for a normal charge.
+                        </p>
                       </div>
                       <div className="flex flex-col gap-2">
                         <label className={field.label}>Tax ({itemForm.tax_mode === "percentage" ? "%" : "₦"})<Tip id="folios.tax" /></label>

@@ -525,11 +525,13 @@ function analysisGroups(payments = []) {
     { key: "room", title: "Room Sales", tip: "reports.analysis.room", rows: [] },
     { key: "fnb", title: "F&B Sales", tip: "reports.analysis.fnb", rows: [] },
     { key: "laundry", title: "Laundry Sales", tip: "reports.analysis.laundry", rows: [] },
-    { key: "old", title: "Guest Bills (before accounts)", tip: "reports.analysis.oldWay", rows: [] },
   ];
-  for (const p of payments) (groups.find((g) => g.key === p.paid_for) || groups[3]).rows.push(p);
+  // A payment on an older bill (before accounts) settles the guest's bill at
+  // the desk; the server now files it with the room money, so any unknown
+  // paid_for lands there rather than in a separate group.
+  for (const p of payments) (groups.find((g) => g.key === p.paid_for) || groups[0]).rows.push(p);
   return groups
-    .filter((g) => g.key !== "old" || g.rows.length > 0)
+    .filter((g) => g.key === "room" || g.rows.length > 0)
     .map((g) => ({ ...g, net: g.rows.reduce((sum, p) => sum + (p.status === "refunded" ? -1 : 1) * Number(p.amount || 0), 0) }));
 }
 
@@ -585,7 +587,7 @@ function AnalysisTab() {
           <ExportActions full actions={[{ label: exporting ? "Exporting..." : "Export Excel", onClick: handleExport, disabled: exporting }]} />
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 w-full">
-            <SummaryCard label="Collected" tip="reports.analysis.collected" value={money(data.total_collected)} sub="guest payments and non-guest sales" accent />
+            <SummaryCard label="Collected" tip="reports.analysis.collected" value={money(data.total_collected)} sub="room payments received" accent />
             <SummaryCard label="Refunded" tip="reports.analysis.refunded" value={money(data.total_refunded)} sub="payment and credit refunds" warn={data.total_refunded > 0} />
             <SummaryCard label="Net Total" tip="reports.analysis.net" value={money(data.net_total)} sub="collected minus refunded" />
           </div>
@@ -635,7 +637,36 @@ function AnalysisTab() {
               )}
             </ReportSection>
           ))}
-          <TotalLine label="Net Total (all of the above)" amount={data.net_total} tip="reports.netTotal" />
+          {(data.penalties || []).length > 0 && (
+            <ReportSection
+              report
+              title="Penalties"
+              tip="reports.analysis.penalties"
+              subtitle="Charged that day — late checkout, early check-in and damage. When paid, the money is already in Room Sales above."
+              footer={<TotalLine label="Penalties Charged" amount={data.penalties_total} tip="reports.netTotal" />}
+            >
+              <table className="w-full text-xl">
+                <TableHead
+                  cells={["Room", "Guest", "Description", "Type", "Date", "Amount"]}
+                  rightAlign={["Amount"]}
+                  tips={{ Room: "reports.analysis.col.room", Guest: "reports.analysis.col.guest", Date: "reports.analysis.col.date", Amount: "reports.analysis.col.amount" }}
+                />
+                <tbody>
+                  {data.penalties.map((p) => (
+                    <tr key={p.id} className={table.row}>
+                      <td className={`px-6 py-4 text-[color:var(--text-color)]/84 ${table.stickyTd}`}>{p.room_numbers || "—"}</td>
+                      <td className="px-6 py-4 font-medium text-[color:var(--black)]"><GuestName name={p.guest_name} /></td>
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">{p.description || "—"}</td>
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84 capitalize">{String(p.item_type || "").replace(/_/g, " ")}</td>
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84 whitespace-nowrap">{formatDateTime(p.date)}</td>
+                      <td className="px-6 py-4 text-right font-semibold whitespace-nowrap text-[color:var(--black)]">{money(p.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ReportSection>
+          )}
+          <TotalLine label="Net Total (room money less refunds)" amount={data.net_total} tip="reports.netTotal" />
 
           <StaffActivitySection activity={data.staff_activity} money={money} />
         </div>

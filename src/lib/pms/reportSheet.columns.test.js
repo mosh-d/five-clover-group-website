@@ -82,8 +82,10 @@ describe("withoutSharedYear", () => {
 });
 
 describe("freeTextBelow", () => {
-  it("keeps an eleven-column table whole on a landscape page", () => {
-    expect(freeTextBelow(bookings, true).below).toEqual([]);
+  it("moves the long free-text column under its row on a wide sheet, even when the widths fit (owner, 2026-12-08: it was cut off on the printed page)", () => {
+    const { section, below } = freeTextBelow(bookings, true);
+    expect(below).toEqual([10]);
+    expect(section.columns.map((c) => c.label)).not.toContain("Special Requests");
   });
 
   it("moves a free-text column under its row when the table is too wide, dropping nothing", () => {

@@ -335,7 +335,14 @@ const FREE_TEXT = 60;
  * row with nothing in that column simply has no line under it.
  */
 export function freeTextBelow(section, dense = false) {
-  if (columnWidths(section, dense).fits || !section.columns.every((c) => c.span === 1)) return { section, below: [] };
+  const fits = columnWidths(section, dense).fits;
+  if (!section.columns.every((c) => c.span === 1)) return { section, below: [] };
+  // A small table that fits keeps its note column (two or three columns read
+  // fine). A wide sheet — the Booking attendance sheet, eleven columns — gets
+  // its long note moved under the row even when the widths technically fit:
+  // on a printed page the last column was being clipped at the right edge
+  // (owner, 2026-12-08: "the special request column content was cut off").
+  if (fits && section.columns.length < 8) return { section, below: [] };
   const n = section.columns.length;
   const full = (r) => typeof r !== "string" && r.cells.length === n && r.cells.every((c) => c.span === 1);
   const below = section.columns

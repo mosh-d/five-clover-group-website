@@ -1323,7 +1323,7 @@ export default function AdminFoliosPage() {
               {guestCredit.length > 0 && selectedFolio.status !== "closed" && !readOnly && (
                 <div className="border border-(--accent-2) rounded-lg px-5 py-4 flex flex-col gap-3">
                   <p className="text-lg font-semibold uppercase tracking-wide text-[color:var(--text-color)]/68">
-                    Credit from a previous stay
+                    Credit from another stay
                     <Tip id="folios.previousCredit" />
                   </p>
                   {guestCredit.map((c) => (

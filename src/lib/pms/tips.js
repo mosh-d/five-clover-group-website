@@ -533,6 +533,8 @@ export const TIPS = {
   "checkIns.future.rooms": "How many rooms, all of the same type.",
   "checkIns.future.roomType": "Room types with enough rooms free for these dates, with their nightly price.",
   "checkIns.future.roomNumbers": "The room to hold for the stay (one per room booked). It can be changed any time before the guest arrives.",
+  "checkIns.future.discount": "Takes a fixed amount or a percentage off the room type's own rate, and shows the discounted total for the stay. Breakfast is never discounted.",
+  "checkIns.future.rateNote": "Why this guest is paying less than the room's price. Needed before the reservation is created; kept with the booking, in the Audit Trail and in the accountant's Exceptions.",
   // ---- Overview
   "overview.allClear": "Nothing on the Alerts page needs attention right now.",
   "overview.houseStatus": "Each room type tonight: its rooms, how many are occupied or held, and how many are free.",

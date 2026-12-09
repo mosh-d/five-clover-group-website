@@ -11,6 +11,7 @@ import PmsSidebar from "./PmsSidebar";
 import HistorySteps from "./HistorySteps";
 import { TableLockButton } from "./tableLock";
 import ShiftGate from "./ShiftGate";
+import OverdueCheckoutsGate from "./OverdueCheckoutsGate";
 import PullToRefresh from "./PullToRefresh";
 import NewBookingPopup from "./NewBookingPopup";
 import SessionEndedModal from "./SessionEndedModal";
@@ -537,6 +538,10 @@ function BranchWorkspace({ pathname, children }) {
                 onStopViewingAs={roleOverride ? () => setRoleOverride(null) : undefined}
               />
             )}
+            {/* The 4pm stop: stays past check-out have to be checked out or
+                extended before the desk does anything else (owner,
+                2026-12-09). Only for a role that can check them out. */}
+            {!gate && canOpen(role, "in-house") && <OverdueCheckoutsGate />}
           </>
         }
       >

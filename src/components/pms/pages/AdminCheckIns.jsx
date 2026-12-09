@@ -141,6 +141,9 @@ export default function AdminCheckInsPage() {
   const [selected, setSelected] = useState(null);
   const [roomNumbers, setRoomNumbers] = useState([]);
   const [processing, setProcessing] = useState(false);
+  // Why a check-in didn't finish, shown in its own popup (owner,
+  // 2026-12-09: no scrolling back up to find the line that explains it).
+  const [checkInProblem, setCheckInProblem] = useState(null);
 
   // --- Walk-in tab ---
   const [walkIn, setWalkIn] = useDraft("walk-in", EMPTY_WALK_IN);
@@ -459,7 +462,7 @@ export default function AdminCheckInsPage() {
         checkedIn?.credit_carry_error,
       ].filter(Boolean);
       if (problems.length) {
-        setError(`Checked in, but ${problems.join(" Also: ")}`);
+        setCheckInProblem({ title: "Checked in, but a problem", message: `Checked in, but ${problems.join(" Also: ")}` });
         return;
       }
       // Straight to the folio so staff can record payment right away —
@@ -467,7 +470,7 @@ export default function AdminCheckInsPage() {
       // now at the front desk.
       navigate(`/pms/folios?reservation_id=${checkedInId}`);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to check in.");
+      setCheckInProblem({ title: "Check-in failed", message: err.response?.data?.message || "Failed to check in." });
     } finally {
       setProcessing(false);
     }
@@ -977,9 +980,6 @@ export default function AdminCheckInsPage() {
                     checked in together.
                   </p>
                 </div>
-                {walkInError && (
-                  <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{walkInError}</p>
-                )}
 
                 {/* Date + rooms row. The date field's box has a width of
                     its own: sized by the field alone, iPhone Safari drew it
@@ -1670,6 +1670,53 @@ export default function AdminCheckInsPage() {
           <OtaNightsFields value={ota} onChange={setOta} minDate={otaMin} maxDate={otaMax} />
         </Modal>
       )}
+
+      {/* A walk-in that didn't finish says why in a popup, wherever the form
+          was scrolled to (owner, 2026-12-09). */}
+      {walkInError && (
+        <Modal
+          onClose={() => setWalkInError(null)}
+          title="Walk-in not completed"
+          subtitle="Read this, fix it, then try again."
+          size="sm"
+          footer={<button onClick={() => setWalkInError(null)} className={btn.primary}>Close</button>}
+        >
+          <p className="text-xl text-red-700 bg-red-50 border border-red-200 rounded-lg px-5 py-4">{walkInError}</p>
+        </Modal>
+      )}
+
+      {/* The same for an arrival: a failed check-in, or one that went through
+          with something still to do. */}
+      {checkInProblem && (
+        <Modal
+          onClose={() => setCheckInProblem(null)}
+          title={checkInProblem.title}
+          subtitle={checkInProblem.title === "Check-in failed" ? "The guest was not checked in." : "The guest is checked in."}
+          size="sm"
+          footer={<button onClick={() => setCheckInProblem(null)} className={btn.primary}>Close</button>}
+        >
+          <p className="text-xl text-red-700 bg-red-50 border border-red-200 rounded-lg px-5 py-4">{checkInProblem.message}</p>
+        </Modal>
+      )}
+
+      {/* A check-in is a chain of transactions: a room assigned, the booking
+          confirmed, the folio opened, the payment recorded. While it runs,
+          this says so and holds every other button (owner, 2026-12-09). */}
+      {(walkInProcessing || processing) && (
+        <div
+          className="pms-overlay fixed inset-0 z-[1200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-busy="true"
+          aria-label="Checking the guest in"
+        >
+          <div className="pms-dialog-panel bg-(--card) rounded-2xl shadow-2xl px-10 py-9 flex flex-col items-center gap-5 max-w-md text-center">
+            <LoadingSpinner size="lg" />
+            <p className="text-2xl font-bold text-(--black)">Checking the guest in</p>
+            <p className="text-xl text-(--text-color)/70">This takes a moment. Please keep this screen open.</p>
+          </div>
+        </div>
+      )}
       {confirmDialog}
     </>
   );
@@ -1681,6 +1728,10 @@ const EMPTY_FUTURE_BOOKING = {
   guestMode: "", guestId: null,
   guestFirstName: "", guestLastName: "", phone: "", email: "",
   checkIn: "", checkOut: "", roomTypeId: "", roomsBooked: 1, roomNumbers: [],
+  // A discount off the room rate (percentage or fixed a night), exactly as
+  // on the Walk-In tab, and the reason when it puts the rate below the
+  // room's price. Sent as the stay's total rate, with the reason.
+  discountMode: "percentage", discount: "", rateNote: "",
   // An affiliate's referral code (backend phase-110): the server applies its discount.
   affiliateCode: "",
   // Money paid now, before arrival (owner, 2026-12-04): empty = none. Held
@@ -1847,6 +1898,9 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
   const [guestMatches, setGuestMatches] = useState([]);
   const [activeGuestField, setActiveGuestField] = useState(null);
   const [advanceReceipt, setAdvanceReceipt] = useState(null);
+  // The server's check of this form's referral code (ReferralCodeField), so
+  // the discount below can say what the code does - as on the Walk-In tab.
+  const [futureCode, setFutureCode] = useState(null);
 
   const minCheckIn = walkInCheckInISO();
   // Kept the way the guest booking sites keep them (owner, 2026-10-02):
@@ -1986,6 +2040,41 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
     (rt) => rt.available_rooms >= Number(form.roomsBooked || 1),
   );
 
+  // The discount, as on the Walk-In tab: a percentage or a fixed amount a
+  // night off the room type's own rate (never breakfast), with the stay's
+  // total worked out live from it - room rate, breakfast, rooms, nights.
+  // Sending the resulting total is what keeps the discount on the booking:
+  // the server stores it as the rate the stay was sold at. Only sent when
+  // it is actually below the room's price, so a referral code's own
+  // discount still applies when no discount is typed here.
+  const selectedRoomType = roomTypes.find((rt) => String(rt.room_type_id) === form.roomTypeId);
+  const futureNights = bothDates
+    ? Math.max(1, Math.round((Date.parse(form.checkOut) - Date.parse(form.checkIn)) / (1000 * 60 * 60 * 24)))
+    : 1;
+  const futureRooms = Number(form.roomsBooked || 1);
+  const futureBaseRate = Number(selectedRoomType?.base_rate || 0);
+  const futureBreakfastRate = Number(selectedRoomType?.breakfast_rate || 0);
+  const futureDiscountMode = form.discountMode || "percentage";
+  const futureDiscountPerNight = futureDiscountMode === "percentage"
+    ? futureBaseRate * (Number(form.discount || 0) / 100)
+    : Number(form.discount || 0);
+  const futureRoomRate = Math.max(futureBaseRate - futureDiscountPerNight, 0);
+  const futurePerNight = futureRoomRate + futureBreakfastRate;
+  const futurePricePerNight = futureBaseRate + futureBreakfastRate;
+  const futureTotal = futurePerNight * futureRooms * futureNights;
+  const futurePriceTotal = futurePricePerNight * futureRooms * futureNights;
+  // A referral code's discount (backend phase-110): off the room price,
+  // never breakfast, and only while no discount is typed here - a typed
+  // discount wins, and the code then earns commission only (the server's
+  // rule: a rate sent below the full price is a manual rate).
+  const futureCodeDiscount = !Number(form.discount || 0) && (form.affiliateCode || "").trim()
+    ? codeDiscountPerNight(futureCode, futureBaseRate)
+    : 0;
+  // The code's discount needs no reason typed: the server writes one.
+  const futureBelowPrice = Boolean(selectedRoomType) && bothDates && futureCodeDiscount === 0 && futurePriceTotal - futureTotal >= 1;
+  const futureDiscountProblem = adjustmentProblem("The discount", form.discount, futureDiscountMode);
+  const futureRateNoteMissing = futureBelowPrice && !String(form.rateNote || "").trim();
+
   // Real, numbered rooms of the chosen type that are free across the booking's
   // own dates — the same endpoint the check-in picker uses, which takes a
   // date range precisely so it can answer for a future stay.
@@ -2032,7 +2121,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
     : "";
   const canSubmit =
     !guestProblem && form.roomTypeId && bothDates && !roomsProblem && allRoomsChosen
-    && !otaRangeProblem(futureOta) && !advanceProblem && !submitting;
+    && !otaRangeProblem(futureOta) && !advanceProblem && !futureDiscountProblem && !futureRateNoteMissing && !submitting;
   // Never leave a disabled button unexplained.
   const submitBlockReason = guestProblem
     || datesProblem || roomsProblem || (!bothDates
@@ -2041,7 +2130,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         ? "Choose a room type."
         : !allRoomsChosen
           ? `Choose a different room number for each of the ${form.roomsBooked} room${Number(form.roomsBooked) === 1 ? "" : "s"}.`
-          : otaRangeProblem(futureOta) || advanceProblem);
+          : otaRangeProblem(futureOta) || advanceProblem || futureDiscountProblem || (futureRateNoteMissing ? "This rate is below the room's price. Say why in Reason for the Lower Rate." : ""));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -2051,6 +2140,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
       question: "Create this reservation?",
       details: [
         "It holds the room numbers chosen for those dates.",
+        ...(futureBelowPrice ? [`Discounted rate: ${fmtCurrency(futureTotal)} for the stay. Reason: ${String(form.rateNote || "").trim()}`] : []),
         ...(paidNow > 0 ? [`${fmtCurrency(paidNow)} paid now is held on it as Reservation (Credit), shows on today's Manifest report, and is used as Paid Before (PB) when the guest checks in.`] : []),
       ],
       confirmLabel: "Yes, create it",
@@ -2069,6 +2159,10 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
         rooms_booked: Number(form.roomsBooked),
         source: "walk_in",
         booking_channel: "direct",
+        // The discounted stay total, with its reason - the server refuses
+        // a rate below the room's price without one. Left out when there
+        // is no discount, so the server prices it (and any referral code).
+        ...(futureBelowPrice ? { total_rate: futureTotal, rate_note: String(form.rateNote || "").trim() } : {}),
         ...((form.affiliateCode || "").trim() && canUseReferralCodes() ? { affiliate_code: form.affiliateCode.trim() } : {}),
       });
       // Rooms first: confirmReservation refuses until every booked room has
@@ -2118,6 +2212,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
       if (paid?.ids.length) setAdvanceReceipt(paid.ids);
       const warnings = [otaWarning && `${otaWarning}. Add it from the guest folio`, advanceWarning && `${advanceWarning}. Record it on the Bookings page`].filter(Boolean);
       if (warnings.length) setError(`Reservation created, but ${warnings.join("; and ")}.`);
+      setFutureCode(null);
       setFutureOta({ start: "", end: "", breakfast: false, amount: "" });
       setForm(EMPTY_FUTURE_BOOKING);
       setAvailability(null);
@@ -2343,7 +2438,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
                       name="futureRoomType"
                       value={rt.room_type_id}
                       checked={form.roomTypeId === String(rt.room_type_id)}
-                      onChange={(e) => setForm((p) => ({ ...p, roomTypeId: e.target.value, roomNumbers: [] }))}
+                      onChange={(e) => setForm((p) => ({ ...p, roomTypeId: e.target.value, roomNumbers: [], discount: "", rateNote: "" }))}
                       className="accent-[color:var(--emphasis)] w-5 h-5"
                     />
                     <span className="text-xl font-medium">{rt.room_type_name}</span>
@@ -2394,6 +2489,75 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
           </div>
         )}
 
+        {/* Room rate after any discount, with the stay total - as on the
+            Walk-In tab, so the desk sees what this booking will bill. */}
+        {form.roomTypeId && bothDates && selectedRoomType && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <label className={field.label}>Discount ({futureDiscountMode === "percentage" ? "%" : "₦/night"})<Tip id="checkIns.future.discount" /></label>
+              <div className="flex items-center gap-3 flex-wrap">
+                <Select
+                  value={futureDiscountMode}
+                  onChange={(e) => setForm((p) => ({ ...p, discountMode: e.target.value }))}
+                  className={`${field.select} w-auto`}
+                >
+                  <option value="fixed">Fixed (₦/night)</option>
+                  <option value="percentage">Percentage (%)</option>
+                </Select>
+                <MoneyInput
+                  allowDecimal
+                  grouped={futureDiscountMode !== "percentage"}
+                  value={form.discount}
+                  onChange={(discount) => setForm((p) => ({ ...p, discount }))}
+                  className={`${field.input} max-w-xs`}
+                />
+              </div>
+              {/* The same warning the Walk-In tab shows: a discount typed here
+                  wins, so the code gives no discount. It still earns commission. */}
+              {futureCodeDiscount > 0 && (
+                <p className="text-lg text-green-700">{fmtCurrency(futureCodeDiscount)} a night off the room is in the total above.</p>
+              )}
+              {Number(form.discount || 0) > 0 && codeDiscountPerNight(futureCode, futureBaseRate) > 0 && (
+                <p className="text-lg text-amber-800">The discount typed above wins, so the code gives no discount; it still earns the affiliate their commission.</p>
+              )}
+              {futureDiscountProblem && <p className="text-lg text-red-600">{futureDiscountProblem}</p>}
+            </div>
+            <p className="text-xl text-[color:var(--text-color)]/76">
+              {futureNights} night{futureNights > 1 ? "s" : ""}
+              {futureRooms > 1 ? ` × ${futureRooms} rooms` : ""}
+              {" × "}{fmtCurrency(futurePerNight)}
+              {futureBreakfastRate > 0 && (
+                <span className="text-lg text-[color:var(--text-color)]/60">(incl. {fmtCurrency(futureBreakfastRate)} breakfast)</span>
+              )}
+              {" = "}
+              <strong className="text-[color:var(--black)]">{fmtCurrency(futureTotal)}</strong>
+              {futureBelowPrice && (
+                <span className="text-lg text-[color:var(--text-color)]/60"> — was {fmtCurrency(futurePriceTotal)} at the room&apos;s price</span>
+              )}
+            </p>
+            {futureBelowPrice && (
+              <div className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
+                <p className="text-xl text-amber-900">
+                  This rate is below the room&apos;s price: {fmtCurrency(futurePerNight)} a night against {fmtCurrency(futurePricePerNight)}
+                  {" "}- {fmtCurrency(futurePriceTotal - futureTotal)} less for the stay. Say why before creating the reservation; the reason is kept
+                  with the booking and shown to the accountant.
+                </p>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="future-rate-note" className={field.label}>Reason for the Lower Rate *<Tip id="checkIns.future.rateNote" /></label>
+                  <AutoGrowTextarea
+                    id="future-rate-note"
+                    maxLength={500}
+                    placeholder="e.g. returning guest, rate agreed by the manager"
+                    value={form.rateNote || ""}
+                    onChange={(e) => setForm((p) => ({ ...p, rateNote: e.target.value }))}
+                    className={field.textarea}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <OtaNightsFields
           value={futureOta}
           onChange={setFutureOta}
@@ -2409,6 +2573,7 @@ export function FutureBookingForm({ prefill = null, afterBooked = null, inDialog
               tip="checkIns.future.referralCode"
               value={form.affiliateCode || ""}
               onChange={(v) => setForm((p) => ({ ...p, affiliateCode: v }))}
+              onResult={setFutureCode}
             />
           </div>
         )}

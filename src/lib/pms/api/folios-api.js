@@ -97,7 +97,7 @@ export const applyDeposit = async (id, targetReservationId) => {
 };
 
 // Pending deposits left over from any of this guest's *other* reservations —
-// "credit from a previous stay" they can reclaim on this one.
+// "credit from another stay" they can reclaim on this one.
 export const fetchGuestCredit = async (guestId) => {
   const response = await http.get(`/api/deposits/guest-credit`, {
     params: { guest_id: guestId },

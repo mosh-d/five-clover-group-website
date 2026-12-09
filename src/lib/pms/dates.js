@@ -71,15 +71,20 @@ export const addDaysISO = (iso, days) => {
 export const adminTodayISO = () => todayISO();
 export const currentBusinessDateISO = () => businessDateISO();
 
-// Whether noon (Lagos) on a date has passed - the hotel's check-in and
-// check-out time. A stay due out "today" isn't due until noon. Stored dates
-// are UTC midnight standing for the Lagos calendar date, so noon Lagos is
-// that midnight + 11 hours. Mirrors the backend's hasPassedNoonCutoff().
-export const hasPassedNoonCutoff = (dateOnly, now = serverNow()) => {
+// Whether a given Lagos clock hour on a date has passed. Stored dates are
+// UTC midnight standing for the Lagos calendar date, so that hour is the
+// midnight plus (hour - 1) hours.
+export const hasPassedLagosHour = (dateOnly, hour, now = serverNow()) => {
   const d = new Date(dateOnly);
   const dayUTC = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  return now.getTime() >= dayUTC + (12 * 60 - LAGOS_OFFSET_MINUTES) * 60000;
+  return now.getTime() >= dayUTC + (hour * 60 - LAGOS_OFFSET_MINUTES) * 60000;
 };
+
+// Whether noon (Lagos) on a date has passed - the hotel's check-in and
+// check-out time. A stay due out "today" isn't due until noon. Mirrors the
+// backend's hasPassedNoonCutoff().
+export const hasPassedNoonCutoff = (dateOnly, now = serverNow()) =>
+  hasPassedLagosHour(dateOnly, 12, now);
 
 // How many Lagos calendar days ago a date-only value was: "today",
 // "yesterday", "3 days ago". Counted in calendar days, not elapsed hours -

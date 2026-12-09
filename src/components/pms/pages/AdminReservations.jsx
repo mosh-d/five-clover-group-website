@@ -1520,12 +1520,13 @@ export default function AdminReservationsPage() {
                 )}
               </section>
 
-              {/* Credit from a previous stay — pending deposits left over on
-                  a *different* reservation for this same guest, reclaimable
-                  here instead of only on the stay that originally paid it. */}
+              {/* Credit from another stay — pending deposits left over on
+                  a *different* reservation for this same guest, newer or
+                  older, reclaimable here instead of only on the stay that
+                  originally paid it. */}
               {guestCredit.length > 0 && (
                 <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
-                  <h3 className={sectionTitle}>Credit from a Previous Stay<Tip id="reservations.previousCredit" /></h3>
+                  <h3 className={sectionTitle}>Credit from Another Stay<Tip id="reservations.previousCredit" /></h3>
                   <div className="flex flex-col gap-2">
                     {guestCredit.map((c) => (
                       <div key={c.id} className="flex items-center justify-between bg-[color:var(--text-color)]/3 rounded-lg px-5 py-4 gap-4">

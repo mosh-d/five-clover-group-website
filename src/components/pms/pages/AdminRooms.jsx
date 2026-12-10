@@ -40,6 +40,9 @@ const formatPrice = (price) =>
 const formatDateTime = (d) =>
   d ? new Date(d).toLocaleString("en-US", { timeZone: "Africa/Lagos", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
+const formatDay = (d) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short" }) : "";
+
 // ─── Add Room Modal ────────────────────────────────────────────────────────────
 
 const EMPTY_FORM = {
@@ -770,6 +773,14 @@ function ViewRoomModal({
                     <span className="text-xl font-semibold">{r.room_number}</span>
                     <RoomStatusTag status={r.display_status} />
                     <CleaningTag cleaning={r.cleaning} />
+                    {r.assigned_guest && (
+                      <span className="text-base text-[color:var(--text-color)]/76 break-words">
+                        {r.assigned_guest.status === "active" ? "In house: " : "Assigned to "}
+                        <strong>{r.assigned_guest.guest_name}</strong>
+                        {r.assigned_guest.status !== "active"
+                          && ` · ${formatDay(r.assigned_guest.check_in)}–${formatDay(r.assigned_guest.check_out)}`}
+                      </span>
+                    )}
                     {r.status_changed_at && r.manual_status !== "available" && (
                       <span className="text-base text-[color:var(--text-color)]/60">
                         since {formatDateTime(r.status_changed_at)}

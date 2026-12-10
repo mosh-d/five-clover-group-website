@@ -88,7 +88,7 @@ export const PMS_NAV_ITEMS = [
   // live count (PmsSidebar) - open alerts; OTA payments still to arrive. The
   // accountant reads it too, and nudges the front desk (owner, 2026-11-10).
   // noLanding: signing in still lands on each role's own first page, never here.
-  { slug: "alerts", label: "ALERTS", icon: IoNotificationsOutline, roles: [...OVERSIGHT, "accountant"], badge: "alerts", noLanding: true },
+  { slug: "alerts", label: "ALERTS", icon: IoNotificationsOutline, roles: [...OVERSIGHT, "accountant", "waitron"], badge: "alerts", noLanding: true },
   // Head Office, in the order its sidebar lists them; Critical is where
   // signing in lands (owner, 2026-10-01).
   { slug: "critical", group: "hq", label: "CRITICAL", icon: IoWarningOutline, hq: HEAD_OFFICE },
@@ -127,8 +127,8 @@ export const PMS_NAV_ITEMS = [
   { slug: "guests", group: "desk", label: "GUESTS", icon: IoPeopleOutline, roles: OVERSIGHT },
   // The accountant reads folios and refunds credit (docs/ACCOUNTING-PLAN.md, Step 4).
   { slug: "folios", group: "desk", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"] },
-  { slug: "fnb-sales", group: "sales", label: "F&B SALES", icon: IoFastFoodOutline, roles: ["waitron"] },
-  { slug: "laundry-sales", group: "sales", label: "LAUNDRY SALES", icon: IoShirtOutline, roles: FRONT_DESK },
+  { slug: "fnb-sales", group: "sales", label: "F&B SALES", icon: IoFastFoodOutline, roles: ["waitron"], badge: "fnbCredits" },
+  { slug: "laundry-sales", group: "sales", label: "LAUNDRY SALES", icon: IoShirtOutline, roles: FRONT_DESK, badge: "fnbCredits" },
   { slug: "check-ins", group: "desk", label: "CHECK-INS", icon: IoLogInOutline, roles: FRONT_DESK },
   { slug: "check-outs", group: "desk", label: "CHECK-OUTS", icon: IoLogOutOutline, roles: FRONT_DESK },
   { slug: "in-house", group: "desk", label: "IN-HOUSE", icon: IoHomeOutline, roles: OVERSIGHT },

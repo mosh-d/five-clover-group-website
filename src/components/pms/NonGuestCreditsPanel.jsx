@@ -15,6 +15,7 @@ import { Tip } from "@/components/pms/Tip";
 import { AuditLink } from "@/components/pms/reportUi";
 import { auditFor, businessDayOf } from "@/components/pms/accounting/audit";
 import TableScroll from "@/components/pms/TableScroll";
+import CountBadge from "@/components/pms/CountBadge";
 
 // Money the hotel owes back, listed the same way money owed TO the hotel
 // already is. Until now an overpayment on a non-guest bill went into a credit
@@ -59,7 +60,10 @@ export default function NonGuestCreditsPanel({ credits = [], loading = false, on
   return (
     <div className="w-full flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h3 className={page.sectionTitle}>Unclaimed Credit<Tip id="credits.unclaimed" /></h3>
+        <div className="flex items-center gap-3">
+          <h3 className={page.sectionTitle}>Unclaimed Credit<Tip id="credits.unclaimed" /></h3>
+          <CountBadge count={pending.length} label="unclaimed credits" />
+        </div>
         {pending.length > 0 && (
           <span className="text-xl font-bold text-blue-700">{money(total)} on file</span>
         )}

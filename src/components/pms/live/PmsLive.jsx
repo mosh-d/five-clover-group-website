@@ -68,12 +68,14 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   // depend on it to refetch during an outage.
   const [disconnectedRefreshTick, setDisconnectedRefreshTick] = useState(0);
   const [alertCount, setAlertCount] = useState(0);
+  const [alertCounts, setAlertCounts] = useState({});
   const prevAlertCountRef = useRef(null);
 
   // The one place alertCount is written, whatever triggered it, so the
   // increase-only browser notification never compares against a stale count.
-  const syncAlertCount = useCallback((total) => {
+  const syncAlertCount = useCallback((total, counts) => {
     setAlertCount(total);
+    if (counts) setAlertCounts(counts);
     prevAlertCountRef.current = total;
   }, []);
 
@@ -81,7 +83,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   const refreshAlertCount = useCallback(() => {
     if (!canSeeAlerts) return;
     fetchAlerts()
-      .then((data) => syncAlertCount(data?.total || 0))
+      .then((data) => syncAlertCount(data?.total || 0, data?.counts || {}))
       .catch(() => {});
   }, [canSeeAlerts, syncAlertCount]);
 
@@ -385,6 +387,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
         isConnected,
         subscribe,
         alertCount,
+        alertCounts,
         refreshAlertCount,
         syncAlertCount,
         otaPendingCount,
@@ -421,6 +424,7 @@ const HEAD_OFFICE_LIVE = {
   isConnected: true,
   subscribe: () => () => {},
   alertCount: 0,
+  alertCounts: {},
   refreshAlertCount: () => {},
   syncAlertCount: () => {},
   otaPendingCount: 0,

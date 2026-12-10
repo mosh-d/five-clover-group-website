@@ -20,10 +20,11 @@ const CLOSE_DELAY_MS = 160;
 const EASE = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 function useBadges(role) {
-  const { alertCount, otaPendingCount, cashUpDueCount, housekeepingCount, inventoryCount, maintenanceCount, logBookCount } = usePmsLive();
+  const { alertCount, alertCounts, otaPendingCount, cashUpDueCount, housekeepingCount, inventoryCount, maintenanceCount, logBookCount } = usePmsLive();
   // Each nav item's `badge` (pmsNavItems): its live count, and what it counts.
   return {
     alerts: { count: alertCount, label: "open alerts" },
+    fnbCredits: { count: Number(alertCounts?.non_guest_credits || 0), label: "unclaimed non-guest credit" },
     ota: { count: otaPendingCount, label: "OTA payments still to arrive" },
     cashUp: { count: cashUpDueCount, label: "cash counts still to submit" },
     housekeeping: { count: housekeepingCount, label: role === "housekeeper" ? "rooms to clean" : "rooms waiting for you" },
@@ -38,7 +39,23 @@ function useBadges(role) {
 // never moves what you were about to click.
 function NavList({ pathname, role, scope, branch, open, onNavigate }) {
   const badges = useBadges(role);
+  const { alertCounts } = usePmsLive();
   const sections = groupedNavItems(role, scope, branch);
+  // A section's own alert badge: where its critical work is, without opening
+  // every page (owner, 2026-12-10). Front Desk = bookings/check-ins, Sales =
+  // unclaimed credit, Money = balances/credit; the other sections already
+  // carry per-page badges (housekeeping, stock, maintenance).
+  const sectionAlertCount = (section) => {
+    const counts = alertCounts || {};
+    if (section.key === "desk") {
+      return Number(counts.missed_check_ins || 0) + Number(counts.unconfirmed || 0)
+        + Number(counts.overdue_checkouts || 0) + Number(counts.awaiting_dates || 0);
+    }
+    if (section.key === "sales") return Number(counts.non_guest_credits || 0);
+    if (section.key === "money") return Number(counts.overdue_balances || 0) + Number(counts.credits || 0);
+    const keys = [...new Set(section.items.map((i) => i.badge).filter(Boolean))];
+    return keys.reduce((sum, key) => sum + Number(badges[key]?.count || 0), 0);
+  };
   return (
     <div className="flex flex-col grow shrink-0 py-4">
       {sections.map((section) => (
@@ -49,6 +66,11 @@ function NavList({ pathname, role, scope, branch, open, onNavigate }) {
               <span className={`absolute left-[2.4rem] right-6 bottom-2 flex items-center gap-3 whitespace-nowrap text-sm font-bold uppercase tracking-[0.18em] text-(--text-color)/50 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}>
                 <span className="h-0.5 w-5 rounded-full bg-(--emphasis)" />
                 {section.label}
+                <CountBadge
+                  count={sectionAlertCount(section)}
+                  label="alerts in this section"
+                  className="ml-1 text-base! min-w-[1.8rem]! px-1.5! py-0.5!"
+                />
               </span>
               <span className={`absolute left-5 right-5 bottom-3.5 h-px bg-(--accent-2) transition-opacity duration-300 ${open ? "opacity-0" : "opacity-100"}`} />
             </div>

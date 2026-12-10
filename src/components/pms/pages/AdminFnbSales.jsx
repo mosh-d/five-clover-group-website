@@ -9,6 +9,8 @@ import PageTabs from "@/components/pms/PageTabs";
 import AdminGuestSales from "./AdminGuestSales";
 import AdminNonGuestSales from "./AdminNonGuestSales";
 import BreakfastService from "./BreakfastService";
+import CountBadge from "@/components/pms/CountBadge";
+import { usePmsLive } from "@/components/pms/live/PmsLive";
 
 // Food and drink in one place (owner, 2026-09-24): posting to an in-house
 // guest's folio and selling to someone who isn't staying are the same job on
@@ -27,13 +29,19 @@ const TABS = [
 
 export default function AdminFnbSalesPage() {
   const [tab, setTab] = useState(TABS[0].key);
+  const { alertCounts } = usePmsLive();
 
   return (
     <div
       data-component="AdminFnbSales"
       className="flex flex-col items-start gap-[3rem]"
     >
-      <PageHeader icon={IoFastFoodOutline} tipId="fnbSales.page" title="F&B Sales">
+      <PageHeader
+        icon={IoFastFoodOutline}
+        tipId="fnbSales.page"
+        title="F&B Sales"
+        badge={<CountBadge count={Number(alertCounts?.non_guest_credits || 0)} label="unclaimed non-guest credit" size="lg" />}
+      >
         <PageTabs tabs={TABS} active={tab} onChange={setTab} />
       </PageHeader>
       {/* Mounted only while selected: each half fetches its own menus, folios

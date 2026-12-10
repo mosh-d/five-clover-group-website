@@ -66,7 +66,7 @@ export default function PmsAlertsPage() {
   // in place of View (owner, 2026-11-10).
   const nudges = role === "accountant";
   const [nudging, setNudging] = useState(null);
-  const [tab, setTab] = useState("missed");
+  const [tab, setTab] = useState(role === "waitron" ? "non_guest_credits" : "missed");
   const [pages, setPages] = useState({});
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -89,7 +89,7 @@ export default function PmsAlertsPage() {
       setData(flagged ? { ...result, flagged_exceptions: flagged.map((f) => ({ ...f, id: f.key })) } : result);
       setError(null);
       // This page holds the freshest total; the sidebar badge follows it.
-      syncAlertCount(result?.total || 0);
+      syncAlertCount(result?.total || 0, result?.counts || {});
     } catch (err) {
       setError(`${err.message || "Failed to load alerts."} Please refresh the page.`);
     } finally {
@@ -278,6 +278,37 @@ export default function PmsAlertsPage() {
         { head: "Actions", cell: (a) => <div className={table.actions}>{view("View", "/pms/reservations?tab=awaiting", { kind: "awaiting", id: a.reservation_id, about: `${a.guest_name}'s booking awaiting dates` })}</div> },
       ],
     },
+    {
+      // Non-guest overpayments kept on file (owner, 2026-12-10): money the
+      // hotel owes someone not staying. F&B's waitron sees only the F&B ones.
+      key: "non_guest_credits",
+      colTips: { "Customer": "credits.customer", "Type": "credits.type", "Date": "credits.dateTime", "Amount": "credits.amount", "Reference": "credits.reference" },
+      label: role === "waitron" ? "F&B Credit" : "Non-Guest Credit",
+      rows: data?.non_guest_credits || [],
+      empty: "No unclaimed non-guest credit.",
+      intro: "Overpayments kept on file for someone who is not staying. Open Non-Guest Sales to apply it to a bill or refund it.",
+      columns: [
+        { head: "Customer", cell: (c) => <div className="font-medium">{c.guest_name || c.folio_number || "Non-guest"}</div> },
+        { head: "Type", wide: true, cell: (c) => (c.service_type === "laundry" ? "Laundry" : "F&B") },
+        { head: "Date", wide: true, cell: (c) => formatDate(c.created_at) },
+        { head: "Amount", cell: (c) => <span className="font-bold text-blue-700">{money(c.amount)}</span> },
+        { head: "Reference", wide: true, cell: (c) => <span className="font-mono text-base">{c.credit_reference}</span> },
+        {
+          head: "Actions",
+          cell: (c) => (
+            <div className={table.actions}>
+              <button
+                type="button"
+                onClick={() => router.push(c.service_type === "laundry" ? "/pms/laundry-sales" : "/pms/fnb-sales")}
+                className={btn.rowPrimary}
+              >
+                {c.service_type === "laundry" ? "Go to Laundry Sales" : "Go to F&B Sales"}
+              </button>
+            </div>
+          ),
+        },
+      ],
+    },
   ];
   if (seesFlags) {
     TABS.push({
@@ -315,7 +346,10 @@ export default function PmsAlertsPage() {
       ],
     });
   }
-  const active = TABS.find((t) => t.key === tab);
+  // A waitron's Alerts is just the F&B counter's: the non-guest credit they
+  // can act on, not guests' bookings or folios.
+  const visibleTabs = role === "waitron" ? TABS.filter((t) => t.key === "non_guest_credits") : TABS;
+  const active = visibleTabs.find((t) => t.key === tab) || visibleTabs[0];
   const pageNo = pages[tab] || 1;
 
   return (
@@ -339,7 +373,7 @@ export default function PmsAlertsPage() {
           title="Alerts"
           badge={<CountBadge count={alertCount} label="open alerts" size="lg" />}
         >
-          <AlertTabs tabs={TABS} active={tab} onChange={setTab} />
+          <AlertTabs tabs={visibleTabs} active={tab} onChange={setTab} />
         </PageHeader>
 
         {loading && !data ? (
@@ -348,7 +382,10 @@ export default function PmsAlertsPage() {
           <p className={field.error}>{error}</p>
         ) : (
           <MotionDiv key={tab} className="w-full flex flex-col gap-6" {...tabEnter}>
-            <SectionHeading title={active.label} tip={`alerts.${active.key}.heading`}>{active.intro}</SectionHeading>
+            <div className="w-full flex items-start gap-3 flex-wrap">
+              <SectionHeading title={active.label} tip={`alerts.${active.key}.heading`}>{active.intro}</SectionHeading>
+              <CountBadge count={active.rows.length} label="to look at" />
+            </div>
             {active.rows.length === 0 ? (
               <div className="w-full flex flex-col items-center gap-4 py-20 text-center">
                 <div className="text-6xl">✓</div>

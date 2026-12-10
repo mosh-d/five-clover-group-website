@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import { field, page, table } from "@/components/pms/ui";
-import { businessDateISO } from "@/lib/pms/dates";
+import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import {
   collectBreakfastService,
   fetchBreakfastServiceList,
@@ -20,7 +20,9 @@ const day = (iso) =>
 // charge was collected; a guest who came down to the restaurant is left
 // unticked. A tick is never automatic — it opens a confirm step first.
 export default function BreakfastService() {
-  const [date, setDate] = useState(businessDateISO());
+  // Breakfast is charged against the NIGHT, and served the next morning:
+  // the morning list is last night's breakfast, so that is the default.
+  const [date, setDate] = useState(addDaysISO(businessDateISO(), -1));
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -74,7 +76,7 @@ export default function BreakfastService() {
     <div className="w-full flex flex-col items-start gap-6">
       <div className="flex items-end gap-4 flex-wrap w-full">
         <label className="flex flex-col gap-1">
-          <span className={field.label}>Day</span>
+          <span className={field.label}>Night</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field.input} />
         </label>
         {data && (
@@ -94,16 +96,16 @@ export default function BreakfastService() {
 
       <section className={page.card}>
         <div className="border-b border-(--accent-2) px-6 py-5">
-          <h2 className="text-2xl font-semibold">Breakfast posted for {day(date)}</h2>
+          <h2 className="text-2xl font-semibold">Breakfast for the night of {day(date)}</h2>
           <p className="mt-1 text-lg text-[color:var(--text-color)]/68">
-            Tick a room when you collected the service charge for breakfast served in the room. A guest who came down to the
-            restaurant is left unticked.
+            This is the breakfast served the next morning. Tick a room when you collected the service charge for breakfast
+            served in the room. A guest who came down to the restaurant is left unticked.
           </p>
         </div>
         {loading ? (
           <p className="px-6 py-10 text-center text-xl text-[color:var(--text-color)]/68">Loading…</p>
         ) : !data?.rows?.length ? (
-          <p className="px-6 py-10 text-center text-xl text-[color:var(--text-color)]/68">No breakfast was posted for this day.</p>
+          <p className="px-6 py-10 text-center text-xl text-[color:var(--text-color)]/68">No breakfast was charged for this night.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xl">

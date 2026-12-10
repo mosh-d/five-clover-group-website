@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import TableScroll from "@/components/pms/TableScroll";
-import { field, page, table } from "@/components/pms/ui";
+import { field, table } from "@/components/pms/ui";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import {
   collectBreakfastService,
@@ -95,7 +95,7 @@ export default function BreakfastService() {
         </div>
       )}
 
-      <section className={page.card}>
+      <section className={table.card}>
         <div className="border-b border-(--accent-2) px-6 py-5">
           <h2 className="text-2xl font-semibold">Breakfast for the night of {day(date)}</h2>
           <p className="mt-1 text-lg text-[color:var(--text-color)]/68">
@@ -109,10 +109,10 @@ export default function BreakfastService() {
           <p className="px-6 py-10 text-center text-xl text-[color:var(--text-color)]/68">No breakfast was charged for this night.</p>
         ) : (
           <TableScroll>
-            <table className="w-full text-xl">
+            <table className={table.el}>
               <thead>
                 <tr className={table.headRow}>
-                  <th className={table.th}>Room</th>
+                  <th className={`${table.th} ${table.stickyTh}`}>Room</th>
                   <th className={table.th}>Guest</th>
                   <th className={table.th}>Breakfast</th>
                   <th className={`${table.th} text-right`}>Service Charge</th>
@@ -122,7 +122,7 @@ export default function BreakfastService() {
               <tbody>
                 {data.rows.map((row) => (
                   <tr key={`${row.folio_item_id}-${row.room_number}`} className={table.row}>
-                    <td className={`${table.td} font-semibold`}>{row.room_number || "—"}</td>
+                    <td className={`${table.td} ${table.stickyTd} font-semibold`}>{row.room_number || "—"}</td>
                     <td className={table.td}>{row.guest_name}</td>
                     <td className={`${table.td} text-[color:var(--text-color)]/68`}>{row.description}</td>
                     <td className={`${table.td} text-right font-semibold`}>{money(row.service_charge)}</td>

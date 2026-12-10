@@ -8,6 +8,7 @@ import PageHeader from "@/components/pms/PageHeader";
 import PageTabs from "@/components/pms/PageTabs";
 import AdminGuestSales from "./AdminGuestSales";
 import AdminNonGuestSales from "./AdminNonGuestSales";
+import BreakfastService from "./BreakfastService";
 
 // Food and drink in one place (owner, 2026-09-24): posting to an in-house
 // guest's folio and selling to someone who isn't staying are the same job on
@@ -21,6 +22,7 @@ import AdminNonGuestSales from "./AdminNonGuestSales";
 const TABS = [
   { key: "guest", label: "Guest Sales" },
   { key: "non-guest", label: "Non-Guest Sales" },
+  { key: "breakfast", label: "Breakfast" },
 ];
 
 export default function AdminFnbSalesPage() {
@@ -37,7 +39,7 @@ export default function AdminFnbSalesPage() {
       {/* Mounted only while selected: each half fetches its own menus, folios
           and credits, and the hidden one has no reason to be holding stale
           copies of all of it. */}
-      {tab === "guest" ? <AdminGuestSales asSection /> : <AdminNonGuestSales asSection />}
+      {tab === "guest" ? <AdminGuestSales asSection /> : tab === "non-guest" ? <AdminNonGuestSales asSection /> : <BreakfastService />}
     </div>
   );
 }

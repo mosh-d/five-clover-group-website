@@ -38,6 +38,7 @@ import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
 import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
+import BreakfastMenuSection from "./BreakfastMenuSection";
 
 const EMPTY_LAUNDRY_FORM = { name: "", wash_and_iron_price: "", ironing_only_price: "" };
 
@@ -99,6 +100,7 @@ export default function AdminMenu() {
           tabs={[
             { key: "food", label: "Food" },
             { key: "drinks", label: "Drinks" },
+            { key: "breakfast", label: "Breakfast" },
             { key: "laundry", label: "Laundry" },
           ]}
           active={tab}
@@ -106,8 +108,10 @@ export default function AdminMenu() {
         />
       </PageHeader>
 
-      <SectionHeading title={{ food: "Food", drinks: "Drinks", laundry: "Laundry" }[tab]} tip={`menu.${tab}.heading`} />
-      {tab === "laundry" ? (
+      <SectionHeading title={{ food: "Food", drinks: "Drinks", breakfast: "Breakfast", laundry: "Laundry" }[tab]} tip={`menu.${tab}.heading`} />
+      {tab === "breakfast" ? (
+        <BreakfastMenuSection canEdit={canEdit} />
+      ) : tab === "laundry" ? (
         <LaundrySection canEdit={canEdit} />
       ) : tab === "food" ? (
         <MenuSection

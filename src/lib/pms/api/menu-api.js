@@ -7,6 +7,17 @@ import { http } from "../http";
 // (a waitron needs to browse it to post a charge); create/update
 // are manager-only, enforced server-side regardless of what the frontend
 // shows.
+// The one branch-wide breakfast service charge (Menu's Breakfast section).
+export const fetchBreakfastServiceCharge = async () => {
+  const response = await http.get(`/api/menu/breakfast-service-charge`);
+  return response.data;
+};
+
+export const updateBreakfastServiceCharge = async (amount) => {
+  const response = await http.patch(`/api/menu/breakfast-service-charge`, { amount });
+  return response.data;
+};
+
 export const fetchFoodItems = async (includeInactive = false) => {
   const response = await http.get(`/api/menu/food`, {
     params: includeInactive ? { include_inactive: "true" } : undefined,

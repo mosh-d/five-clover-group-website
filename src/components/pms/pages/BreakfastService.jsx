@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/pms/Modal";
 import ConfirmPanel from "@/components/pms/ConfirmPanel";
+import TableScroll from "@/components/pms/TableScroll";
 import { field, page, table } from "@/components/pms/ui";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import {
@@ -107,7 +108,7 @@ export default function BreakfastService() {
         ) : !data?.rows?.length ? (
           <p className="px-6 py-10 text-center text-xl text-[color:var(--text-color)]/68">No breakfast was charged for this night.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-xl">
               <thead>
                 <tr className={table.headRow}>
@@ -142,7 +143,7 @@ export default function BreakfastService() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
 

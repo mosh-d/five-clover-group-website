@@ -448,6 +448,7 @@ export const TIPS = {
   "folios.all.heading": "Every folio at this branch, open and closed. A folio is one stay's bill: its charges, payments, credit and refunds.",
   "folios.pending.heading": "Open folios that still owe money: guests in-house (Guest Ledger) and guests who left owing (City Ledger).",
   "folios.overdue.heading": "Guests past their check-out (from noon that day) whose folio still owes money. The Guest Status column says whether they have left or are still in-house.",
+  "folios.credits.heading": "Money the hotel still holds for guests who have checked out. Open the folio to refund it or move it to a stay the guest has now.",
   "folios.search.heading": "Folios whose number, guest name, or payment or refund reference matches the search. Clear the search to go back to the tabs.",
   "alerts.missed.heading": "Confirmed (paid) bookings whose arrival day has passed with no check-in. Check the guest in if they came, or mark the booking a no-show.",
   "alerts.unconfirmed.heading": "Bookings on hold, waiting for payment to be confirmed. The room is let go if the hold runs out; the booking can still be reclaimed for a while after.",

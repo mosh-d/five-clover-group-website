@@ -27,6 +27,7 @@ import PaymentSplitRows, { splitsComplete } from "@/components/pms/PaymentSplitR
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { canRefund, canTransferCredit, getStoredStaffRole } from "@/lib/pms/auth";
+import { fetchAlerts } from "@/lib/pms/api/alerts-api";
 import { markOtaSettlementPaid, createOtaSettlement, updateOtaSettlement, previewOtaAmount } from "@/lib/pms/api/ota-api";
 import { fetchAuditEntryForLine } from "@/lib/pms/api/audit-log-api";
 import { canOpen } from "@/components/pms/pmsNavItems";
@@ -162,6 +163,8 @@ export default function AdminFoliosPage() {
   const [searchInput, setSearchInput] = useDraft("filters:folios:search-input", "");
   const [searchTerm, setSearchTerm] = useDraft("filters:folios:search", "");
   const [folios, setFolios] = useState([]);
+  const [guestCredits, setGuestCredits] = useState(null);
+  const [creditDueError, setCreditDueError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
@@ -221,6 +224,11 @@ export default function AdminFoliosPage() {
     const seq = ++loadSeq.current;
     try {
       setLoading(true);
+      // The Credit Due tab has its own feed below; don't fetch folios for it.
+      if (subTab === "credits" && !searchTerm.trim()) {
+        setLoading(false);
+        return;
+      }
       let nextFolios, nextTotalPages;
       if (searchTerm.trim()) {
         // A search by folio number or payment reference overrides
@@ -259,6 +267,21 @@ export default function AdminFoliosPage() {
 
   useEffect(() => { loadFolios(); }, [loadFolios]);
   useEffect(() => setPage(1), [subTab, statusFilter, searchTerm]);
+
+  // Credit Due is not a folio balance list: these are completed stays the
+  // hotel still owes money back on. It uses the same live Alerts feed the
+  // sidebar badge counts, so the tab's number and its rows can never differ.
+  useEffect(() => {
+    if (subTab !== "credits" || searchTerm.trim()) return undefined;
+    let cancelled = false;
+    setGuestCredits(null);
+    setCreditDueError(null);
+    fetchAlerts().then(
+      (data) => !cancelled && setGuestCredits(data?.guest_credits || []),
+      (err) => !cancelled && setCreditDueError(err.response?.data?.message || "Could not load the guest credits."),
+    );
+    return () => { cancelled = true; };
+  }, [subTab, searchTerm]);
 
   // Re-fetch whenever the socket (re)connects — e.g. after a backend
   // restart — so a page left open doesn't keep showing a load failure or
@@ -882,12 +905,7 @@ export default function AdminFoliosPage() {
                 },
               ]}
               active={searchTerm ? null : subTab}
-              onChange={(key) => {
-                if (key === "credits") { navigate("/pms/alerts?tab=credits"); return; }
-                setSubTab(key);
-                setSearchInput("");
-                setSearchTerm("");
-              }}
+              onChange={(key) => { setSubTab(key); setSearchInput(""); setSearchTerm(""); }}
             />
           )}
 
@@ -929,7 +947,7 @@ export default function AdminFoliosPage() {
           </FilterBar>
         </PageHeader>
         <SectionHeading
-          title={searchTerm ? "Search Results" : { all: "All Folios", pending: "Outstanding Balance", overdue: "Overdue" }[subTab]}
+          title={searchTerm ? "Search Results" : { all: "All Folios", pending: "Outstanding Balance", overdue: "Overdue", credits: "Credit Due" }[subTab]}
           tip={searchTerm ? "folios.search.heading" : `folios.${subTab}.heading`}
         />
         {readOnly && (
@@ -938,6 +956,58 @@ export default function AdminFoliosPage() {
           </p>
         )}
 
+        {subTab === "credits" && !searchTerm && (
+          <div className={table.card}>
+            <TableScroll>
+              <table className={table.el}>
+                <thead>
+                  <tr className={table.headRow}>
+                    <th className={`${table.th} ${table.stickyTh}`}>Guest<Tip id="folios.col.guest" /></th>
+                    <th className={table.th}>Credit<Tip id="alerts.credits.credit" /></th>
+                    <th className={table.th}>Taken<Tip id="alerts.credits.taken" /></th>
+                    <th className={`${table.th} hidden md:table-cell`}>Checked Out<Tip id="alerts.credits.checkedOut" /></th>
+                    <th className={table.th}>Actions<Tip id="folios.col.actions" /></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {guestCredits === null && !creditDueError ? (
+                    <tr><td colSpan={5} className="px-8 py-10 text-center text-xl"><LoadingSpinner /></td></tr>
+                  ) : creditDueError ? (
+                    <tr><td colSpan={5} className="px-8 py-10 text-center text-red-600 text-xl">{creditDueError}</td></tr>
+                  ) : guestCredits.length === 0 ? (
+                    <tr><td colSpan={5} className="px-8 py-10 text-center text-xl text-[color:var(--text-color)]/68">No credit is owed to a departed guest.</td></tr>
+                  ) : (
+                    guestCredits.map((c) => (
+                      <tr key={c.id} className={table.row}>
+                        <td className={`${table.td} ${table.stickyTd} font-medium text-[color:var(--black)]`}>
+                          <GuestName name={c.guest_name || "Guest"} tags={c.guest_tags} />
+                        </td>
+                        <td className={table.td}>
+                          <span className="font-bold text-green-700">{money(c.amount_available)}</span>
+                          <div className="mt-1.5"><OwedOnTags account={c.account} credit /></div>
+                        </td>
+                        <td className={table.td}>{formatDate(c.deposit_date)}</td>
+                        <td className={`${table.td} hidden md:table-cell`}>{formatDate(c.actual_check_out)}</td>
+                        <td className={table.td}>
+                          <div className={table.actions}>
+                            <button
+                              onClick={() => navigate(`/pms/folios?reservation_id=${c.reservation_id}`)}
+                              className={btn.rowPrimary}
+                            >
+                              View
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </TableScroll>
+          </div>
+        )}
+
+        {subTab !== "credits" && (
         <div className={table.card}>
           <TableScroll>
             <table className={table.el}>
@@ -1032,6 +1102,7 @@ export default function AdminFoliosPage() {
             </table>
           </TableScroll>
         </div>
+        )}
 
         {subTab === "all" && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
       </div>

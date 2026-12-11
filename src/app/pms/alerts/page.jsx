@@ -66,7 +66,13 @@ export default function PmsAlertsPage() {
   // in place of View (owner, 2026-11-10).
   const nudges = role === "accountant";
   const [nudging, setNudging] = useState(null);
-  const [tab, setTab] = useState(role === "waitron" ? "non_guest_credits" : "missed");
+  const [tab, setTab] = useState(() => {
+    if (role === "waitron") return "non_guest_credits";
+    // Guest Folios' Credit Due tab opens this list directly
+    // (/pms/alerts?tab=credits).
+    const wanted = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
+    return wanted === "credits" ? "credits" : "missed";
+  });
   const [pages, setPages] = useState({});
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

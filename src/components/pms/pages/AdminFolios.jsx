@@ -870,9 +870,24 @@ export default function AdminFoliosPage() {
                   badge: alertCounts?.overdue_balances,
                   badgeLabel: "overdue balances",
                 },
+                {
+                  key: "credits",
+                  label: "Credit Due",
+                  // Guest credit left after check-out is not a folio balance,
+                  // so it has no row in the table below. The tab carries the
+                  // badge and opens Alerts' Credit to Guest list, where it can
+                  // be refunded or moved (owner, 2026-12-11).
+                  badge: alertCounts?.credits,
+                  badgeLabel: "guest credits to follow up",
+                },
               ]}
               active={searchTerm ? null : subTab}
-              onChange={(key) => { setSubTab(key); setSearchInput(""); setSearchTerm(""); }}
+              onChange={(key) => {
+                if (key === "credits") { navigate("/pms/alerts?tab=credits"); return; }
+                setSubTab(key);
+                setSearchInput("");
+                setSearchTerm("");
+              }}
             />
           )}
 

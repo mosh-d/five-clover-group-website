@@ -84,6 +84,7 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
   );
   // Kept as a draft until it is posted (lib/pms/drafts.js, owner 2026-11-27).
   const [order, setOrder] = useDraft("laundry-guest-order", emptyOrder);
+  const [garmentFilter, setGarmentFilter] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [printReceipt, setPrintReceipt] = useState(null);
@@ -185,7 +186,15 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
 
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
-    if (!(await confirm({ question: "Post this laundry order to the guest's folio?", confirmLabel: "Yes, post the order" }))) return;
+    if (!(await confirm({
+      question: "Post this laundry order to the guest's folio?",
+      details: [
+        `Guest: ${selectedGuest.guest_name}${selectedGuest.room_assignments?.[0]?.room_number ? ` · Room ${selectedGuest.room_assignments[0].room_number}` : ""}`,
+        ...postableRows.map((row) => `${itemFor(row)?.name || "Garment"} × ${row.quantity} — ${money(rowTotal(row))}`),
+        `Total: ${money(orderTotal)}`,
+      ],
+      confirmLabel: "Yes, post the order",
+    }))) return;
     try {
       setSubmitting(true);
       setError(null);
@@ -320,13 +329,27 @@ export default function AdminLaundryGuestSales({ asSection = false, hideTitle = 
             <div key={index} className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 items-end">
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Clothes{index === 0 && <Tip id="laundry.clothes" />}</label>
+                <input
+                  type="text"
+                  value={garmentFilter[index] || ""}
+                  onChange={(e) => setGarmentFilter((all) => ({ ...all, [index]: e.target.value }))}
+                  placeholder="Tap to filter the list"
+                  className={field.input}
+                />
                 <Select
                   value={row.reference_id}
                   className={field.select}
-                  onChange={(e) => setRow(index, { reference_id: e.target.value })}
+                  onChange={(e) => {
+                    setRow(index, { reference_id: e.target.value });
+                    setGarmentFilter((all) => ({ ...all, [index]: "" }));
+                  }}
                 >
                   <option value="">-- Select --</option>
-                  {items.map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
+                  {items
+                    .filter((i) => String(i.id) === String(row.reference_id)
+                      || !String(garmentFilter[index] || "").trim()
+                      || i.name.toLowerCase().includes(String(garmentFilter[index]).toLowerCase()))
+                    .map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
                 </Select>
               </div>
               <div className="flex flex-col gap-2">

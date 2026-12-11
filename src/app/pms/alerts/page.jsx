@@ -382,10 +382,7 @@ export default function PmsAlertsPage() {
           <p className={field.error}>{error}</p>
         ) : (
           <MotionDiv key={tab} className="w-full flex flex-col gap-6" {...tabEnter}>
-            <div className="w-full flex items-start gap-3 flex-wrap">
-              <SectionHeading title={active.label} tip={`alerts.${active.key}.heading`}>{active.intro}</SectionHeading>
-              <CountBadge count={active.rows.length} label="to look at" />
-            </div>
+            <SectionHeading title={active.label} tip={`alerts.${active.key}.heading`}>{active.intro}</SectionHeading>
             {active.rows.length === 0 ? (
               <div className="w-full flex flex-col items-center gap-4 py-20 text-center">
                 <div className="text-6xl">✓</div>

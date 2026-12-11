@@ -34,13 +34,13 @@ import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
 
 const emptyRow = { item_kind: "food", reference_id: "", quantity: "1", is_complementary: false };
-// Food and drink always go on the guest's F&B account; the old "Charge to
-// room" tick was removed (owner, 2026-12-06).
+// Food and drink go on the guest's F&B account, unless the waitron ticks
+// "Charge to room" (owner, 2026-12-11: the tick is back).
 // What F&B is owed on a guest's bill (backend phase-103): its own account,
 // never the room bill; the whole balance on an old-way folio.
 const fnbDue = (folio) => Number(folio?.fnb_due ?? folio?.balance ?? 0);
 
-const emptyOrder = { reservation_id: "", bill_no: "", rows: [{ ...emptyRow }] };
+const emptyOrder = { reservation_id: "", bill_no: "", charge_to_room: false, rows: [{ ...emptyRow }] };
 // Deliberately no tax_mode/tax/discount_mode/discount fields, unlike
 // AdminFolios.jsx's own payment form — this panel is scoped to "record what
 // the guest paid," not the fuller adjustment/refund/closing workflow that
@@ -231,12 +231,23 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
   const handleSubmit = async () => {
     if (!orderValid || !selectedGuest) return;
     const shiftDay = order.previous_shift ? previousShiftDay() : null;
-    if (!(await confirm({ question: `Post this order to ${selectedGuest.guest_name}'s folio?`, details: ["It goes on the guest's F&B account.", shiftDay ? `It goes on the previous shift (${shiftDay}) and its reports.` : null], confirmLabel: "Yes, post the order" }))) return;
+    if (!(await confirm({
+      question: `Post this order to ${selectedGuest.guest_name}'s folio?`,
+      details: [
+        `Guest: ${selectedGuest.guest_name}${selectedGuest.room_assignments?.[0]?.room_number ? ` · Room ${selectedGuest.room_assignments[0].room_number}` : ""}`,
+        ...postableRows.map((row) => `${itemFor(row)?.name || "Item"} × ${row.quantity} — ${money(rowAmount(row) + rowServiceCharge(row))}`),
+        `Total: ${money(orderTotal)}`,
+        order.charge_to_room ? "Charged to the Room account, with the room bill." : "Charged to the F&B account.",
+        shiftDay ? `Recorded as the previous shift (${shiftDay}).` : null,
+      ].filter(Boolean),
+      confirmLabel: "Yes, post the order",
+    }))) return;
     try {
       setSubmitting(true);
       setError(null);
       const result = await addFolioItemsBatch(selectedGuest.folio.id, {
         bill_no: order.bill_no.trim() || undefined,
+        charge_to_room: order.charge_to_room || undefined,
         previous_shift: shiftDay ? true : undefined,
         items: postableRows.map((row) => ({
           item_type: row.item_kind === "food" ? "food_charge" : "drink_charge",
@@ -361,8 +372,20 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
             />
           </div>
         </div>
+        <label className="inline-flex items-center gap-3 text-xl cursor-pointer self-start">
+          <input
+            type="checkbox"
+            checked={order.charge_to_room}
+            onChange={(e) => setOrder({ ...order, charge_to_room: e.target.checked })}
+            className="w-6 h-6 cursor-pointer accent-(--emphasis)"
+          />
+          Charge to room
+          <Tip id="guestSales.chargeToRoom" />
+        </label>
         <p className="text-lg text-[color:var(--text-color)]/60">
-          Every order goes on the guest&apos;s F&amp;B account. One bill number covers the whole order — leave it blank and the system fills one in.
+          {order.charge_to_room
+            ? "This order goes on the guest's Room account, to be paid with the room bill."
+            : "This order goes on the guest's F&B account."} One bill number covers the whole order — leave it blank and the system fills one in.
         </p>
 
         <OrderItemRows

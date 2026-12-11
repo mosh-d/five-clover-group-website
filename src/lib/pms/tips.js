@@ -778,6 +778,7 @@ export const TIPS = {
   "guestSales.newOrder": "Post food and drink to an in-house guest's folio. The receipt prints when the order is paid - or straight away when it goes on the room bill, or the guest's credit pays it.",
   "guestSales.guest": "The in-house guest the order is for, by room.",
   "guestSales.billNo": "The number on the paper bill. Leave it blank and the system makes one. One number covers the whole order.",
+  "guestSales.chargeToRoom": "Tick to put this order on the guest's Room account, to be paid with the room bill, instead of on F&B.",
   "fnb.previousShift": "For a sale from last night's shift posted this morning: it goes on yesterday's Food and Drink Sales and Bar Stock. Open from 6 am to 12 noon. Money taken for it counts today, when it reached the drawer.",
   "guestSales.total": "The order's total, service charge included. Complementary lines cost nothing.",
   "guestSales.col.guest": "The guest, with any VIP or Blacklisted tag.",

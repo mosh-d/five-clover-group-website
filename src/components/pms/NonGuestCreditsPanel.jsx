@@ -3,7 +3,7 @@
 
 // Carried over from the branch PMS's components/shared/NonGuestCreditsPanel.jsx (2026-09-28).
 import { useState } from "react";
-import { canRefundCredit, creditOwnerLabel, creditServiceLabel } from "@/components/pms/nonGuestCredits";
+import { canRefundCredit, creditKind, creditOwnerLabel, creditServiceLabel } from "@/components/pms/nonGuestCredits";
 import { formatDateTime, formatPaymentMethod, money } from "@/lib/pms/format";
 import { btn, page, table } from "@/components/pms/ui";
 import RefundCreditModal from "@/components/pms/RefundCreditModal";
@@ -30,8 +30,8 @@ import CountBadge from "@/components/pms/CountBadge";
 // canRefundCredit). onRefunded reloads the page's credits afterwards.
 // auditTo (the Accounting page's today) adds each credit's View log, from the
 // day it was kept to then.
-export default function NonGuestCreditsPanel({ credits = [], loading = false, onRefunded, auditTo = null }) {
-  const pending = credits.filter((c) => c.status === "pending");
+export default function NonGuestCreditsPanel({ credits = [], loading = false, onRefunded, auditTo = null, serviceType = null }) {
+  const pending = credits.filter((c) => c.status === "pending" && (!serviceType || creditKind(c) === serviceType));
   const total = pending.reduce((sum, c) => sum + Number(c.amount || 0), 0);
   const role = getStoredStaffRole();
   const refundable = pending.some((c) => canRefundCredit(c, role));

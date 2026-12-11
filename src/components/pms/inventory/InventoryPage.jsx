@@ -510,7 +510,7 @@ function SupplierToggleDialog({ supplier, onClose, onDone }) {
 
 export default function InventoryPage() {
   const { role } = usePmsSession();
-  const canEdit = role === "storekeeper" || role === "developer";
+  const canEdit = role === "storekeeper" || role === "accountant" || role === "developer";
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);

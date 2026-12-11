@@ -9,7 +9,6 @@ import PageTabs from "@/components/pms/PageTabs";
 import AdminGuestSales from "./AdminGuestSales";
 import AdminNonGuestSales from "./AdminNonGuestSales";
 import BreakfastService from "./BreakfastService";
-import CountBadge from "@/components/pms/CountBadge";
 import { usePmsLive } from "@/components/pms/live/PmsLive";
 
 // Food and drink in one place (owner, 2026-09-24): posting to an in-house
@@ -36,13 +35,14 @@ export default function AdminFnbSalesPage() {
       data-component="AdminFnbSales"
       className="flex flex-col items-start gap-[3rem]"
     >
-      <PageHeader
-        icon={IoFastFoodOutline}
-        tipId="fnbSales.page"
-        title="F&B Sales"
-        badge={<CountBadge count={Number(alertCounts?.non_guest_credits || 0)} label="unclaimed non-guest credit" size="lg" />}
-      >
-        <PageTabs tabs={TABS} active={tab} onChange={setTab} />
+      <PageHeader icon={IoFastFoodOutline} tipId="fnbSales.page" title="F&B Sales">
+        <PageTabs
+          tabs={TABS.map((t) => (t.key === "non-guest"
+            ? { ...t, badge: Number(alertCounts?.non_guest_credits || 0), badgeLabel: "unclaimed credit" }
+            : t))}
+          active={tab}
+          onChange={setTab}
+        />
       </PageHeader>
       {/* Mounted only while selected: each half fetches its own menus, folios
           and credits, and the hidden one has no reason to be holding stale

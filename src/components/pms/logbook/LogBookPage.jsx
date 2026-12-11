@@ -135,7 +135,7 @@ const dayHeading = (day, today) => {
   return day === today ? `Today - ${label}` : label;
 };
 
-export default function LogBookPage() {
+export default function LogBookPage({ title = "Log Book" }) {
   const { refreshLogBookCount } = usePmsLive();
   const me = getStoredStaffAccountId();
   const [data, setData] = useState(null);
@@ -181,7 +181,7 @@ export default function LogBookPage() {
       <PageHeader
         icon={IoBookOutline}
         tipId="logBook.page"
-        title="Log Book"
+        title={title}
         description="Notes for whoever has the next shift - a wake-up call, a guest's request, something to follow up. Read the ones left for you and mark them read."
         actions={
           <button type="button" onClick={() => setWriting(true)} className={btn.primary}>

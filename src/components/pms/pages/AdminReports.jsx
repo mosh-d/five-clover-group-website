@@ -29,7 +29,7 @@ import {
 } from "@/lib/pms/api/reports-api";
 import { fetchStaffAccounts } from "@/lib/pms/api/staff-accounts-api";
 import { addDaysISO, businessDateISO } from "@/lib/pms/dates";
-import { isAccountant, isReceptionist, isStorekeeper, isWaitron } from "@/lib/pms/auth";
+import { isAccountant, isReceptionist, isWaitron } from "@/lib/pms/auth";
 
 // money/pct/formatDate/formatDateTime plus the shared render bits below
 // (ReportSection, TableHead, EmptyRow, SummaryCard, OccupancyBadge) moved
@@ -100,15 +100,12 @@ const ALL_TABS = [
 // that would 403 anyway. Same set the page-level Shift picker below uses to
 // decide receptionist vs waitron roster/label.
 const FNB_TABS = ["food-sales", "drink-sales", "bar-stock"];
-// A waitron's whole job here is the F&B trio — everything else (occupancy,
-// payments analysis, front-desk manifest) belongs to a role that runs the
-// front desk, which a waitron doesn't.
-// A store keeper gets the same F&B trio as a waitron — Bar Stock is
-// literally their job, and Food/Drink Sales are what moves that stock.
-// Everything else here (occupancy, payments analysis, front-desk manifest)
-// belongs to a role that runs the front desk, which they don't.
+// A waitron's whole job here is the F&B trio. The store keeper has the F&B
+// tabs and, since 2026-12-11, the front office reports too (owner: "give the
+// store keeper access to the front office reports as well").
+// A receptionist has everything except the F&B trio.
 const visibleTabs = () =>
-  isWaitron() || isStorekeeper() ? ALL_TABS.filter((t) => FNB_TABS.includes(t.key))
+  isWaitron() ? ALL_TABS.filter((t) => FNB_TABS.includes(t.key))
   : isReceptionist() ? ALL_TABS.filter((t) => !FNB_TABS.includes(t.key))
   : ALL_TABS;
 

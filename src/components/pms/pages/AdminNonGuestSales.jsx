@@ -629,7 +629,7 @@ export default function AdminNonGuestSalesPage({ asSection = false, hideTitle = 
           the credits panel, where it read as nobody's pager. */}
       <Pagination page={page} totalPages={totalPages} onPage={setPage} className="-mt-4" />
 
-      <NonGuestCreditsPanel credits={allCredits} loading={loading} onRefunded={loadAllCredits} />
+      <NonGuestCreditsPanel credits={allCredits} loading={loading} onRefunded={loadAllCredits} serviceType="fnb" />
 
       {/* ==== Folio Detail Modal ==== */}
       {(selectedFolio || detailLoading) && (

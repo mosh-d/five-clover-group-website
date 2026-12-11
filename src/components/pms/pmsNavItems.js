@@ -92,13 +92,13 @@ export const PMS_NAV_ITEMS = [
   // Head Office, in the order its sidebar lists them; Critical is where
   // signing in lands (owner, 2026-10-01).
   { slug: "critical", group: "hq", label: "CRITICAL", icon: IoWarningOutline, hq: HEAD_OFFICE },
-  { slug: "signed-reports", group: "hq", label: "SIGNED REPORTS", icon: IoDocumentTextOutline, hq: AUDIT },
+  { slug: "signed-reports", group: "hq", label: "SIGNED REPORTS", icon: IoDocumentTextOutline, hq: [...AUDIT, ...HEAD_OFFICE] },
   { slug: "decision-support", group: "hq", label: "DECISION SUPPORT", icon: IoBulbOutline, hq: HEAD_OFFICE },
   { slug: "metrics", group: "hq", label: "METRICS", icon: IoStatsChartOutline, hq: HEAD_OFFICE },
   { slug: "staff-accounts", group: "hq", label: "STAFF ACCOUNTS", icon: IoPeopleOutline, hq: HEAD_OFFICE },
   // Every branch's website bookings, with the guests - where the Head Digital
   // Marketer lands (owner, 2026-11-10).
-  { slug: "web-analytics", group: "hq", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: MARKETING },
+  { slug: "web-analytics", group: "hq", label: "WEB ANALYTICS", icon: IoAnalyticsOutline, hq: [...MARKETING, ...HEAD_OFFICE] },
   // Marketing (backend phase-108): the Loyalty Program, Email Marketing, Affiliates.
   // The developer only, for now (owner, 2026-12-02): MARKETING_PAGE is empty,
   // and a developer sees every page. The backend's MARKETING_ROLES matches.
@@ -114,7 +114,7 @@ export const PMS_NAV_ITEMS = [
   // A branch.
   { slug: "overview", group: "desk", label: "OVERVIEW", icon: IoGridOutline, roles: OVERSIGHT },
   // The accountant's own page, and where an accountant lands (docs/ACCOUNTING-PLAN.md, 2026-10-08).
-  { slug: "accounting", group: "money", label: "ACCOUNTING", icon: IoCalculatorOutline, roles: ["accountant"] },
+  { slug: "accounting", group: "money", label: "ACCOUNTING", icon: IoCalculatorOutline, roles: ["accountant"], badge: "money" },
   { slug: "rooms", group: "desk", label: "ROOMS", icon: IoBedOutline, roles: OVERSIGHT },
   // Housekeeping's own page, where they land; the manager's too once the
   // developer has switched housekeeping on for the branch (onlyWhenOn).
@@ -123,20 +123,21 @@ export const PMS_NAV_ITEMS = [
   // own page, where they land, and the manager's (owner, 2026-11-06).
   { slug: "maintenance", group: "upkeep", label: "MAINTENANCE", icon: IoConstructOutline, roles: ["maintenance", "manager"], badge: "maintenance" },
   { slug: "room-chart", group: "desk", label: "ROOM CHART", icon: IoAppsOutline, roles: FRONT_DESK },
-  { slug: "reservations", group: "desk", label: "BOOKINGS", icon: IoCalendarOutline, roles: FRONT_DESK },
+  { slug: "reservations", group: "desk", label: "BOOKINGS", icon: IoCalendarOutline, roles: FRONT_DESK, badge: "bookings" },
   { slug: "guests", group: "desk", label: "GUESTS", icon: IoPeopleOutline, roles: OVERSIGHT },
   // The accountant reads folios and refunds credit (docs/ACCOUNTING-PLAN.md, Step 4).
-  { slug: "folios", group: "desk", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"] },
+  { slug: "folios", group: "desk", label: "GUEST FOLIOS", icon: IoReceiptOutline, roles: [...OVERSIGHT, "accountant"], badge: "folios" },
   { slug: "fnb-sales", group: "sales", label: "F&B SALES", icon: IoFastFoodOutline, roles: ["waitron"], badge: "fnbCredits" },
   { slug: "laundry-sales", group: "sales", label: "LAUNDRY SALES", icon: IoShirtOutline, roles: FRONT_DESK, badge: "fnbCredits" },
-  { slug: "check-ins", group: "desk", label: "CHECK-INS", icon: IoLogInOutline, roles: FRONT_DESK },
+  { slug: "check-ins", group: "desk", label: "CHECK-INS", icon: IoLogInOutline, roles: FRONT_DESK, badge: "checkIns" },
   { slug: "check-outs", group: "desk", label: "CHECK-OUTS", icon: IoLogOutOutline, roles: FRONT_DESK },
-  { slug: "in-house", group: "desk", label: "IN-HOUSE", icon: IoHomeOutline, roles: OVERSIGHT },
+  { slug: "in-house", group: "desk", label: "IN-HOUSE", icon: IoHomeOutline, roles: OVERSIGHT, badge: "inHouse" },
   { slug: "reports", group: "money", label: "REPORTS", icon: IoBarChartOutline, roles: REPORT_ROLES },
   { slug: "night-audit", group: "desk", label: "NIGHT AUDIT", icon: IoMoonOutline, roles: FRONT_DESK },
   // Notes for the next shift (owner, 2026-11-18; backend phase-99); its
   // badge counts the ones someone else left that no one has read.
-  { slug: "log-book", group: "records", label: "LOG BOOK", icon: IoBookOutline, roles: OVERSIGHT, badge: "logBook" },
+  { slug: "log-book", group: "records", label: "LOG BOOK", icon: IoBookOutline, roles: [...OVERSIGHT, "accountant"], badge: "logBook" },
+  { slug: "fnb-log-book", group: "records", label: "F&B LOG BOOK", icon: IoBookOutline, roles: ["waitron"], badge: "logBook" },
   // The front desk's and the porters' daily checklists (owner, 2026-11-19;
   // backend phase-102). Porters fill theirs in on the front desk computer.
   { slug: "daily-checklist", group: "records", label: "DAILY CHECKLIST", icon: IoCheckboxOutline, roles: OVERSIGHT },
@@ -150,7 +151,7 @@ export const PMS_NAV_ITEMS = [
   // can change it, so reading it is no risk). The backend's AUDIT_TRAIL_ROLES
   // and HQ_AUDIT_TRAIL_ROLES match.
   { slug: "audit-trail", group: "records", label: "AUDIT TRAIL", icon: IoDocumentTextOutline, roles: EVERY_ROLE, hq: [...HEAD_OFFICE, ...MARKETING, ...AUDIT] },
-  { slug: "menu", group: "sales", label: "MENU", icon: IoRestaurantOutline, roles: ["storekeeper"] },
+  { slug: "menu", group: "sales", label: "MENU", icon: IoRestaurantOutline, roles: ["storekeeper", "accountant"] },
   // The store's stock (docs/INVENTORY-PLAN.md): the store keeper's; the
   // manager and the accountant read it (owner, 2026-11-05).
   { slug: "inventory", group: "sales", label: "INVENTORY", icon: IoCubeOutline, roles: ["storekeeper", "manager", "accountant"], badge: "inventory" },

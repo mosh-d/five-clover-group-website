@@ -71,6 +71,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
   const [error, setError] = useState(null);
 
   const [newFolio, setNewFolio] = useState(emptyNewFolio);
+  const [garmentFilter, setGarmentFilter] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [printReceipt, setPrintReceipt] = useState(null);
   const [postedNotice, setPostedNotice] = useState(null);
@@ -247,10 +248,24 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
             <div key={index} className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 items-end">
               <div className="flex flex-col gap-2">
                 <label className={field.label}>Clothes{index === 0 && <Tip id="laundry.clothes" />}</label>
+                <input
+                  type="text"
+                  value={garmentFilter[index] || ""}
+                  onChange={(e) => setGarmentFilter((all) => ({ ...all, [index]: e.target.value }))}
+                  placeholder="Tap to filter the list"
+                  className={field.input}
+                />
                 <Select value={row.reference_id} className={field.select}
-                  onChange={(e) => setRow(index, { reference_id: e.target.value })}>
+                  onChange={(e) => {
+                    setRow(index, { reference_id: e.target.value });
+                    setGarmentFilter((all) => ({ ...all, [index]: "" }));
+                  }}>
                   <option value="">-- Select --</option>
-                  {items.map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
+                  {items
+                    .filter((i) => String(i.id) === String(row.reference_id)
+                      || !String(garmentFilter[index] || "").trim()
+                      || i.name.toLowerCase().includes(String(garmentFilter[index]).toLowerCase()))
+                    .map((i) => <option key={i.id} value={String(i.id)}>{i.name}</option>)}
                 </Select>
               </div>
               <div className="flex flex-col gap-2">
@@ -349,7 +364,7 @@ export default function AdminLaundrySalesPage({ asSection = false, hideTitle = f
         <Pagination page={page} totalPages={totalPages} onPage={setPage} />
       </div>
 
-      <NonGuestCreditsPanel credits={credits} loading={loading} onRefunded={loadCredits} />
+      <NonGuestCreditsPanel credits={credits} loading={loading} onRefunded={loadCredits} serviceType="laundry" />
 
       {selected && (
         <LaundryFolioModal

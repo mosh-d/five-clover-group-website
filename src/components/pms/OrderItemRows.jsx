@@ -38,6 +38,7 @@ export default function OrderItemRows({
   // a line is filled in — deriving it meant typing the last missing field
   // closed the line under the cursor.
   const [openRows, setOpenRows] = useState(() => new Set([0]));
+  const [menuFilter, setMenuFilter] = useState({});
   const previousCount = useRef(rows.length);
   useEffect(() => {
     // Read before queuing the update: React may run the updater later, by
@@ -71,6 +72,10 @@ export default function OrderItemRows({
         const open = openRows.has(index);
         const item = itemFor(row);
         const comped = row.is_complementary || row.is_manager;
+        const filter = String(menuFilter[index] || "").toLowerCase();
+        const itemOptions = menuFor(row.item_kind).filter(
+          (i) => String(i.id) === String(row.reference_id) || !filter || i.name.toLowerCase().includes(filter),
+        );
         return (
           <div
             key={index}
@@ -120,12 +125,15 @@ export default function OrderItemRows({
                   <Select
                     value={row.item_kind}
                     onChange={(e) =>
-                      onUpdate(index, {
-                        item_kind: e.target.value,
-                        reference_id: "",
-                        is_complementary: false,
-                        ...(showManagerToggle ? { is_manager: false } : {}),
-                      })
+                      {
+                        onUpdate(index, {
+                          item_kind: e.target.value,
+                          reference_id: "",
+                          is_complementary: false,
+                          ...(showManagerToggle ? { is_manager: false } : {}),
+                        });
+                        setMenuFilter((all) => ({ ...all, [index]: "" }));
+                      }
                     }
                     className={field.select}
                   >
@@ -135,13 +143,23 @@ export default function OrderItemRows({
                 </div>
                 <div className="flex flex-col gap-2">
                   <label className={field.label}>Item<Tip id="order.item" /></label>
+                  <input
+                    type="text"
+                    value={menuFilter[index] || ""}
+                    onChange={(e) => setMenuFilter((all) => ({ ...all, [index]: e.target.value }))}
+                    placeholder="Tap to filter the menu"
+                    className={field.input}
+                  />
                   <Select
                     value={row.reference_id}
-                    onChange={(e) => onUpdate(index, { reference_id: e.target.value })}
+                    onChange={(e) => {
+                      onUpdate(index, { reference_id: e.target.value });
+                      setMenuFilter((all) => ({ ...all, [index]: "" }));
+                    }}
                     className={field.select}
                   >
                     <option value="">Select an item</option>
-                    {menuFor(row.item_kind).map((i) => <option key={i.id} value={i.id}>{i.name} &mdash; {money(i.price)}</option>)}
+                    {itemOptions.map((i) => <option key={i.id} value={i.id}>{i.name} &mdash; {money(i.price)}</option>)}
                   </Select>
                   {!row.reference_id && (
                     <p className="text-lg text-[color:var(--text-color)]/60">Pick an item, or remove this line, to post the bill.</p>

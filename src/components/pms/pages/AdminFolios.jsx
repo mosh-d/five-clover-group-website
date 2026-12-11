@@ -264,7 +264,7 @@ export default function AdminFoliosPage() {
   // restart — so a page left open doesn't keep showing a load failure or
   // stale data once the connection is actually back. Same pattern already
   // used in AdminOverview.jsx/AdminRooms.jsx.
-  const { isConnected } = useWebSocketContext();
+  const { isConnected, alertCounts } = useWebSocketContext();
   useEffect(() => {
     if (!isConnected) return;
     loadFolios();
@@ -861,7 +861,15 @@ export default function AdminFoliosPage() {
               tabs={[
                 { key: "all", label: "All" },
                 { key: "pending", label: "Outstanding Balance" },
-                { key: "overdue", label: "Overdue" },
+                {
+                  key: "overdue",
+                  label: "Overdue",
+                  // The sidebar's Guest Folios badge included credits too; the
+                  // Overdue section owns the departed-guest balances, so its
+                  // own badge is that count (owner, 2026-12-11).
+                  badge: alertCounts?.overdue_balances,
+                  badgeLabel: "overdue balances",
+                },
               ]}
               active={searchTerm ? null : subTab}
               onChange={(key) => { setSubTab(key); setSearchInput(""); setSearchTerm(""); }}

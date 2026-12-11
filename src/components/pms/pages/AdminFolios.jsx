@@ -1392,8 +1392,15 @@ export default function AdminFoliosPage() {
                               <span className="ml-2 text-green-700/70">· refunded to the guest</span>
                             ) : spent ? (
                               <span className="ml-2 text-green-700/70">
-                                · {money(c.amount_applied)} of {money(c.amount)} went to charges
-                                {Number(c.available) > 0 ? "" : " (fully used)"}
+                                {/* "Went to charges" only when there were charges to
+                                    pay. Before check-in, a deposit applied at
+                                    confirmation sits as credit on the bill - saying
+                                    "fully used" there read as if the money had paid
+                                    for something when it had not (owner, 2026-12-11). */}
+                                {Number(selectedFolio.total_amount) > 0
+                                  ? `${money(c.amount_applied)} of ${money(c.amount)} went to charges`
+                                  : `${money(c.amount_applied)} moved onto the bill`}
+                                {Number(selectedFolio.total_amount) > 0 && Number(c.available) <= 0 ? " (fully used)" : ""}
                               </span>
                             ) : null}
                           </span>

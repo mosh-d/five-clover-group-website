@@ -137,7 +137,7 @@ export const PMS_NAV_ITEMS = [
   // Notes for the next shift (owner, 2026-11-18; backend phase-99); its
   // badge counts the ones someone else left that no one has read.
   { slug: "log-book", group: "records", label: "LOG BOOK", icon: IoBookOutline, roles: [...OVERSIGHT, "accountant"], badge: "logBook" },
-  { slug: "fnb-log-book", group: "records", label: "F&B LOG BOOK", icon: IoBookOutline, roles: ["waitron"], badge: "logBook" },
+  { slug: "fnb-log-book", group: "records", label: "F&B LOG BOOK", icon: IoBookOutline, roles: ["waitron", "accountant"], badge: "logBook" },
   // The front desk's and the porters' daily checklists (owner, 2026-11-19;
   // backend phase-102). Porters fill theirs in on the front desk computer.
   { slug: "daily-checklist", group: "records", label: "DAILY CHECKLIST", icon: IoCheckboxOutline, roles: OVERSIGHT },

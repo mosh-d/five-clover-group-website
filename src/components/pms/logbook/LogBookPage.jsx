@@ -26,7 +26,7 @@ import { discardDraft, useDraft } from "@/lib/pms/drafts";
 const MAX = 2000;
 const ROLE_NAMES = { receptionist: "Receptionist", manager: "Manager", developer: "Developer" };
 
-function WriteDialog({ onClose, onDone }) {
+function WriteDialog({ onClose, onDone, department }) {
   // Kept as a draft until it is saved (lib/pms/drafts.js, owner 2026-11-27).
   const [note, setNote] = useDraft("log-book-note", "");
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ function WriteDialog({ onClose, onDone }) {
     try {
       setBusy(true);
       setError(null);
-      await writeLogBookNote(text);
+      await writeLogBookNote(text, department);
       discardDraft("log-book-note");
       onDone("Your note is in the log book.");
     } catch (err) {
@@ -135,7 +135,7 @@ const dayHeading = (day, today) => {
   return day === today ? `Today - ${label}` : label;
 };
 
-export default function LogBookPage({ title = "Log Book" }) {
+export default function LogBookPage({ title = "Log Book", department = null }) {
   const { refreshLogBookCount } = usePmsLive();
   const me = getStoredStaffAccountId();
   const [data, setData] = useState(null);
@@ -148,7 +148,7 @@ export default function LogBookPage({ title = "Log Book" }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchLogBook().then(
+    fetchLogBook(department).then(
       (d) => {
         if (cancelled) return;
         setData(d);
@@ -159,7 +159,7 @@ export default function LogBookPage({ title = "Log Book" }) {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, department]);
 
   const changed = (message) => {
     setWriting(false);
@@ -216,7 +216,7 @@ export default function LogBookPage({ title = "Log Book" }) {
           </div>
         )
       )}
-      {writing && <WriteDialog onClose={() => setWriting(false)} onDone={changed} />}
+      {writing && <WriteDialog onClose={() => setWriting(false)} onDone={changed} department={department} />}
     </div>
   );
 }

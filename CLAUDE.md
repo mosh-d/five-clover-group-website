@@ -45,3 +45,4 @@ The owner's own rules are also in `../CLAUDE.md` and in the AI's memory, and the
 
 - Follow `docs/ai/AI-README.md`, with the owner's rules above where they differ.
 - Check a PMS change in a browser against the local test backend before calling it done (the backend's `CLAUDE.md` and the AI's memory hold the recipe).
+- **Testing uses the test branch only** (owner, 2026-12-13): branch 15, `fc-test` ("Five Clover Test Branch"), on the local test backend. Never a real branch's data.

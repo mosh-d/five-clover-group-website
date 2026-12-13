@@ -36,6 +36,7 @@ import { fetchFolios } from "@/lib/pms/api/folios-api";
 import { fetchRoomDetails } from "@/lib/pms/api/room-data";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
 import { hasPassedNoonCutoff, addDaysISO, businessDateISO } from "@/lib/pms/dates";
+import { addRoomNightRate, addRoomWindow } from "@/lib/pms/addRoomStay";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
 
@@ -399,17 +400,10 @@ export default function AdminInHousePage() {
   // stamps the new room's first night with: before 6am it is still yesterday's
   // hotel day, so the room is offered for that night too.
   const addRoomToday = businessDateISO();
-  const addRoomFrom = selected
-    ? (addRoomToday > String(selected.check_in || "").slice(0, 10)
-      ? addRoomToday
-      : String(selected.check_in || "").slice(0, 10))
-    : "";
-  const addRoomNights = selected
-    ? Math.max(0, Math.round((new Date(selected.check_out).getTime() - new Date(addRoomFrom).getTime()) / 86400000))
-    : 0;
+  const { from: addRoomFrom, nights: addRoomNights } = addRoomWindow(selected, addRoomToday);
   // What the server will add a night for: the stay's own fixed per-room rate
   // when it has one, else the average the card shows above.
-  const addRoomNightlyRate = Number(selected?.room_night_rate) > 0 ? Number(selected.room_night_rate) : nightlyRate;
+  const addRoomNightlyRate = addRoomNightRate(selected, nightlyRate);
 
   const openAddRoom = async () => {
     if (!selected) return;
@@ -436,7 +430,7 @@ export default function AdminInHousePage() {
     const ok = await confirm({
       question: `Add Room ${addRoomNumber.trim()} to ${selected.guest_name}'s stay?`,
       details: [
-        "It starts today and leaves with the stay.",
+        `It starts on ${formatDate(addRoomFrom)} and leaves with the stay.`,
         "Its nights go on this same bill, at this stay's own room rate.",
       ],
       confirmLabel: "Yes, add the room",
@@ -990,7 +984,7 @@ export default function AdminInHousePage() {
         >
           <div className="flex flex-col gap-4">
             <p className="text-xl">
-              {selected.guest_name} keeps one bill. The room runs from today to {formatDate(selected.check_out)}
+              {selected.guest_name} keeps one bill. The room runs from {formatDate(addRoomFrom)} to {formatDate(selected.check_out)}
               {addRoomNights > 0 ? ` — ${addRoomNights} night${addRoomNights === 1 ? "" : "s"} at ${money(addRoomNightlyRate)} a room a night.` : "."}
             </p>
             {loadingAddRoomOptions ? (

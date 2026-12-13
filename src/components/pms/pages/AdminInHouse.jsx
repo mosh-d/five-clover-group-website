@@ -24,6 +24,7 @@ import {
   emergencyCheckout,
   extendStay,
   assignRoom,
+  addRoomToStay,
   changeRoomType,
   fetchAvailableRoomNumbers,
   fetchRoomStatusList,
@@ -34,7 +35,7 @@ import {
 import { fetchFolios } from "@/lib/pms/api/folios-api";
 import { fetchRoomDetails } from "@/lib/pms/api/room-data";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
-import { hasPassedNoonCutoff, addDaysISO } from "@/lib/pms/dates";
+import { hasPassedNoonCutoff, addDaysISO, businessDateISO } from "@/lib/pms/dates";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
 
@@ -83,6 +84,15 @@ export default function AdminInHousePage() {
   const [showEarlyCheckoutConfirm, setShowEarlyCheckoutConfirm] = useState(false);
   const [earlyCheckoutError, setEarlyCheckoutError] = useState("");
   const [showRateCorrection, setShowRateCorrection] = useState(false);
+
+  // A room added to a stay that is already checked in (owner, 2026-12-13):
+  // it joins this bill instead of becoming a second booking with its own.
+  const [showAddRoom, setShowAddRoom] = useState(false);
+  const [addRoomOptions, setAddRoomOptions] = useState(null);
+  const [loadingAddRoomOptions, setLoadingAddRoomOptions] = useState(false);
+  const [addRoomNumber, setAddRoomNumber] = useState("");
+  const [addingRoom, setAddingRoom] = useState(false);
+  const [addRoomError, setAddRoomError] = useState("");
 
   // === Change Room Type ===
   const [roomTypeChoices, setRoomTypeChoices] = useState([]);
@@ -197,6 +207,10 @@ export default function AdminInHousePage() {
     setNewTypeRoomSlots([""]);
     setRoomTypeChangeError(null);
     setShowRateCorrection(false);
+    setShowAddRoom(false);
+    setAddRoomOptions(null);
+    setAddRoomNumber("");
+    setAddRoomError("");
   };
 
   // A stay left open on the last visit opens again.
@@ -376,6 +390,70 @@ export default function AdminInHousePage() {
       setRoomActionError(err.response?.data?.message || "Failed to extend the room.");
     } finally {
       setRoomActionBusy(null);
+    }
+  };
+
+  // The extra room starts today and leaves with the stay, so only the rooms
+  // free for that window are offered — the server checks the same window.
+  // "Today" is the business date (6am to 6am, Lagos), the same day the server
+  // stamps the new room's first night with: before 6am it is still yesterday's
+  // hotel day, so the room is offered for that night too.
+  const addRoomToday = businessDateISO();
+  const addRoomFrom = selected
+    ? (addRoomToday > String(selected.check_in || "").slice(0, 10)
+      ? addRoomToday
+      : String(selected.check_in || "").slice(0, 10))
+    : "";
+  const addRoomNights = selected
+    ? Math.max(0, Math.round((new Date(selected.check_out).getTime() - new Date(addRoomFrom).getTime()) / 86400000))
+    : 0;
+  // What the server will add a night for: the stay's own fixed per-room rate
+  // when it has one, else the average the card shows above.
+  const addRoomNightlyRate = Number(selected?.room_night_rate) > 0 ? Number(selected.room_night_rate) : nightlyRate;
+
+  const openAddRoom = async () => {
+    if (!selected) return;
+    setShowAddRoom(true);
+    setAddRoomNumber("");
+    setAddRoomError("");
+    setLoadingAddRoomOptions(true);
+    try {
+      const data = await fetchAvailableRoomNumbers({
+        roomTypeId: selected.room_type_id,
+        checkIn: addRoomFrom,
+        checkOut: selected.check_out,
+      });
+      setAddRoomOptions(data);
+    } catch {
+      setAddRoomOptions({ available: [], unlabeled_rooms: 0, labeled_rooms: 0 });
+    } finally {
+      setLoadingAddRoomOptions(false);
+    }
+  };
+
+  const handleAddRoom = async () => {
+    if (!selected || !addRoomNumber.trim()) return;
+    const ok = await confirm({
+      question: `Add Room ${addRoomNumber.trim()} to ${selected.guest_name}'s stay?`,
+      details: [
+        "It starts today and leaves with the stay.",
+        "Its nights go on this same bill, at this stay's own room rate.",
+      ],
+      confirmLabel: "Yes, add the room",
+    });
+    if (!ok) return;
+    try {
+      setAddingRoom(true);
+      setAddRoomError("");
+      await addRoomToStay(selected.id, addRoomNumber.trim());
+      setShowAddRoom(false);
+      await reloadSelected();
+      setSuccessMessage(`Room ${addRoomNumber.trim()} added to the stay.`);
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err) {
+      setAddRoomError(err.response?.data?.message || "Failed to add the room.");
+    } finally {
+      setAddingRoom(false);
     }
   };
 
@@ -705,6 +783,9 @@ export default function AdminInHousePage() {
                   cleaningVerb="move the guest"
                   warnOnlyNew
                 />
+                <button type="button" onClick={openAddRoom} className={`${btn.rowSecondary} self-start`}>
+                  + Add a Room to This Stay<Tip id="inHouse.addRoom" />
+                </button>
               </section>
 
               <section className="flex flex-col gap-3 border-t border-(--accent-2) pt-6">
@@ -898,6 +979,69 @@ export default function AdminInHousePage() {
           onClose={() => setShowRateCorrection(false)}
           onDone={handleRateCorrected}
         />
+      )}
+      {showAddRoom && selected && (
+        <Modal
+          onClose={() => setShowAddRoom(false)}
+          title="Add a room to this stay"
+          subtitle="It joins this one bill — no second booking, no second folio."
+          size="sm"
+          zIndex={1200}
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-xl">
+              {selected.guest_name} keeps one bill. The room runs from today to {formatDate(selected.check_out)}
+              {addRoomNights > 0 ? ` — ${addRoomNights} night${addRoomNights === 1 ? "" : "s"} at ${money(addRoomNightlyRate)} a room a night.` : "."}
+            </p>
+            {loadingAddRoomOptions ? (
+              <LoadingSpinner />
+            ) : addRoomOptions && addRoomOptions.labeled_rooms > 0 && addRoomOptions.available.length === 0 ? (
+              <p className="text-lg text-red-600">No room of this type is free for the rest of this stay.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <label className={field.label}>Room</label>
+                {addRoomOptions && addRoomOptions.labeled_rooms > 0 ? (
+                  <Select value={addRoomNumber} onChange={(e) => setAddRoomNumber(e.target.value)} className={field.select}>
+                    <option value="">-- Select a room --</option>
+                    {addRoomOptions.available.map((r) => (
+                      <option key={r.id} value={r.room_number}>
+                        {roomOptionText(r)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="Room number"
+                    value={addRoomNumber}
+                    onChange={(e) => setAddRoomNumber(e.target.value)}
+                    className={field.input}
+                  />
+                )}
+                <NotCleanWarning
+                  verb="move the guest"
+                  rooms={[addRoomOptions?.available?.find((r) => r.room_number === addRoomNumber.trim())]}
+                />
+              </div>
+            )}
+            {addRoomError && (
+              <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{addRoomError}</p>
+            )}
+            <button
+              type="button"
+              onClick={handleAddRoom}
+              disabled={addingRoom || !addRoomNumber.trim() || addRoomNights <= 0}
+              className={`${btn.primary} self-start`}
+            >
+              {addingRoom ? "Adding..." : "Add the room"}
+            </button>
+            {addRoomNights <= 0 && (
+              <p className="text-lg text-[color:var(--text-color)]/68">
+                This stay is due out today, so it has no nights left to add a room for. Extend the stay first.
+              </p>
+            )}
+          </div>
+        </Modal>
       )}
       {extendTarget && selected && (
         <Modal

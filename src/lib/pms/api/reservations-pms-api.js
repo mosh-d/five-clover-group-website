@@ -186,6 +186,16 @@ export const fetchAvailableRoomNumbers = async ({ roomTypeId, checkIn, checkOut 
   return response.data;
 };
 
+// Adds a room to a stay that is already checked in (owner, 2026-12-13). The
+// room starts today and leaves with the stay, on the stay's one bill — so the
+// desk never has to make a second booking (and a second folio) for it.
+export const addRoomToStay = async (id, roomNumber) => {
+  const response = await http.post(`/api/reservations/${id}/add-room`, {
+    room_number: roomNumber,
+  });
+  return response.data;
+};
+
 // Moves a reservation to a different room type — hold, confirmed, or
 // already checked in. The backend recomputes total_rate from the new
 // type's own rate (every night already billed stays untouched and

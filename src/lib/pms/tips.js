@@ -571,6 +571,7 @@ export const TIPS = {
   "inHouse.notes": "Notes for this stay, e.g. \"Arriving late\". They show in the Manifest report.",
   "inHouse.roomAssignments": "The room numbers the guest is in. Change one to move the guest to another room of the same type.",
   "inHouse.addRoom": "Adds a room to this guest's stay, from the current hotel day (6am to 6am). It goes on the same bill, so there is still one folio to pay into.",
+  "inHouse.changeRoomTypeOne": "Moves one room of this stay to a different room type. Only that room's remaining nights change price; the other rooms keep their own type and price.",
   "inHouse.roomStays": "One bill, but each room can leave early or stay longer on its own. Checking a room out takes only that room's unused nights off the bill; extending one adds only its extra nights.",
   "inHouse.changeRoomType": "Move the guest to a different room type. Nights already billed keep their rate; nights from here on bill at the new type's rate.",
   "inHouse.extendStay": "Pick a later check-out date to keep the guest longer. The extra nights are billed at the stay's own rate.",

@@ -196,6 +196,17 @@ export const addRoomToStay = async (id, roomNumber) => {
   return response.data;
 };
 
+// One room of a multi-room stay moving to another room type (owner,
+// 2026-12-13): that room bills the new type's price from tonight, breakfast
+// included, and the other rooms keep their own type and price.
+export const changeOneRoomType = async (id, roomNumber, payload) => {
+  const response = await http.post(
+    `/api/reservations/${id}/rooms/${encodeURIComponent(roomNumber)}/change-type`,
+    payload,
+  );
+  return response.data;
+};
+
 // Moves a reservation to a different room type — hold, confirmed, or
 // already checked in. The backend recomputes total_rate from the new
 // type's own rate (every night already billed stays untouched and

@@ -26,6 +26,7 @@ import {
   assignRoom,
   addRoomToStay,
   changeRoomType,
+  changeOneRoomType,
   fetchAvailableRoomNumbers,
   fetchRoomStatusList,
   fetchReservationNotes,
@@ -94,6 +95,17 @@ export default function AdminInHousePage() {
   const [addRoomNumber, setAddRoomNumber] = useState("");
   const [addingRoom, setAddingRoom] = useState(false);
   const [addRoomError, setAddRoomError] = useState("");
+
+  // One room of a multi-room stay moving to another room type (owner,
+  // 2026-12-13): that room bills the new type's price from tonight; the other
+  // rooms keep theirs.
+  const [roomTypeForRoom, setRoomTypeForRoom] = useState(null);
+  const [roomTypeForRoomId, setRoomTypeForRoomId] = useState("");
+  const [roomTypeForRoomFree, setRoomTypeForRoomFree] = useState(null);
+  const [roomTypeForRoomNumber, setRoomTypeForRoomNumber] = useState("");
+  const [roomTypeForRoomLoading, setRoomTypeForRoomLoading] = useState(false);
+  const [roomTypeForRoomSaving, setRoomTypeForRoomSaving] = useState(false);
+  const [roomTypeForRoomError, setRoomTypeForRoomError] = useState("");
 
   // === Change Room Type ===
   const [roomTypeChoices, setRoomTypeChoices] = useState([]);
@@ -212,6 +224,11 @@ export default function AdminInHousePage() {
     setAddRoomOptions(null);
     setAddRoomNumber("");
     setAddRoomError("");
+    setRoomTypeForRoom(null);
+    setRoomTypeForRoomId("");
+    setRoomTypeForRoomFree(null);
+    setRoomTypeForRoomNumber("");
+    setRoomTypeForRoomError("");
   };
 
   // A stay left open on the last visit opens again.
@@ -404,6 +421,79 @@ export default function AdminInHousePage() {
   // What the server will add a night for: the stay's own fixed per-room rate
   // when it has one, else the average the card shows above.
   const addRoomNightlyRate = addRoomNightRate(selected, nightlyRate);
+
+  // --- One room changing type ---
+  const roomTypeForRoomFrom = selected
+    ? (businessDateISO() > String(selected.check_in || "").slice(0, 10)
+      ? businessDateISO()
+      : String(selected.check_in || "").slice(0, 10))
+    : "";
+  const roomTypeForRoomLeaves = roomTypeForRoom?.stay_check_out || selected?.check_out || "";
+  const roomTypeForRoomNights = roomTypeForRoomLeaves
+    ? Math.max(0, Math.round((new Date(roomTypeForRoomLeaves).getTime() - new Date(roomTypeForRoomFrom).getTime()) / 86400000))
+    : 0;
+  const roomTypeForRoomChoice = roomTypeChoices.find((rt) => String(rt.room_type_id) === String(roomTypeForRoomId));
+  const roomTypeForRoomNightly = Number(roomTypeForRoomChoice?.base_rate || 0) +
+    (selected?.without_breakfast ? 0 : Number(roomTypeForRoomChoice?.breakfast_rate || 0));
+
+  const openChangeRoomTypeFor = (assignment) => {
+    setRoomTypeForRoom(assignment);
+    setRoomTypeForRoomId("");
+    setRoomTypeForRoomFree(null);
+    setRoomTypeForRoomNumber("");
+    setRoomTypeForRoomError("");
+  };
+
+  const pickRoomTypeForRoom = async (value) => {
+    setRoomTypeForRoomId(value);
+    setRoomTypeForRoomNumber("");
+    setRoomTypeForRoomFree(null);
+    setRoomTypeForRoomError("");
+    if (!value || !roomTypeForRoom) return;
+    setRoomTypeForRoomLoading(true);
+    try {
+      const data = await fetchAvailableRoomNumbers({
+        roomTypeId: Number(value),
+        checkIn: roomTypeForRoomFrom,
+        checkOut: roomTypeForRoomLeaves,
+      });
+      setRoomTypeForRoomFree(data);
+    } catch {
+      setRoomTypeForRoomFree({ available: [], unlabeled_rooms: 0, labeled_rooms: 0 });
+    } finally {
+      setRoomTypeForRoomLoading(false);
+    }
+  };
+
+  const handleChangeRoomTypeForRoom = async () => {
+    if (!selected || !roomTypeForRoom || !roomTypeForRoomId) return;
+    const typeName = roomTypeForRoomChoice?.room_type_name || "the new room type";
+    const target = roomTypeForRoomNumber || roomTypeForRoom.room_number;
+    const ok = await confirm({
+      question: `Move Room ${roomTypeForRoom.room_number} to ${typeName}${roomTypeForRoomNumber && roomTypeForRoomNumber !== roomTypeForRoom.room_number ? ` (Room ${target})` : ""}?`,
+      details: [
+        `It bills ${money(roomTypeForRoomNightly)} a night for the ${roomTypeForRoomNights} night${roomTypeForRoomNights === 1 ? "" : "s"} left.`,
+        "Nights already billed keep their price, and the other rooms of this stay keep their own type and price.",
+      ],
+      confirmLabel: "Yes, change this room",
+    });
+    if (!ok) return;
+    try {
+      setRoomTypeForRoomSaving(true);
+      setRoomTypeForRoomError("");
+      await changeOneRoomType(selected.id, roomTypeForRoom.room_number, {
+        new_room_type_id: Number(roomTypeForRoomId),
+        ...(roomTypeForRoomNumber ? { room_number: roomTypeForRoomNumber } : {}),
+      });
+      setSuccessMessage(`Room ${target} is now ${typeName}.`);
+      setRoomTypeForRoom(null);
+      await reloadSelected();
+    } catch (err) {
+      setRoomTypeForRoomError(err.response?.data?.message || "Could not change this room's type. Please try again.");
+    } finally {
+      setRoomTypeForRoomSaving(false);
+    }
+  };
 
   const openAddRoom = async () => {
     if (!selected) return;
@@ -817,6 +907,14 @@ export default function AdminInHousePage() {
                             >
                               Extend this room
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => openChangeRoomTypeFor(assignment)}
+                              disabled={roomActionBusy === assignment.id}
+                              className={btn.rowSecondary}
+                            >
+                              Change this room&apos;s type
+                            </button>
                           </span>
                         )}
                       </div>
@@ -974,6 +1072,92 @@ export default function AdminInHousePage() {
           onDone={handleRateCorrected}
         />
       )}
+      {roomTypeForRoom && selected && (
+        <Modal
+          onClose={() => setRoomTypeForRoom(null)}
+          title={`Change Room ${roomTypeForRoom.room_number}'s type`}
+          subtitle="Only this room changes. The rest of the stay keeps its rooms and prices."
+          size="sm"
+          zIndex={1200}
+        >
+          <div className="flex flex-col gap-4">
+            {roomTypeForRoomNights <= 0 ? (
+              <p className="text-lg text-red-600">
+                This room is due out today, so its type cannot change. Extend this room first.
+              </p>
+            ) : (
+              <>
+                <p className="text-xl">
+                  Room {roomTypeForRoom.room_number} has {roomTypeForRoomNights} night{roomTypeForRoomNights === 1 ? "" : "s"} left. Nights
+                  already billed keep their price.
+                </p>
+                <div className="flex flex-col gap-2">
+                  <label className={field.label}>New room type</label>
+                  <Select
+                    value={roomTypeForRoomId}
+                    onChange={(e) => pickRoomTypeForRoom(e.target.value)}
+                    className={field.select}
+                  >
+                    <option value="">-- Select a room type --</option>
+                    {roomTypeChoices
+                      .filter((rt) => rt.room_type_id !== roomTypeForRoom.room_type_id)
+                      .map((rt) => (
+                        <option key={rt.room_type_id} value={rt.room_type_id}>
+                          {rt.room_type_name} — {rt.available_rooms} available
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+                {roomTypeForRoomId && (
+                  roomTypeForRoomLoading ? (
+                    <LoadingSpinner />
+                  ) : roomTypeForRoomFree && roomTypeForRoomFree.labeled_rooms > 0 && roomTypeForRoomFree.available.length === 0 ? (
+                    <p className="text-lg text-red-600">No room of this type is free for the rest of this room&apos;s stay.</p>
+                  ) : roomTypeForRoomFree && roomTypeForRoomFree.labeled_rooms > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      <label className={field.label}>Room number</label>
+                      <Select
+                        value={roomTypeForRoomNumber}
+                        onChange={(e) => setRoomTypeForRoomNumber(e.target.value)}
+                        className={field.select}
+                      >
+                        <option value="">-- Select a room --</option>
+                        {roomTypeForRoomFree.available.map((r) => (
+                          <option key={r.id} value={r.room_number}>
+                            {roomOptionText(r)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  ) : null
+                )}
+                {roomTypeForRoomNightly > 0 && (
+                  <p className="text-lg text-[color:var(--text-color)]/68">
+                    {money(roomTypeForRoomNightly)} a room a night from tonight — {money(roomTypeForRoomNightly * roomTypeForRoomNights)} for
+                    this room&apos;s remaining nights.
+                  </p>
+                )}
+                {roomTypeForRoomError && (
+                  <p className="text-red-600 text-xl bg-red-50 border border-red-200 rounded-lg px-4 py-3">{roomTypeForRoomError}</p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleChangeRoomTypeForRoom}
+                  disabled={
+                    roomTypeForRoomSaving ||
+                    !roomTypeForRoomId ||
+                    (roomTypeForRoomFree?.labeled_rooms > 0 && !roomTypeForRoomNumber)
+                  }
+                  className={`${btn.primary} self-start`}
+                >
+                  {roomTypeForRoomSaving ? "Changing..." : "Change this room's type"}
+                </button>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+
       {showAddRoom && selected && (
         <Modal
           onClose={() => setShowAddRoom(false)}

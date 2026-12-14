@@ -364,7 +364,7 @@ function DashboardTab() {
             {period && (
               <p className="text-2xl text-[color:var(--text-color)]/76">
                 Showing data for <strong className="text-[color:var(--black)]">{period.from}</strong> to{" "}
-                <strong className="text-[color:var(--black)]">{period.to}</strong> ({period.days} business day{period.days !== 1 ? "s" : ""}, 6am to 6am)
+                <strong className="text-[color:var(--black)]">{period.to}</strong> ({period.days} business day{period.days !== 1 ? "s" : ""}; money noon to noon)
               </p>
             )}
             <ReportSignOff reportKey="dashboard" from={period?.from || from} to={period?.to || to} />
@@ -578,9 +578,9 @@ function AnalysisTab() {
       {loading && <div className="flex justify-center py-20 w-full"><LoadingSpinner size="lg" /></div>}
 
       {!loading && data && (
-        <ReportScope from={from} to={to}>
+        <ReportScope from={data.period?.from || from} to={data.period?.to || to}>
         <div className="w-full flex flex-col gap-[2.5rem]">
-          <ReportSignOff reportKey="analysis" from={from} to={to} />
+          <ReportSignOff reportKey="analysis" from={data.period?.from || from} to={data.period?.to || to} />
           <ExportActions full actions={[{ label: exporting ? "Exporting..." : "Export Excel", onClick: handleExport, disabled: exporting }]} />
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 w-full">

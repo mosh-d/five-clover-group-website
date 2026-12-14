@@ -20,7 +20,7 @@ const CLOSE_DELAY_MS = 160;
 const EASE = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 function useBadges(role) {
-  const { alertCount, alertCounts, otaPendingCount, cashUpDueCount, housekeepingCount, inventoryCount, maintenanceCount, logBookCount } = usePmsLive();
+  const { alertCount, alertCounts, otaPendingCount, cashUpDueCount, housekeepingCount, inventoryCount, maintenanceCount, logBookCount, fnbLogBookCount } = usePmsLive();
   // Each nav item's `badge` (pmsNavItems): its live count, and what it counts.
   return {
     alerts: { count: alertCount, label: "open alerts" },
@@ -45,6 +45,7 @@ function useBadges(role) {
     inventory: { count: inventoryCount, label: role === "storekeeper" || role === "developer" ? "items low on stock or requests waiting" : "items low on stock" },
     maintenance: { count: maintenanceCount, label: "rooms out of order to fix" },
     logBook: { count: logBookCount, label: "notes not read yet" },
+    fnbLogBook: { count: fnbLogBookCount, label: "notes not read yet" },
   };
 }
 

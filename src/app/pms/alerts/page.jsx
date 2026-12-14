@@ -19,6 +19,7 @@ import ConfirmPanel from "@/components/pms/ConfirmPanel";
 import AutoGrowTextarea from "@/components/pms/AutoGrowTextarea";
 import { fetchFlaggedExceptions } from "@/lib/pms/api/accounting-api";
 import { usePmsSession } from "@/components/pms/PmsSessionContext";
+import { canOpen } from "@/components/pms/pmsNavItems";
 import { markNoShow } from "@/lib/pms/api/reservations-pms-api";
 import { calendarDaysAgo, serverNow } from "@/lib/pms/dates";
 import { formatDate, formatDateTime, money } from "@/lib/pms/format";
@@ -132,16 +133,27 @@ export default function PmsAlertsPage() {
     </>
   );
   // `nudge`: { kind, id, about } - what the accountant's Nudge names.
-  const view = (label, href, nudge) =>
-    nudges ? (
-      <button onClick={() => setNudging(nudge)} className={btn.rowPrimary}>
-        Nudge
-      </button>
-    ) : (
+  const view = (label, href, nudge) => {
+    if (nudges) {
+      return (
+        <button onClick={() => setNudging(nudge)} className={btn.rowPrimary}>
+          Nudge
+        </button>
+      );
+    }
+    // Do not send a role to a page its sidebar does not admit - the manager
+    // has no Bookings/In-House page and accountants no sales pages.
+    const slug = href.includes("/pms/reservations") || href.includes("/pms/bookings") ? "reservations"
+      : href.includes("/pms/fnb-sales") ? "fnb-sales"
+        : href.includes("/pms/laundry-sales") ? "laundry-sales"
+          : href.includes("/pms/folios") ? "folios" : null;
+    if (slug && role && !canOpen(role, slug)) return null;
+    return (
       <button onClick={() => router.push(href)} className={btn.rowPrimary}>
         {label}
       </button>
     );
+  };
 
   const TABS = [
     {
@@ -303,13 +315,15 @@ export default function PmsAlertsPage() {
           head: "Actions",
           cell: (c) => (
             <div className={table.actions}>
-              <button
-                type="button"
-                onClick={() => router.push(c.service_type === "laundry" ? "/pms/laundry-sales" : "/pms/fnb-sales")}
-                className={btn.rowPrimary}
-              >
-                {c.service_type === "laundry" ? "Go to Laundry Sales" : "Go to F&B Sales"}
-              </button>
+              {canOpen(role, c.service_type === "laundry" ? "laundry-sales" : "fnb-sales") && (
+                <button
+                  type="button"
+                  onClick={() => router.push(c.service_type === "laundry" ? "/pms/laundry-sales" : "/pms/fnb-sales")}
+                  className={btn.rowPrimary}
+                >
+                  {c.service_type === "laundry" ? "Go to Laundry Sales" : "Go to F&B Sales"}
+                </button>
+              )}
             </div>
           ),
         },

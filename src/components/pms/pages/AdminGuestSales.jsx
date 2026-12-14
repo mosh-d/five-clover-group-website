@@ -262,7 +262,7 @@ export default function AdminGuestSalesPage({ asSection = false, hideTitle = fal
       setOrder({ ...emptyOrder, reservation_id: order.reservation_id }); // keep the same guest selected for a follow-up order
       // The receipt prints now only when nothing is left to pay; otherwise
       // when the guest pays (owner, 2026-12-04).
-      const note = orderReceiptNote({ chargedToRoom: false, total: result.total, paidInFull: result.paid_in_full });
+      const note = orderReceiptNote({ chargedToRoom: Boolean(order.charge_to_room), total: result.total, paidInFull: result.paid_in_full });
       if (note) {
         setPostedNotice(null);
         setPrintReceipt({

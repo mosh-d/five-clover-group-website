@@ -868,9 +868,9 @@ export const TIPS = {
   "laundrySales.notes": "Anything worth noting about this payment.",
   // ---- Reports
   "reports.shift": "Who was on duty. It is written on the Excel export; the Manifest, Food Sales, Drink Sales and Bar Stock need it before they export.",
-  "reports.from": "The first business day to include. A business day runs 6am to 6am.",
-  "reports.to": "The last business day to include.",
-  "reports.date": "The business day to report on: 6am that day to 6am the next.",
+  "reports.from": "The first business day to include. Charges run 6am to 6am; money (payments and paid/owing) counts noon to noon.",
+  "reports.to": "The last business day to include. Money for that day can still be recorded until noon the next day.",
+  "reports.date": "The business day to report on: charges 6am to 6am; money and paid/owing noon to noon.",
   "reports.col.action": "View log: opens the Audit Trail at who did this, over the report's dates.",
   "reports.dash.totalBilled": "Everything charged in these dates, to guests and non-guests.",
   "reports.dash.paymentsReceived": "Money taken in these dates, less refunds. The same as the Analysis report's Net Total.",

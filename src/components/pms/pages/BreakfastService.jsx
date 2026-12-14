@@ -125,7 +125,9 @@ export default function BreakfastService() {
                     <td className={`${table.td} ${table.stickyTd} font-semibold`}>{row.room_number || "—"}</td>
                     <td className={table.td}>{row.guest_name}</td>
                     <td className={`${table.td} text-[color:var(--text-color)]/68`}>{row.description}</td>
-                    <td className={`${table.td} text-right font-semibold`}>{money(row.service_charge)}</td>
+                    <td className={`${table.td} text-right font-semibold`}>
+                      {money(row.collected ? (row.collected_amount ?? row.service_charge) : row.service_charge)}
+                    </td>
                     <td className={table.td}>
                       <label className="inline-flex items-center gap-3 cursor-pointer">
                         <input
@@ -158,7 +160,7 @@ export default function BreakfastService() {
             summary={[
               { label: "Guest", value: pending.row.guest_name },
               { label: "Room", value: pending.row.room_number || "—" },
-              { label: "Service charge", value: money(data?.service_charge) },
+              { label: "Service charge", value: money(pending.collect ? data?.service_charge : (pending.row.collected_amount ?? data?.service_charge)) },
             ]}
             details={[
               "Tick only when the money has actually been collected for breakfast served in the room.",

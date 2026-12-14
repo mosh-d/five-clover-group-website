@@ -598,12 +598,22 @@ export default function AdminFoliosPage() {
   // Recording it here settles the nights it covered; the same action lives on
   // the OTA Payments page, which is where a departed guest is still reachable.
   const [otaPayingId, setOtaPayingId] = useState(null);
-  const handleMarkOtaPaid = async (settlementId) => {
+  const handleMarkOtaPaid = async (settlementId, expected) => {
+    // Record what actually arrived, not the expected amount: an OTA that
+    // remits net of commission must not be booked as paying the guest's
+    // commission too.
+    const entered = window.prompt(
+      "How much did the OTA actually send? Record the amount received; anything less than expected is written off as the OTA's commission.",
+      String(expected ?? ""),
+    );
+    if (entered === null) return;
+    const received = Number(String(entered).replace(/,/g, ""));
+    if (!(received > 0)) { setPaymentError("Enter the amount the OTA actually sent."); return; }
     if (!(await confirm({ question: "Mark the OTA's money as received?", confirmLabel: "Yes, mark it paid" }))) return;
     try {
       setOtaPayingId(settlementId);
       setPaymentError(null);
-      await markOtaSettlementPaid(settlementId);
+      await markOtaSettlementPaid(settlementId, undefined, received);
       await refreshSelectedFolio();
       loadFolios();
     } catch (err) {
@@ -1119,7 +1129,7 @@ export default function AdminFoliosPage() {
           footer={selectedFolio && (
             <>
               <button onClick={closeFolioDetail} className={btn.secondary}>Close</button>
-              {selectedFolio.reservation?.actual_check_in && !selectedFolio.reservation?.actual_check_out && selectedFolio.status !== "closed" && (
+              {canRecordOta && selectedFolio.reservation?.actual_check_in && !selectedFolio.reservation?.actual_check_out && selectedFolio.status !== "closed" && (
                 <button type="button" onClick={() => setRateCorrectionFor(selectedFolio.reservation)} className={btn.secondary}>
                   Correct the Rate
                 </button>
@@ -1310,7 +1320,7 @@ export default function AdminFoliosPage() {
                             </button>
                           )}
                           {!readOnly && (
-                            <button onClick={() => handleMarkOtaPaid(s.id)} disabled={otaPayingId === s.id} className={btn.rowSuccess}>
+                            <button onClick={() => handleMarkOtaPaid(s.id, s.amount)} disabled={otaPayingId === s.id} className={btn.rowSuccess}>
                               {otaPayingId === s.id ? "Recording..." : "Mark OTA Paid"}
                             </button>
                           )}

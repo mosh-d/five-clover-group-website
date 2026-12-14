@@ -80,10 +80,14 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   }, []);
 
   // Only for a role with an Alerts page - the server refuses the rest.
-  const refreshAlertCount = useCallback(() => {
+  const refreshAlertCount = useCallback((onCount) => {
     if (!canSeeAlerts) return;
     fetchAlerts()
-      .then((data) => syncAlertCount(data?.total || 0, data?.counts || {}))
+      .then((data) => {
+        const total = data?.total || 0;
+        syncAlertCount(total, data?.counts || {});
+        onCount?.(total);
+      })
       .catch(() => {});
   }, [canSeeAlerts, syncAlertCount]);
 
@@ -269,6 +273,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
   // The Log Book badge (phase-99): notes someone else left that no one has
   // marked read. A new one chimes, as a nudge to read it.
   const [logBookCount, setLogBookCount] = useState(0);
+  const [fnbLogBookCount, setFnbLogBookCount] = useState(0);
   const prevLogBookRef = useRef(null);
   const refreshLogBookCount = useCallback(() => {
     if (!canSeeLogBook) {
@@ -287,6 +292,9 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
           new Notification("Log Book", { body: `${count} note${count !== 1 ? "s" : ""} not read yet.`, tag: "log-book" });
         }
       })
+      .catch(() => {});
+    fetchLogBookCounts("fnb")
+      .then((c) => setFnbLogBookCount(Number(c?.unread) || 0))
       .catch(() => {});
   }, [canSeeLogBook]);
 
@@ -307,8 +315,9 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       refreshLogBookCount();
       refreshOtaCount();
       refreshCashUpDue();
+      refreshAlertCount();
     }
-  }, [isConnected, disconnectedRefreshTick, refreshHousekeepingCount, refreshInventoryCount, refreshMaintenanceCount, refreshLogBookCount, refreshOtaCount, refreshCashUpDue]);
+  }, [isConnected, disconnectedRefreshTick, refreshHousekeepingCount, refreshInventoryCount, refreshMaintenanceCount, refreshLogBookCount, refreshOtaCount, refreshCashUpDue, refreshAlertCount]);
 
   useEffect(() => {
     if (!branchId) return undefined;
@@ -360,17 +369,18 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
 
     socket.on("alerts_updated", (data) => {
       if (!forThisBranch(data)) return;
-      const count = data.alert_count || 0;
+      // The broadcast carries the branch-wide total, not this role's count.
+      // Refetch the role-scoped list so a waitron never inherits the whole
+      // hotel's alerts and every category badge stays current.
       const previous = prevAlertCountRef.current;
-      syncAlertCount(count);
-      // A browser notification only when the count rises, and only for
-      // someone who can open Alerts - it exists to send them there.
-      if (canSeeAlerts && previous !== null && count > previous) chime();
-      if (canSeeAlerts && previous !== null && count > previous && "Notification" in window && Notification.permission === "granted") {
-        new Notification("Hotel PMS — New Alert", {
-          body: `${count} unresolved alert${count !== 1 ? "s" : ""} require${count === 1 ? "s" : ""} attention.`,
-        });
-      }
+      refreshAlertCount((count) => {
+        if (canSeeAlerts && previous !== null && count > previous) chime();
+        if (canSeeAlerts && previous !== null && count > previous && "Notification" in window && Notification.permission === "granted") {
+          new Notification("Hotel PMS — New Alert", {
+            body: `${count} unresolved alert${count !== 1 ? "s" : ""} require${count === 1 ? "s" : ""} attention.`,
+          });
+        }
+      });
       notify("alerts", data);
     });
 
@@ -379,7 +389,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
       clearInterval(outageTimer);
       clearTimeout(reservationTimerRef.current);
     };
-  }, [branchId, canSeeAlerts, syncAlertCount]);
+  }, [branchId, canSeeAlerts, syncAlertCount, refreshAlertCount]);
 
   return (
     <PmsLiveContext.Provider
@@ -407,6 +417,7 @@ export function PmsLiveProvider({ branchId, canSeeAlerts, canSeeOtaPayments, can
         maintenanceCount: canSeeMaintenance ? maintenanceCount : 0,
         refreshMaintenanceCount,
         logBookCount: canSeeLogBook ? logBookCount : 0,
+        fnbLogBookCount: canSeeLogBook ? fnbLogBookCount : 0,
         refreshLogBookCount,
         disconnectedRefreshTick,
       }}
@@ -440,6 +451,7 @@ const HEAD_OFFICE_LIVE = {
   maintenanceCount: 0,
   refreshMaintenanceCount: () => {},
   logBookCount: 0,
+  fnbLogBookCount: 0,
   refreshLogBookCount: () => {},
   disconnectedRefreshTick: 0,
 };

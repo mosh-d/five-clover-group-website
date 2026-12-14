@@ -263,10 +263,13 @@ export const extendStay = async (id, newCheckOut) => {
 // it should have been, a room a night. The preview writes nothing; it returns
 // each posted night old and new, the new stay total, and what the bill will
 // owe (or keep as credit) before the desk says yes.
-export const previewRateCorrection = async (id, newRoomRate) => {
+export const previewRateCorrection = async (id, newRoomRate, newBreakfastRate) => {
   const response = await http.post(
     `/api/reservations/${id}/rate-correction/preview`,
-    { new_room_rate: newRoomRate },
+    {
+      new_room_rate: newRoomRate,
+      ...(newBreakfastRate !== undefined && newBreakfastRate !== null ? { new_breakfast_rate: newBreakfastRate } : {}),
+    },
   );
   return response.data;
 };

@@ -17,6 +17,7 @@ import SectionHeading from "@/components/pms/SectionHeading";
 import { useDraft } from "@/lib/pms/drafts";
 import TableScroll from "@/components/pms/TableScroll";
 import MoneyInput from "@/components/pms/MoneyInput";
+import { useLiveRefresh } from "@/components/pms/live/PmsLive";
 
 // OTA Payments - the branch PMS's page (AdminOtaPayments.jsx): money owed by
 // OTAs rather than by guests. It lives on its own page because an OTA
@@ -54,6 +55,7 @@ export default function PmsOtaPaymentsPage() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["ota"]);
 
   // What the OTA kept: the expected amount less what arrived (never below nothing).
   const expectedOf = (s) => Number(s?.amount || 0);

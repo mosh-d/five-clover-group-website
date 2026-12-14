@@ -49,7 +49,7 @@ import { fetchFolios, fetchDeposits, recordDeposit, applyDeposit, refundDeposit,
 import { fetchInHouse } from "@/lib/pms/api/front-office-api";
 import { canRefund } from "@/lib/pms/auth";
 import { fetchRoomDetails } from "@/lib/pms/api/room-data";
-import { hasPassedNoonCutoff, currentBusinessDateISO, addDaysISO } from "@/lib/pms/dates";
+import { adminTodayISO, currentBusinessDateISO, addDaysISO } from "@/lib/pms/dates";
 import { formatPaymentMethod, money, formatDate, formatTime } from "@/lib/pms/format";
 
 import DateInput from "@/components/pms/DateInput";
@@ -1257,18 +1257,14 @@ export default function AdminReservationsPage() {
                   </button>
                 )
               )}
-              {/* Whichever of these is actually appropriate depends on whether
-                  the scheduled check-out has become due yet (noon Lagos on
-                  res.check_out — see hasPassedNoonCutoff) — never both at
-                  once, since using the wrong one has a real consequence: a
-                  normal Check Out posts a safety-net charge for the
-                  ORIGINALLY SCHEDULED last night regardless of when checkout
-                  actually happens, which would overbill a guest leaving
-                  before reaching that night. Early Checkout corrects
-                  check_out to the night actually being left on first, then
-                  bills that night (see emergencyCheckout on the backend). */}
+              {/* Whether a stay is early depends on the booked check-out
+                  date, not the noon overdue marker: at 10am on the booked
+                  check-out date, Check Out is the normal action. Never show
+                  both: Check Out's safety net bills the booked last night,
+                  while Early Checkout first corrects the date (see
+                  emergencyCheckout on the backend). */}
               {res.actual_check_in && !res.actual_check_out && (
-                hasPassedNoonCutoff(res.check_out) ? (
+                String(res.check_out).slice(0, 10) > adminTodayISO() ? (
                   <button onClick={handleCheckOut} disabled={actionLoading} className={btn.success}>Check Out</button>
                 ) : (
                   <button onClick={() => setShowEarlyCheckoutConfirm(true)} disabled={actionLoading} className={btn.danger}>Early Checkout</button>

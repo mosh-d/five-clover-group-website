@@ -36,7 +36,7 @@ import {
 import { fetchFolios } from "@/lib/pms/api/folios-api";
 import { fetchRoomDetails } from "@/lib/pms/api/room-data";
 import { useWebSocketContext } from "@/components/pms/live/PmsLive";
-import { hasPassedNoonCutoff, addDaysISO, businessDateISO } from "@/lib/pms/dates";
+import { hasPassedNoonCutoff, addDaysISO, businessDateISO, adminTodayISO } from "@/lib/pms/dates";
 import { addRoomNightRate, addRoomWindow } from "@/lib/pms/addRoomStay";
 import RoomStatusTag from "@/components/pms/RoomStatusTag";
 import CorrectRateDialog from "@/components/pms/CorrectRateDialog";
@@ -51,6 +51,10 @@ import TableScroll from "@/components/pms/TableScroll";
 const roomStatusKey = (roomTypeId, roomNumber) => `${roomTypeId}::${roomNumber}`;
 
 const isOverdue = (checkOut) => checkOut && hasPassedNoonCutoff(checkOut);
+// Early depends on the booked leaving date, not the noon cutover: at 10am
+// on the booked departure date the guest is leaving normally. Noon only
+// makes the stay overdue.
+const isEarlyDeparture = (checkOut) => Boolean(checkOut) && String(checkOut).slice(0, 10) > adminTodayISO();
 
 export default function AdminInHousePage() {
   // Every change asked twice (owner, 2026-12-02).
@@ -273,7 +277,8 @@ export default function AdminInHousePage() {
   };
 
   // A SEPARATE action from handleCheckOut above, decided by
-  // isOverdue(check_out) (see the footer button below), never both at once.
+  // isEarlyDeparture(check_out) (see the footer button below), never both at
+  // once.
   // checkOutReservation's safety-net charge targets the BOOKED last night,
   // which an early departure never reaches — so early departures go through
   // emergencyCheckout, which corrects check_out to the night actually being
@@ -746,11 +751,11 @@ export default function AdminInHousePage() {
               >
                 Go to Folio
               </button>
-              {/* Whichever of these is offered depends on isOverdue (noon
-                  Lagos on the scheduled check_out) — never both at once, see
-                  handleEarlyCheckout's comment for why the wrong one has a
-                  real billing consequence. */}
-              {selected && isOverdue(selected.check_out) ? (
+              {/* Whichever of these is offered depends on whether the booked
+                  check-out is still in the future — not on the noon cutover.
+                  At 10am on the departure date the normal Check Out is right;
+                  Early Checkout is for a guest leaving before that date. */}
+              {selected && !isEarlyDeparture(selected.check_out) ? (
                 <button onClick={handleCheckOut} disabled={processing} className={btn.success}>
                   {processing ? "Processing..." : "Check Out"}
                 </button>

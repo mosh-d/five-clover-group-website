@@ -15,18 +15,12 @@ import { btn, field, page, table } from "@/components/pms/ui";
 import { fetchFolios } from "@/lib/pms/api/folios-api";
 import { fetchCheckOutList } from "@/lib/pms/api/front-office-api";
 import { checkOutReservation, shortenStayToDeparture } from "@/lib/pms/api/reservations-pms-api";
-import { todayISO, hasPassedNoonCutoff } from "@/lib/pms/dates";
+import { todayISO } from "@/lib/pms/dates";
 import { formatDate, money } from "@/lib/pms/format";
 import LoadingSpinner from "@/components/pms/LoadingSpinner";
 import { Tip } from "@/components/pms/Tip";
 import { useDraft } from "@/lib/pms/drafts";
 import TableScroll from "@/components/pms/TableScroll";
-
-// Whether this stay's scheduled checkout has actually come due (noon Lagos
-// on check_out) - the date can be browsed forward, so a listed stay isn't
-// necessarily due yet. Labels the row button only; what the dialog offers
-// is decided by departsEarly, the one with billing consequences.
-const isCheckoutDue = (checkOut) => checkOut && hasPassedNoonCutoff(checkOut);
 
 // Whether the booked check_out is still ahead - the guest is leaving early
 // and the reservation still says otherwise. This matters for money: a
@@ -178,8 +172,8 @@ export default function PmsCheckOutsPage() {
                       <td className={`${table.td} hidden md:table-cell`}>{formatDate(r.actual_check_in)}</td>
                       <td className={table.td}>
                         <div className={table.actions}>
-                          <button onClick={() => openCheckOut(r)} className={isCheckoutDue(r.check_out) ? btn.rowPrimary : btn.rowDanger}>
-                            {isCheckoutDue(r.check_out) ? "Check Out" : "Early Departure"}
+                          <button onClick={() => openCheckOut(r)} className={departsEarly(r, todayISO()) ? btn.rowDanger : btn.rowPrimary}>
+                            {departsEarly(r, todayISO()) ? "Early Departure" : "Check Out"}
                           </button>
                         </div>
                       </td>

@@ -12,6 +12,7 @@ import HistorySteps from "./HistorySteps";
 import { TableLockButton } from "./tableLock";
 import ShiftGate from "./ShiftGate";
 import OverdueCheckoutsGate from "./OverdueCheckoutsGate";
+import { shouldShowOverdueCheckoutsGate } from "./overdueGateRole";
 import PullToRefresh from "./PullToRefresh";
 import NewBookingPopup from "./NewBookingPopup";
 import SessionEndedModal from "./SessionEndedModal";
@@ -478,7 +479,7 @@ function HeadOfficeWorkspace({ pathname, children }) {
 
 // One branch's PMS, for one role.
 function BranchWorkspace({ pathname, children }) {
-  const { branch, role, roleOverride, setRoleOverride, signOut, signingOut } = usePmsSession();
+  const { branch, role, realRole, roleOverride, setRoleOverride, signOut, signingOut } = usePmsSession();
   const { readouts, gate } = useShifts(role);
   const [clockDriftMinutes, setClockDriftMinutes] = useState(0);
 
@@ -538,10 +539,11 @@ function BranchWorkspace({ pathname, children }) {
                 onStopViewingAs={roleOverride ? () => setRoleOverride(null) : undefined}
               />
             )}
-            {/* The 4pm stop: stays past check-out have to be checked out or
-                extended before the desk does anything else (owner,
-                2026-12-09). Only for a role that can check them out. */}
-            {!gate && canOpen(role, "in-house") && <OverdueCheckoutsGate />}
+            {/* The 4pm stop is the receptionist's: it blocks their desk until
+                an overdue guest is checked out or extended. Managers and the
+                developer must never be locked out of the system by it, even
+                while a developer previews the receptionist role. */}
+            {!gate && shouldShowOverdueCheckoutsGate(realRole) && <OverdueCheckoutsGate />}
           </>
         }
       >

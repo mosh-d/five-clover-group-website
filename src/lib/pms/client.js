@@ -110,7 +110,8 @@ export async function pmsRequest(
   // One key for this logical change, reused by the automatic 401 retry below
   // (and by the browser's own transport retry), so a repeat cannot charge or
   // pay the front desk twice. A fresh key is made for every new click.
-  const key = idempotencyKey || (["GET", "HEAD", "OPTIONS"].includes(String(method).toUpperCase()) ? undefined : newIdempotencyKey());
+  const signingIn = String(path).startsWith("/api/users");
+  const key = idempotencyKey || (["GET", "HEAD", "OPTIONS"].includes(String(method).toUpperCase()) || signingIn ? undefined : newIdempotencyKey());
   if (key) headers["Idempotency-Key"] = key;
 
   // A body can be a function, read at each attempt - for one that carries the

@@ -29,6 +29,12 @@ describe("pmsRequest idempotency keys", () => {
     expect(init.headers["Idempotency-Key"]).toBeUndefined();
   });
 
+  it("does not send one on sign-in, so tokens are never stored as a replay", async () => {
+    await pmsRequest("/api/users/pms-login", { method: "POST", body: { username: "a", password: "b" }, auth: false });
+    const [, init] = global.fetch.mock.calls[0];
+    expect(init.headers["Idempotency-Key"]).toBeUndefined();
+  });
+
   it("uses a fresh key for each new click", async () => {
     await pmsRequest("/api/payments", { method: "POST", body: { amount: 5000 } });
     await pmsRequest("/api/payments", { method: "POST", body: { amount: 5000 } });

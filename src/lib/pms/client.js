@@ -95,10 +95,23 @@ export function renewSession() {
 // (it lasts half an hour): someone still working gets it renewed and the
 // request retried; a session left untouched for six hours ends instead
 // (IDLE_LIMIT_MS).
-export async function pmsRequest(path, { method = "GET", body, query, auth = true, _retried = false } = {}) {
+const newIdempotencyKey = () => {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+};
+
+export async function pmsRequest(
+  path,
+  { method = "GET", body, query, auth = true, _retried = false, idempotencyKey } = {},
+) {
   const headers = { "Content-Type": "application/json" };
   const token = auth ? getPmsToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
+  // One key for this logical change, reused by the automatic 401 retry below
+  // (and by the browser's own transport retry), so a repeat cannot charge or
+  // pay the front desk twice. A fresh key is made for every new click.
+  const key = idempotencyKey || (["GET", "HEAD", "OPTIONS"].includes(String(method).toUpperCase()) ? undefined : newIdempotencyKey());
+  if (key) headers["Idempotency-Key"] = key;
 
   // A body can be a function, read at each attempt - for one that carries the
   // session's own refresh token, which a renewal before the retry replaces.
@@ -114,7 +127,7 @@ export async function pmsRequest(path, { method = "GET", body, query, auth = tru
   // shown as an ordinary error rather than ending the session.
   if (res.status === 401 && auth && !_retried) {
     const renewed = hasBeenIdleTooLong() ? "refused" : await renewSession();
-    if (renewed === "renewed") return pmsRequest(path, { method, body, query, auth, _retried: true });
+    if (renewed === "renewed") return pmsRequest(path, { method, body, query, auth, _retried: true, idempotencyKey: key });
     if (renewed === "unreachable") {
       serverUnreachable();
       throw new PmsApiError(UNREACHABLE_MESSAGE, 0, null);

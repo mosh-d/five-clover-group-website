@@ -24,6 +24,7 @@ import BranchTicks from "@/components/pms/hq/BranchTicks";
 import { PmsApiError } from "@/lib/pms/client";
 import { Tip } from "@/components/pms/Tip";
 import FilterBar, { FilterField } from "@/components/pms/FilterBar";
+import { usePmsSession } from "@/components/pms/PmsSessionContext";
 import { useDraft } from "@/lib/pms/drafts";
 import Select from "@/components/pms/Select";
 import TableScroll from "@/components/pms/TableScroll";
@@ -40,10 +41,10 @@ const BRANCH_ASSIGNABLE_ROLES = ["manager", "receptionist", "accountant", "waitr
 // CLI-only (see manage-staff-account.ts), never offered here. The Head
 // Digital Marketer is a Head Office account too (phase-96).
 const HEAD_OFFICE_ASSIGNABLE_ROLES = ["hr", "head_marketer", "auditor"];
-// developer/head_hr accounts are listed at Head Office and can be managed
-// here (reset password, deactivate, reactivate) - the page is already gated
-// to Head Office. Their ROLE stays fixed (the backend refuses a change), so
-// they get no Change Role action.
+// developer/head_hr accounts are listed at Head Office and only a developer
+// session may change them (reset password, deactivate, reactivate, rename);
+// HR keeps managing every other account. Their ROLE stays fixed (the backend
+// refuses a change), so they get no Change Role action.
 const CLI_ONLY_ROLES = ["developer", "head_hr"];
 
 const ROLE_LABELS = {
@@ -102,6 +103,7 @@ const TITLES = {
 };
 
 export default function StaffAccountsPage() {
+  const actorRole = usePmsSession()?.role;
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useDraft("filters:staff-accounts:branch", "");
   const [loadingBranches, setLoadingBranches] = useState(true);
@@ -440,7 +442,9 @@ export default function StaffAccountsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleStaff.map((account) => (
+                  {visibleStaff.map((account) => {
+                    const protectedAccount = CLI_ONLY_ROLES.includes(account.role) && actorRole !== "developer";
+                    return (
                     <tr key={account.id} className={table.row}>
                       <td className={`${table.td} ${table.stickyTd} font-semibold`}>{account.username}</td>
                       <td className={table.td}>{roleLabel(account.role)}</td>
@@ -451,33 +455,40 @@ export default function StaffAccountsPage() {
                       <td className={table.td}>{formatDate(account.last_login_at)}</td>
                       <td className={table.td}>
                         <div className={table.actions}>
-                          <button type="button" onClick={() => open("rename", account, { username: account.username })} className={btn.rowSecondary}>
-                            Rename
-                          </button>
-                          {!CLI_ONLY_ROLES.includes(account.role) && (
+                          {!protectedAccount && (
+                            <button type="button" onClick={() => open("rename", account, { username: account.username })} className={btn.rowSecondary}>
+                              Rename
+                            </button>
+                          )}
+                          {!protectedAccount && !CLI_ONLY_ROLES.includes(account.role) && (
                             <button type="button" onClick={() => open("role", account, { role: account.role })} className={btn.rowPrimary}>
                               Change Role
                             </button>
                           )}
-                          <button type="button" onClick={() => open("password", account, { password: "", confirm: "" })} className={btn.rowSecondary}>
-                            Reset Password
-                          </button>
+                          {!protectedAccount && (
+                            <button type="button" onClick={() => open("password", account, { password: "", confirm: "" })} className={btn.rowSecondary}>
+                              Reset Password
+                            </button>
+                          )}
                           {account.branch_id && (
                             <button type="button" onClick={() => open("branches", account, { branchIds: currentBranches(account) })} className={btn.rowSecondary}>
                               Branches
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => open(account.is_active ? "deactivate" : "reactivate", account)}
-                            className={account.is_active ? btn.rowDanger : btn.rowSuccess}
-                          >
-                            {account.is_active ? "Deactivate" : "Reactivate"}
-                          </button>
+                          {!protectedAccount && (
+                            <button
+                              type="button"
+                              onClick={() => open(account.is_active ? "deactivate" : "reactivate", account)}
+                              className={account.is_active ? btn.rowDanger : btn.rowSuccess}
+                            >
+                              {account.is_active ? "Deactivate" : "Reactivate"}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </TableScroll>

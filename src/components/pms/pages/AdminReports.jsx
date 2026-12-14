@@ -1005,7 +1005,7 @@ function AccommodationReportTab({ shift }) {
                     Arrival and checkout each give a date and a time from the same
                     real moment; Checkout Time is blank until the guest has left
                     (owner, 2026-09-18). */}
-                <TableHead cells={["Guest", "Room Type", "Room No.", "Arrival Date", "Arrival Time", "Checkout Date", "Checkout Time", "Room Tariff", "Late C/O", "Early C/I", "Payment Mode", "Payment Status", "Receipt No.", "Paid Today", "Amount Deposited", "Counted in Total", "Refund", "Guest Status", "Remarks", ...(showAudit ? ["Action"] : [])]} tips={{ "Guest": "reports.acc.col.guest", "Room Type": "reports.acc.col.roomType", "Room No.": "reports.acc.col.roomNo", "Arrival Date": "reports.acc.col.arrivalDate", "Arrival Time": "reports.acc.col.arrivalTime", "Checkout Date": "reports.acc.col.checkoutDate", "Checkout Time": "reports.acc.col.checkoutTime", "Room Tariff": "reports.acc.col.tariff", "Late C/O": "reports.acc.col.lateCheckout", "Early C/I": "reports.acc.col.earlyCheckin", "Payment Mode": "reports.acc.col.paymentMode", "Payment Status": "reports.acc.col.paymentStatus", "Receipt No.": "reports.acc.col.receipt", "Paid Today": "reports.acc.col.paidToday", "Amount Deposited": "reports.acc.col.deposited", "Counted in Total": "reports.acc.col.counted", "Refund": "reports.acc.col.refund", "Guest Status": "reports.acc.col.guestStatus", "Remarks": "reports.acc.col.remarks" }} />
+                <TableHead cells={["Guest", "Room Type", "Room No.", "Arrival Date", "Arrival Time", "Checkout Date", "Checkout Time", "Room Tariff", "Late C/O", "Early C/I", "Payment Mode", "Payment Status", "Receipt No.", "Paid Today", "OTA Still Owing", "Amount Deposited", "Counted in Total", "Refund", "Guest Status", "Remarks", ...(showAudit ? ["Action"] : [])]} tips={{ "Guest": "reports.acc.col.guest", "Room Type": "reports.acc.col.roomType", "Room No.": "reports.acc.col.roomNo", "Arrival Date": "reports.acc.col.arrivalDate", "Arrival Time": "reports.acc.col.arrivalTime", "Checkout Date": "reports.acc.col.checkoutDate", "Checkout Time": "reports.acc.col.checkoutTime", "Room Tariff": "reports.acc.col.tariff", "Late C/O": "reports.acc.col.lateCheckout", "Early C/I": "reports.acc.col.earlyCheckin", "Payment Mode": "reports.acc.col.paymentMode", "Payment Status": "reports.acc.col.paymentStatus", "Receipt No.": "reports.acc.col.receipt", "Paid Today": "reports.acc.col.paidToday", "OTA Still Owing": "reports.acc.col.otaPending", "Amount Deposited": "reports.acc.col.deposited", "Counted in Total": "reports.acc.col.counted", "Refund": "reports.acc.col.refund", "Guest Status": "reports.acc.col.guestStatus", "Remarks": "reports.acc.col.remarks" }} />
                 <tbody>
                   {data.rows.map((r, i) => (
                     <tr key={`${r.reservation_id}-${r.room_number}-${i}`} className={table.row}>
@@ -1031,6 +1031,11 @@ function AccommodationReportTab({ shift }) {
                           NIL while it is still owing. */}
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{r.receipt_number || "NIL"}</td>
                       <td className="px-6 py-4 text-[color:var(--text-color)]/84">{money(r.amount_paid)}</td>
+                      {/* OTA Still Owing: what the OTA, not the guest, still owes for
+                          this night (pending settlement). It is not in Paid Today
+                          and never chased from the guest. Blank when no amount is
+                          pending, so the column only speaks for OTA rows. */}
+                      <td className="px-6 py-4 text-[color:var(--text-color)]/84">{Number(r.ota_pending || 0) > 0 ? money(r.ota_pending) : "—"}</td>
                       {/* Amount Deposited: everything the guest paid that day, beside
                           what settled the night (owner, 2026-12-05). A dash on a
                           sent report from before it existed. */}

@@ -62,6 +62,11 @@ function openBox() {
   };
   const onKey = (e) => e.key === "Escape" && close();
   document.addEventListener("keydown", onKey);
+  // A tap outside the card closes it. While a PDF is being made this is the
+  // phone's only way out when generation is slow or stuck.
+  shade.addEventListener("click", (e) => {
+    if (e.target === shade) close();
+  });
 
   const show = (heading, message, buttons = [], busy = false) => {
     card.replaceChildren();
@@ -94,10 +99,20 @@ let making = false;
 export async function offerPdf(html) {
   if (making) return;
   making = true;
+  const controller = new AbortController();
+  let cancelled = false;
   const box = openBox();
-  box.show("Making the PDF", "This takes a few seconds.", [], true);
+  box.onClose(() => {
+    cancelled = true;
+    controller.abort();
+    // The box is gone, so the next tap may start a fresh PDF immediately;
+    // the old generation, if still finishing a page, ignores its result.
+    making = false;
+  });
+  box.show("Making the PDF", "This takes a few seconds.", [box.closeButton("Cancel")], true);
   try {
-    const { blob, name } = await htmlToPdf(html);
+    const { blob, name } = await htmlToPdf(html, { signal: controller.signal });
+    if (cancelled || controller.signal.aborted) return;
     const file = typeof File === "function" ? new File([blob], name, { type: "application/pdf" }) : null;
     const url = URL.createObjectURL(blob);
     box.onClose(() => setTimeout(() => URL.revokeObjectURL(url), 60000));
@@ -126,9 +141,10 @@ export async function offerPdf(html) {
     buttons.push(open, box.closeButton());
     box.show("Your PDF is ready", name, buttons);
   } catch (err) {
+    if (cancelled || err?.name === "AbortError") return;
     box.show("Couldn't make the PDF", err?.message || "Something went wrong. Try again.", [box.closeButton()]);
   } finally {
-    making = false;
+    if (!cancelled) making = false;
   }
 }
 

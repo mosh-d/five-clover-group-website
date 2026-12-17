@@ -111,8 +111,18 @@ export function pageBreaks(total, pageHeight, ends, rows, heads = []) {
 /**
  * Makes the PDF. Returns { blob, name, landscape }.
  */
-export async function htmlToPdf(html) {
+export async function htmlToPdf(html, { signal } = {}) {
+  const aborted = () => {
+    const err = new Error("PDF cancelled");
+    err.name = "AbortError";
+    return err;
+  };
+  const check = () => {
+    if (signal?.aborted) throw aborted();
+  };
+  check();
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+  check();
   const landscape = isLandscape(html);
   const pageW = landscape ? 297 : 210;
   const pageH = landscape ? 210 : 297;
@@ -133,7 +143,9 @@ export async function htmlToPdf(html) {
     doc.write(html);
     doc.close();
     await whenLoaded(doc);
+    check();
     await doc.fonts?.ready;
+    check();
 
     const body = doc.body;
     // A sheet wider than the page (a report with many columns) is laid out
@@ -240,6 +252,7 @@ export async function htmlToPdf(html) {
     };
     // One slice of the document as a JPEG.
     const draw = async (y, height) => {
+      check();
       const putBack = slim(y, height);
       let canvas;
       try {
@@ -260,10 +273,12 @@ export async function htmlToPdf(html) {
       } finally {
         putBack();
       }
+      check();
       return canvas.toDataURL("image/jpeg", 0.92);
     };
     const headImages = new Map();
     for (let i = 0; i < pages.length; i += 1) {
+      check();
       const { from, to, head } = pages[i];
       if (i > 0) pdf.addPage("a4", landscape ? "landscape" : "portrait");
       const h = head >= 0 ? heads[head] : null;

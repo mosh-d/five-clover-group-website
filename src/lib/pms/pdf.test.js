@@ -1,4 +1,4 @@
-import { footerText, isLandscape, pageBreaks, pdfName } from "./pdf";
+import { footerText, htmlToPdf, isLandscape, pageBreaks, pdfName } from "./pdf";
 
 // The PDF a phone gets (owner, 2026-11-21). A wide report keeps landscape
 // pages so it opens the right way up, and pages end between rows.
@@ -8,6 +8,15 @@ describe("isLandscape", () => {
     expect(isLandscape("<style>@page { size: A4 landscape; margin: 14mm 12mm 16mm; }</style>")).toBe(true);
     expect(isLandscape("<style>@page { size: A4 portrait; margin: 14mm 12mm 16mm; }</style>")).toBe(false);
     expect(isLandscape("<html><body>receipt</body></html>")).toBe(false);
+  });
+});
+
+describe("htmlToPdf cancellation", () => {
+  it("stops before loading the PDF libraries when the request is already cancelled", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(htmlToPdf("<html><body>x</body></html>", { signal: controller.signal }))
+      .rejects.toMatchObject({ name: "AbortError" });
   });
 });
 

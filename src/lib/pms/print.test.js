@@ -77,6 +77,30 @@ describe("printDocument on a phone", () => {
     expect(open.getAttribute("download")).toBe("Website Bookings.pdf");
   });
 
+  it("tapping outside while it is making the PDF closes it and cancels that run", async () => {
+    as(IPHONE);
+    htmlToPdf.mockClear();
+    let finish;
+    htmlToPdf.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    printDocument("<html><head><title>Long report</title></head><body>x</body></html>");
+    expect(box().textContent).toContain("Making the PDF");
+    expect(buttons()).toEqual(["Cancel"]);
+
+    box().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(box()).toBeNull();
+    expect(htmlToPdf.mock.calls[0][1].signal.aborted).toBe(true);
+
+    // The cancelled run finishing late must not reopen the box or block a
+    // fresh attempt.
+    finish({ blob: new Blob(["%PDF-1.7"], { type: "application/pdf" }), name: "Long report.pdf", landscape: true });
+    await settle();
+    expect(box()).toBeNull();
+    printDocument("<html><body>x</body></html>");
+    await settle();
+    expect(htmlToPdf).toHaveBeenCalledTimes(2);
+    expect(box().textContent).toContain("Your PDF is ready");
+  });
+
   it("says so when the PDF can't be made", async () => {
     as(IPHONE);
     htmlToPdf.mockRejectedValueOnce(new Error("Out of memory"));
